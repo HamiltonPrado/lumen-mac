@@ -31,6 +31,27 @@ extension Browser {
         if let d = try? JSONEncoder().encode(Array(l.prefix(8))) { UserDefaults.standard.set(d, forKey: Self.savedTVsKey) }
     }
 
+    /// Mudar o nome de uma TV guardada (o código dá nomes genéricos, como "YouTube on TV")
+    func renameTV(_ s: CastScreen) {
+        let alert = NSAlert()
+        alert.messageText = "Nome da TV"
+        let field = NSTextField(string: s.name)
+        field.frame = NSRect(x: 0, y: 0, width: 240, height: 24)
+        alert.accessoryView = field
+        alert.addButton(withTitle: "Guardar")
+        alert.addButton(withTitle: "Cancelar")
+        alert.window.initialFirstResponder = field
+        guard alert.runModal() == .alertFirstButtonReturn else { return }
+        let name = field.stringValue.trimmingCharacters(in: .whitespaces)
+        guard !name.isEmpty else { return }
+        var r = s; r.name = name
+        var l = savedTVs.map { $0.id == s.id ? r : $0 }
+        if !l.contains(where: { $0.id == s.id }) { l.insert(r, at: 0) }
+        if let d = try? JSONEncoder().encode(l) { UserDefaults.standard.set(d, forKey: Self.savedTVsKey) }
+        castTargets = castTargets.map { $0.id == s.id ? r : $0 }
+        if castingTo?.id == s.id { castingTo = r }
+    }
+
     func forgetTV(_ s: CastScreen) {
         let l = savedTVs.filter { $0.id != s.id }
         if let d = try? JSONEncoder().encode(l) { UserDefaults.standard.set(d, forKey: Self.savedTVsKey) }
@@ -78,16 +99,19 @@ extension Browser {
                     if let id = await DIALDiscovery.youtubeApp(app)?.screenId { screen.screenId = id; break }
                 }
             }
-            guard let id = screen.screenId else { showToast("A TV não respondeu. Abre a app do YouTube na TV e tenta de novo."); return }
+            guard let id = screen.screenId else {
+                TVLog.write("enviar: \(screen.name) sem screenId depois de abrir a app")
+                showToast("A TV não respondeu. Abre a app do YouTube na TV e tenta de novo."); return
+            }
             var token = castTokens[id]
             if token == nil { token = await LoungeAPI.loungeToken(screenId: id); castTokens[id] = token }
-            guard let token else { showToast("Não foi possível ligar à TV"); return }
+            guard let token else { showToast("O YouTube não deu acesso a esta TV. Tenta associar com o código."); return }
             await castSession?.disconnect()
             let session = LoungeSession(screen: screen, token: token)
             let start = player.time > 3 && !player.ended ? player.time : 0
-            guard await session.connect(), await session.play(videoId: v.id, at: start) else {
-                showToast("Não foi possível ligar a \(screen.name)"); return
-            }
+            guard await session.connect() else { showToast("\(screen.name) não aceitou a ligação. Confirma que a app do YouTube está aberta."); return }
+            guard await session.play(videoId: v.id, at: start) else { showToast("Ligado a \(screen.name), mas o vídeo não foi aceite"); return }
+            TVLog.write("enviar: \(screen.name) a tocar \(v.id) desde \(Int(start)) s")
             castSession = session
             remember(screen)
             playerCommand("pause")

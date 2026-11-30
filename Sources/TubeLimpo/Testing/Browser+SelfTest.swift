@@ -547,6 +547,11 @@ extension Browser {
             Task { @MainActor in
                 let t = Date()
                 let found = await DIALDiscovery.scan()
+                print("DIAL erro=\(DIALDiscovery.lastError)")
+                for l in await DIALDiscovery.debugDescribeAll() { print("DIAL> \(l)") }
+                let all = await Task.detached { DIALDiscovery.debugSearchAll() }.value
+                print("DIAL procura geral: \(all.count) respostas")
+                for r in Set(all) { print("DIAL   \(r.prefix(200))") }
                 print("DIAL \(found.count) aparelho(s) em \(Int(Date().timeIntervalSince(t) * 1000)) ms: " +
                       found.map { "\($0.name) [youtube=\($0.appURL != nil) screenId=\($0.screenId != nil)]" }.joined(separator: " | "))
                 for s in found { if let id = s.screenId {
@@ -575,6 +580,17 @@ extension Browser {
             }
             fflush(stdout)
         }
+        if env["TL_TEST_SAVEDTV"] == "1", i == 2 {
+            // TVs guardadas: o YouTube ainda dá acesso sem código? (não se liga à TV)
+            Task { @MainActor in
+                for s in self.savedTVs {
+                    let tok = await s.screenId.asyncMap { await LoungeAPI.loungeToken(screenId: $0) } ?? nil
+                    print("SAVEDTV \(s.name): acesso sem código \(tok != nil ? "ok" : "FALHOU")")
+                }
+                if self.savedTVs.isEmpty { print("SAVEDTV nenhuma") }
+                fflush(stdout)
+            }
+        }
         if env["TL_TEST_PIP"] == "1", i == 5 {
             print("PIP pedido frame=\(playerFrame?.request.url?.host() ?? "nil")"); fflush(stdout)
             pictureInPicture()
@@ -591,5 +607,11 @@ extension Browser {
             if let f = playerFrame { webView.evaluateJavaScript("document.querySelector('video').webkitPresentationMode", in: f, in: .page) { r in print("PIP modo depois \(r)"); fflush(stdout) } }
         }
     }
+}
+#endif
+
+#if LUMEN_TESTS
+extension Optional {
+    func asyncMap<T>(_ f: (Wrapped) async -> T) async -> T? { if let v = self { return await f(v) } else { return nil } }
 }
 #endif

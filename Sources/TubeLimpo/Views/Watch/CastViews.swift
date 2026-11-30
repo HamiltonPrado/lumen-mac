@@ -57,7 +57,7 @@ struct CastPanel: View {
             }
 
             if browser.castTargets.isEmpty, !browser.scanningTV {
-                Text("Nenhuma TV encontrada. Liga a TV, abre a app do YouTube e confirma que está na mesma rede Wi-Fi — ou associa com o código da TV.")
+                Text("Nenhuma TV encontrada. A TV tem de estar ligada (não em espera), com a app do YouTube aberta e na mesma rede Wi-Fi. Se mesmo assim não aparecer, associa com o código da TV (em baixo).")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -65,13 +65,14 @@ struct CastPanel: View {
                 Button { browser.castTo(tv) } label: {
                     HStack {
                         row(symbol: browser.castingTo?.id == tv.id ? "tv.fill" : "tv", title: tv.name,
-                            detail: tv.screenId == nil ? "Abre a app do YouTube na TV" : (tv.appURL == nil ? "Associada por código" : "Na rede"))
+                            detail: tv.screenId == nil ? "Abre a app do YouTube na TV" : (tv.appURL == nil ? "Guardada · clique direito para mudar o nome" : "Na rede"))
                         if browser.castConnecting == tv.id { ProgressView().controlSize(.small) }
                     }
                 }
                 .buttonStyle(.plain)
                 .disabled(browser.castConnecting != nil)
                 .contextMenu {
+                    Button("Mudar o nome…") { browser.renameTV(tv) }
                     Button("Esquecer esta TV", role: .destructive) { browser.forgetTV(tv) }
                 }
             }
@@ -80,8 +81,9 @@ struct CastPanel: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("Associar com código de TV").font(.system(size: 13, weight: .semibold))
-                Text("Na TV: YouTube → Definições → Associar com código de TV.")
+                Text("Na TV: YouTube → Definições → Associar com código de TV. Basta uma vez: a TV fica guardada. Algumas TVs (por exemplo Hisense/VIDAA) só aparecem assim.")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     TextField("123 456 789 012", text: $pair.code)
                         .textFieldStyle(.roundedBorder)
