@@ -42,13 +42,15 @@ struct HomeView: View {
     }
 
     private var feed: some View {
+        // o destaque acompanha a altura da janela: numa janela pequena não tapa o resto do Início
+        GeometryReader { geo in
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 40) {
                 if home.phase == .loading {
-                    HeroPlaceholder()
+                    HeroPlaceholder(height: HeroCarousel.height(for: geo.size.height + geo.safeAreaInsets.top, card: false))
                     ForEach(0..<2, id: \.self) { _ in ShelfPlaceholder() }
                 } else {
-                    if !home.hero.isEmpty { HeroCarousel(home: home) }
+                    if !home.hero.isEmpty { HeroCarousel(home: home, windowHeight: geo.size.height + geo.safeAreaInsets.top) }
                     if home.chips.count > 1 { ChipBar(home: home) }
                     if home.chipIndex == 0 {
                         ForEach(home.shelves) { shelf in
@@ -63,6 +65,7 @@ struct HomeView: View {
         }
         .scrollIndicators(.automatic)
         .ignoresSafeArea(.container, edges: .top) // o destaque passa por baixo da barra de vidro
+        }
     }
 }
 
@@ -71,9 +74,19 @@ struct HomeView: View {
 private struct HeroCarousel: View {
     @EnvironmentObject var browser: Browser
     @ObservedObject var home: HomeModel
+    /// Altura da janela: o destaque ocupa cerca de 60% dela (entre um mínimo e o tamanho cheio)
+    var windowHeight: CGFloat = 880
     @Environment(\.colorScheme) private var scheme
     /// No claro o destaque é um cartão com margens; no escuro ocupa a largura toda (app TV).
     private var card: Bool { scheme == .light }
+
+    static func height(for window: CGFloat, card: Bool) -> CGFloat {
+        let full: CGFloat = card ? 480 : 560
+        return min(full, max(card ? 240 : 280, window * (card ? 0.52 : 0.6)))
+    }
+    private var heroHeight: CGFloat { Self.height(for: windowHeight, card: card) }
+    /// Destaque baixo (janelas pequenas): letra e margens mais pequenas
+    private var compact: Bool { heroHeight < 420 }
 
     var body: some View {
         GeometryReader { geo in
@@ -98,8 +111,8 @@ private struct HeroCarousel: View {
                             .tracking(1)
                             .foregroundStyle(.white.opacity(0.75))
                         Text(video.title)
-                            .font(.system(size: 34, weight: .bold))
-                            .tracking(-0.7)
+                            .font(.system(size: compact ? 24 : 34, weight: .bold))
+                            .tracking(compact ? -0.4 : -0.7)
                             .lineLimit(2)
                             .foregroundStyle(.white)
                             .frame(maxWidth: 640, alignment: .leading)
@@ -119,8 +132,8 @@ private struct HeroCarousel: View {
                     }
                     .id("t-" + video.id)
                     .transition(.opacity.combined(with: .offset(y: 8)))
-                    .padding(.leading, 40)
-                    .padding(.bottom, 40)
+                    .padding(.leading, compact ? 24 : 40)
+                    .padding(.bottom, compact ? 20 : 40)
                 }
 
                 // indicador de página + setas + pausa (só com mais de um destaque)
@@ -152,15 +165,16 @@ private struct HeroCarousel: View {
                         .help("Seguinte")
                         .accessibilityLabel("Destaque seguinte")
                 }
-                .padding(.trailing, 40)
-                .padding(.bottom, 44)
+                .padding(.trailing, compact ? 24 : 40)
+                .padding(.bottom, compact ? 24 : 44)
                 .animation(.smooth(duration: 0.3), value: home.heroIndex)
                 }
             }
             .contentShape(Rectangle())
             .onTapGesture(count: 2) { if let video { browser.open(video) } }
         }
-        .frame(height: card ? 480 : 560)
+        .frame(height: heroHeight)
+        .animation(.smooth(duration: 0.2), value: compact)
         .clipShape(.rect(cornerRadius: card ? 20 : 0))
         .shadow(color: .black.opacity(card ? 0.18 : 0), radius: 24, y: 12)
         .padding(.horizontal, card ? 24 : 0)
@@ -369,8 +383,9 @@ struct CardPressStyle: ButtonStyle {
 // MARK: - Esqueletos de carregamento
 
 private struct HeroPlaceholder: View {
+    var height: CGFloat = 560
     var body: some View {
-        Rectangle().fill(.primary.opacity(0.04)).frame(height: 560)
+        Rectangle().fill(.primary.opacity(0.04)).frame(height: height)
     }
 }
 

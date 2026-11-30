@@ -107,6 +107,10 @@ extension Browser {
         // não incomodar quem está a usar o Mac: janela atrás de tudo e sem rato
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             guard let w = self?.webView.window else { return }
+            // TL_TEST_WINSIZE=900x600: muda o tamanho da janela (como arrastar a borda)
+            if let sz = ProcessInfo.processInfo.environment["TL_TEST_WINSIZE"]?.split(separator: "x").compactMap({ Double($0) }), sz.count == 2 {
+                w.setContentSize(NSSize(width: sz[0], height: sz[1]))
+            }
             w.ignoresMouseEvents = true
             w.orderBack(nil)
             // só em teste: continuar a desenhar a página mesmo com a janela tapada
