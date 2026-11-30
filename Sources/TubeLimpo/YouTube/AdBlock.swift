@@ -207,6 +207,11 @@ enum AdBlock {
         const report = () => {
           const v = document.querySelector('video');
           if (!v) return;
+          // AirPlay: há televisões/colunas disponíveis? (o WebKit avisa por evento)
+          if (!v.__tlAir) {
+            v.__tlAir = true;
+            v.addEventListener('webkitplaybacktargetavailabilitychanged', (e) => { window.__tlAirAvail = e.availability === 'available'; });
+          }
           const b = v.buffered;
           const st = {
             t: Math.round(v.currentTime * 10) / 10,
@@ -216,6 +221,7 @@ enum AdBlock {
             rate: v.playbackRate, waiting: !v.paused && v.readyState < 3,
             live: v.duration === Infinity, // NaN = ainda a carregar, não é direto
             ad: !!document.querySelector('.ad-showing'),
+            air: !!v.webkitCurrentPlaybackTargetIsWireless, airAvail: !!window.__tlAirAvail,
           };
           const key = JSON.stringify(st);
           if (key !== lastState) { lastState = key; send({ player: st }); }

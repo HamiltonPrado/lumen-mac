@@ -120,6 +120,7 @@ extension Browser {
         endedWaitingForNext = false
         captionsApplied = false
         loadLightPlayer(v.id)   // sem list=: a app controla a ordem (o leitor do YouTube saltava para fora do Mix)
+        if isCastingYouTube { castCurrentVideo() }
     }
 
     /// Quando a página do vídeo chega: título e dono reais (com link para o canal) e, num Mix, as músicas.

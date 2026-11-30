@@ -60,6 +60,18 @@ final class Browser: NSObject, ObservableObject {
     @Published var liveVideoId: String?
     /// Chat dos diretos visível na coluna da direita (guardado nas definições)
     @Published var showLiveChat = UserDefaults.standard.object(forKey: Pref.showLiveChat) as? Bool ?? true
+    // MARK: Ver na TV (YouTube da TV)
+    @Published var showCastPanel = false
+    @Published var castTargets: [CastScreen] = []
+    @Published var scanningTV = false
+    @Published var castConnecting: String?        // id da TV a que se está a ligar
+    @Published var castingTo: CastScreen?
+    @Published var castPaused = false
+    var castSession: LoungeSession?
+    var castTokens: [String: String] = [:]        // screenId → loungeToken
+    var castPosition = 0.0                        // posição na TV quando se carregou em play/pausa/saltar
+    var castClock = Date()
+    var lastTVScan: Date?
     /// Só para testes: simula o rato por cima da barra de tempo nesta posição (0…1)
     @Published var testScrubHover: Double?
     /// Histórico do YouTube pausado? (nil = ainda não se sabe)

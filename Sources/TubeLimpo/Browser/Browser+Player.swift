@@ -41,6 +41,7 @@ extension Browser {
     }
 
     func togglePlay() {
+        if isCastingYouTube { castTogglePlay(); return }
         if player.ended { seek(to: 0); playerCommand("play"); return }
         player.paused ? playerCommand("play") : playerCommand("pause")
         player.paused.toggle() // resposta imediata; o estado real chega a seguir
@@ -50,7 +51,10 @@ extension Browser {
         player.time = v
         playerCommand("seek", v)
     }
-    func seek(by d: Double) { seek(to: player.time + d) }
+    func seek(by d: Double) {
+        if isCastingYouTube { castSeek(by: d); return }
+        seek(to: player.time + d)
+    }
     func setVolume(_ v: Double) {
         player.volume = v; player.muted = v == 0
         playerCommand("volume", v)

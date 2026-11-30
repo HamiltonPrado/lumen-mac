@@ -39,6 +39,8 @@ Um único `@MainActor final class Browser: ObservableObject`, dividido por fiche
 - `Browser+SponsorBlock.swift` — saltar partes marcadas (`YouTube/SponsorBlock.swift`: pedido privado por prefixo de hash).
 - `Browser+AudioOnly.swift` — modo só áudio (tecla A; qualidade mínima + capa) e chat dos diretos (`isLiveNow`).
 - `Browser+History.swift` — remover do histórico e pausar/retomar (tokens de "feedback" da página /feed/history).
+- `Browser+Cast.swift` — Ver na TV: AirPlay (`webkitShowPlaybackTargetPicker` no frame do vídeo) e YouTube na TV
+  (`YouTube/YouTubeTV.swift`: descoberta DIAL/SSDP, código de TV e sessão "lounge" — API não oficial).
 - `Browser+Keyboard.swift` — atalhos (espaço, J/K/L, ←→, M, F, C, ⇧N/⇧P, Esc), gestos, eventos da janela.
 - `Browser+WebKit.swift` — leitor leve (`loadLightPlayer`), delegados de navegação, mensagens `tubelimpo` vindas dos scripts.
 
@@ -73,7 +75,7 @@ TL_TEST_URL=watch:dQw4w9WgXcQ TL_TEST_PLAYER=1 TL_TEST_PERSIST=1 build.noindex/L
 - `TL_TEST_URL`: `home`, `page:/feed/subscriptions`, `page:search:texto`, `watch:ID`, `light:ID` ou um URL.
 - Cenários (valor `1` salvo indicação): `PLAYER`, `NAV`, `MIX`, `RELATED`, `END`, `FS`, `MINI`, `CC`, `COMMENTS`,
   `INFO`, `RESUME`, `CHIPS`, `CHIPSEL`, `FEED`, `MENUHIDE`, `SETTINGS`, `OPEN_FIRST`, `OPEN_LIVE`, `THEN_HOME`,
-  `UIPROBE`, `NOH264`, `DESTS`, `PIP`, `QUEUE`, `SB` (SponsorBlock), `NEWSTUFF` (filtros, bloqueio, playlists, avisos em simulação), `AUDIO`, `APIPROBE=endpoint|json` (só leitura), `PAGEPROBE=/caminho`, `COMMENTPROBE`, `ROUND3` (histórico/comentários/Início/continuar, só leitura), `STORYBOARD` (miniaturas da barra), `HOVER=0…1` (simula o rato na barra de tempo), `WINSIZE=LxA` (muda o tamanho da janela), `CHPATH` (cartões com endereço do canal), `ACCOUNT` (só lê, não mexe na conta), `ACCOUNTPROBE=ID`, `WL=ID` (guarda e tira de Ver mais tarde; não mexe se já lá estava), `BUG=A|B|C`, `LIB=q1,q2`, `SUGGEST=q`, `APPEARANCE=light|dark`, `JS=código`.
+  `UIPROBE`, `NOH264`, `DESTS`, `PIP`, `QUEUE`, `SB` (SponsorBlock), `NEWSTUFF` (filtros, bloqueio, playlists, avisos em simulação), `AUDIO`, `APIPROBE=endpoint|json` (só leitura), `PAGEPROBE=/caminho`, `COMMENTPROBE`, `ROUND3` (histórico/comentários/Início/continuar, só leitura), `STORYBOARD` (miniaturas da barra), `HOVER=0…1` (simula o rato na barra de tempo), `WINSIZE=LxA` (muda o tamanho da janela), `CHPATH` (cartões com endereço do canal), `CAST` (AirPlay), `DIAL` (procura TVs, só leitura), `CASTUI` (painel e capa, sem ligar a TVs), `ACCOUNT` (só lê, não mexe na conta), `ACCOUNTPROBE=ID`, `WL=ID` (guarda e tira de Ver mais tarde; não mexe se já lá estava), `BUG=A|B|C`, `LIB=q1,q2`, `SUGGEST=q`, `APPEARANCE=light|dark`, `JS=código`.
 - Isolar problemas: `NOPAGE=1`, `NOCLEAN=1`, `NORULES=1` (desligam cada parte do bloqueio), `UA=…` (outra identidade).
 - Capturas: `TL_TEST_WINSHOT=ficheiro.png` (+ `TL_TEST_WINSHOT_AT=n`, passo de 2,5 s), `TL_TEST_SHOT` (só a WebView).
 - Para acrescentar um cenário: um bloco novo em `runSelfTest()` (`Testing/Browser+SelfTest.swift`).

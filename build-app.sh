@@ -42,6 +42,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>LSApplicationCategoryType</key><string>public.app-category.video</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
+  <key>NSLocalNetworkUsageDescription</key><string>O Lumen procura na tua rede televisões com a app do YouTube, para poderes ver lá os vídeos.</string>
+  <key>NSBonjourServices</key><array><string>_airplay._tcp</string></array>
 </dict></plist>
 PLIST
 codesign --force --deep --sign - "$APP" 2>/dev/null

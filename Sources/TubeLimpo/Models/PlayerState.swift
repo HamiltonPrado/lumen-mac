@@ -26,6 +26,9 @@ final class PlayerState: ObservableObject {
     @Published var chapters: [WatchInfo.Chapter] = []
 
     func chapter(at t: Double) -> WatchInfo.Chapter? { chapters.last { $0.start <= t } }
+    /// AirPlay: há destinos na rede / o vídeo está a tocar noutro aparelho
+    @Published var airplayAvailable = false
+    @Published var airplayActive = false
     /// Miniaturas para mostrar ao passar pela barra de tempo
     @Published var storyboard: Storyboard?
     /// Partes marcadas no SponsorBlock (patrocínios, etc.)
@@ -52,6 +55,8 @@ final class PlayerState: ObservableObject {
         if let v = d["rate"] as? Double { rate = v }
         if let v = d["waiting"] as? Bool { waiting = v }
         if let v = d["live"] as? Bool { liveFromVideo = v; live = liveFromVideo || liveFromAPI }
+        if let v = d["air"] as? Bool, v != airplayActive { airplayActive = v }
+        if let v = d["airAvail"] as? Bool, v != airplayAvailable { airplayAvailable = v }
     }
 
     func applyCaptions(_ json: String) {

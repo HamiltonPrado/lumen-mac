@@ -70,12 +70,18 @@ struct PlayerOverlay: View {
                 .transition(.move(edge: .top).combined(with: .opacity))
             }
 
+            // por cima da camada de clique (para os botões funcionarem) e por baixo da barra de controlos
+            if let v = browser.lightVideo, browser.isCastingYouTube || player.airplayActive {
+                CastCover(video: v, tvName: browser.castingTo?.name ?? "", airplay: !browser.isCastingYouTube)
+                    .transition(.opacity)
+            }
             VStack {
                 Spacer()
                 ControlBar(player: player, ui: ui)
                     .padding(16)
             }
-            .opacity(showControls ? 1 : 0)
+            .opacity(showControls && !browser.isCastingYouTube ? 1 : 0)
+            .allowsHitTesting(!browser.isCastingYouTube)
             .offset(y: showControls ? 0 : 8)
             .allowsHitTesting(showControls)
         }
@@ -89,6 +95,7 @@ struct PlayerOverlay: View {
         }
         .onChange(of: player.paused) { if !player.paused { ui.hideSoon() } }
         .onChange(of: browser.controlsPing) { ui.poke() }
+        .onChange(of: browser.showCastPanel) { ui.menuOpen = browser.showCastPanel; if !browser.showCastPanel { ui.poke() } }
         .onChange(of: browser.testScrubHover) { ui.scrubHover = browser.testScrubHover; ui.menuOpen = browser.testScrubHover != nil } // atalhos de teclado: mostra a barra por um instante
         .onChange(of: showControls, initial: true) { browser.playerCommand("ui", showControls ? 1 : 0) }
     }
@@ -179,6 +186,11 @@ private struct ControlBar: View {
 
                     SettingsMenu(player: player, ui: ui)
 
+                    IconButton(symbol: browser.isCastingYouTube || player.airplayActive ? "tv.fill" : "tv",
+                               label: "Ver na TV", shortcut: nil) { browser.showCastPanel = true }
+                        .popover(isPresented: $browser.showCastPanel, arrowEdge: .top) {
+                            CastPanel(player: player).environmentObject(browser)
+                        }
                     IconButton(symbol: "pip.enter", label: "Imagem em imagem", shortcut: nil) { browser.pictureInPicture() }
                     IconButton(symbol: browser.playerFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
                                label: browser.playerFullscreen ? "Sair do ecrã inteiro" : "Ecrã inteiro", shortcut: "F") {
