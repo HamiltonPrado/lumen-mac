@@ -1,0 +1,96 @@
+<p align="center">
+  <img src="docs/icon.png" width="128" alt="Ícone do Lumen">
+</p>
+
+<h1 align="center">Lumen</h1>
+
+<p align="center">
+  Uma app nativa de YouTube para macOS: leve, sem anúncios e com o aspeto de uma app da Apple.
+</p>
+
+<p align="center">
+  macOS 26 · SwiftUI + WebKit · Swift 6.2
+</p>
+
+---
+
+O Lumen junta ecrãs nativos (Início, Subscrições, Biblioteca, pesquisa, canais) a um leitor leve que mostra só o vídeo, com controlos próprios em Liquid Glass. A página completa do YouTube só abre quando é mesmo precisa. Por isso a app gasta bastante menos memória do que o site num navegador.
+
+> O Lumen é um projeto pessoal e não tem ligação ao YouTube nem à Google. Usa a tua conta através do próprio site e de partes internas do YouTube que não são oficiais e podem mudar.
+
+## O que faz
+
+**Ver**
+- Início estilo app de TV: destaque grande, categorias e filas (Continuar a ver, Para ti, Subscrições, Ver mais tarde), que podes esconder e reordenar
+- Leitor leve com controlos nativos: capítulos, legendas, velocidade, qualidade, repetir e pré-visualização ao passar o rato pela barra de tempo
+- Mini-leitor que continua a tocar enquanto navegas, imagem em imagem e ecrã inteiro
+- Continua onde paraste, incluindo os vídeos vistos noutros aparelhos; as músicas começam do início
+- "Continuar a ver" ao reabrir a app, se a fechaste a meio de um vídeo
+- Modo só áudio (tecla A), com imagem desligada e qualidade mínima, para música e podcasts
+
+**Sem distrações**
+- Anúncios bloqueados em todo o lado
+- Salta patrocínios e pedidos de subscrição com o [SponsorBlock](https://sponsor.ajay.app), de forma privada
+- "Não mostrar este canal" esconde um canal das recomendações
+
+**Organizar**
+- Fila: "Tocar a seguir" e "Adicionar à fila" em qualquer vídeo (botão ⋮ ou clique direito); os Mix tocam pela ordem
+- Gostar, Subscrever, Ver mais tarde e "Guardar em playlist…", incluindo criar playlists
+- Pesquisa com sugestões do teu histórico e filtros (tipo, data, duração)
+- Histórico: remover vídeos e pausar/retomar o histórico do YouTube
+
+**Comunidade**
+- Ler e escrever comentários e respostas
+- Chat dos diretos ao lado do vídeo
+- Avisos do macOS quando um canal que subscreves publica
+
+**Ver na TV**
+- AirPlay (Apple TV e Smart TVs com AirPlay)
+- YouTube na TV: encontra as TVs na rede ou associa com o código da TV, e comanda a partir do Mac
+
+**Mac**
+- Tema claro, escuro ou automático
+- Atalhos de teclado: espaço, J/K/L, ←/→, M, F, C, A, ⇧N/⇧P
+- Controlo opcional na barra de menus
+- Em Baixo consumo: no máximo 720p, imagens mais leves e menos animação
+
+## Instalar
+
+Precisa de macOS 26 e das Command Line Tools da Apple (`xcode-select --install`).
+
+```bash
+git clone https://github.com/HamiltonPrado/lumen-mac.git
+```
+
+```bash
+cd lumen-mac && ./build-app.sh
+```
+
+A app fica em `build.noindex/Lumen.app`. Para a instalar, arrasta-a para Aplicações. Na primeira vez inicia sessão no YouTube dentro da app.
+
+A app é assinada só localmente (ad-hoc). Se a copiares para outro Mac, abre-a com o botão direito → Abrir.
+
+## Desenvolvimento
+
+| Comando | O que faz |
+|---|---|
+| `./build-app.sh` | Compila a app normal, sem código de teste |
+| `./build-app.sh --tests` | Compila a `LumenTests.app`, com os testes automáticos (`TL_TEST_*`) |
+
+A organização do código, as regras a ter em conta e a lista de testes estão em [ARCHITECTURE.md](ARCHITECTURE.md).
+
+```
+Sources/TubeLimpo/
+├── App/        entrada, janela, definições, tema, barra de menus
+├── Browser/    o modelo central, dividido por tema (navegação, leitor, fila, TV…)
+├── Models/     estado de cada ecrã (Início, páginas, leitor, comentários…)
+├── YouTube/    falar com o YouTube (feeds, conta, pesquisa, SponsorBlock, TV)
+├── Views/      Início, páginas, ecrã do vídeo e peças partilhadas
+└── Testing/    modo de teste (só nas compilações de teste)
+```
+
+## Privacidade
+
+- A sessão do YouTube fica na app, como num navegador. O Lumen não tem servidores próprios.
+- O SponsorBlock recebe só os primeiros 4 caracteres de um código do vídeo, por isso não sabe o que estás a ver.
+- O que vês para as sugestões da pesquisa e para "Continuar a ver" fica guardado só neste Mac.
