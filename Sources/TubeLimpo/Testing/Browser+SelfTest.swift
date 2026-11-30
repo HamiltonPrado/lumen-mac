@@ -514,6 +514,13 @@ extension Browser {
             if i == 11 { seek(to: 100); print("RESUME2 B saltei para 1:40") }
             fflush(stdout)
         }
+        if env["TL_TEST_CHPATH"] == "1", i == 5 {
+            // quantos cartões sabem o endereço do canal (para o nome/avatar abrirem o canal)
+            var rows: [(String, [Video])] = [("destaque", home.hero)] + home.shelves.map { ($0.title, $0.videos) }
+            if !pages.videos.isEmpty { rows.append(("página", pages.videos)) }
+            for (t, v) in rows { print("CHPATH \(t): \(v.filter { $0.channelPath != nil }.count) de \(v.count) · avatar \(v.filter { $0.avatar != nil }.count)") }
+            fflush(stdout)
+        }
         if env["TL_TEST_PIP"] == "1", i == 5 {
             print("PIP pedido frame=\(playerFrame?.request.url?.host() ?? "nil")"); fflush(stdout)
             pictureInPicture()

@@ -212,14 +212,9 @@ struct HeroArrowStyle: ButtonStyle {
 
 // MARK: - Filas
 
-final class ShelfScroll: ObservableObject {
-    @Published var visible: [String] = []
-}
-
 struct ShelfRow: View {
     @EnvironmentObject var browser: Browser
     let shelf: Shelf
-    @StateObject private var scroll = ShelfScroll()
 
     private var cardWidth: CGFloat { shelf.kind == .continueWatching ? 360 : 300 }
 
@@ -237,45 +232,9 @@ struct ShelfRow: View {
             }
             .padding(.horizontal, 40)
 
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: 24) {
-                        ForEach(shelf.videos) { v in
-                            VideoCard(video: v, width: cardWidth).id(v.id)
-                        }
-                    }
-                    .scrollTargetLayout()
-                    .padding(.horizontal, 40)
-                    .padding(.vertical, 12) // espaço para a elevação ao passar o rato
-                }
-                .scrollIndicators(.never) // nunca, mesmo com "Mostrar barras de deslocamento: Sempre"
-                .scrollTargetBehavior(.viewAligned)
-                .onScrollTargetVisibilityChange(idType: String.self) { scroll.visible = $0 }
-                .overlay(alignment: .leading) { pageButton(proxy, forward: false) }
-                .overlay(alignment: .trailing) { pageButton(proxy, forward: true) }
+            ArrowScrollRow(count: shelf.videos.count, arrowBottomPadding: 64) { i in
+                VideoCard(video: shelf.videos[i], width: cardWidth)
             }
-        }
-    }
-
-    /// Setas para quem usa rato (sem scroll horizontal): avança uma "página" de cartões.
-    @ViewBuilder
-    private func pageButton(_ proxy: ScrollViewProxy, forward: Bool) -> some View {
-        let ids = shelf.videos.map(\.id)
-        let firstIdx = scroll.visible.compactMap { ids.firstIndex(of: $0) }.min() ?? 0
-        let lastIdx = scroll.visible.compactMap { ids.firstIndex(of: $0) }.max() ?? 0
-        let canMove = forward ? lastIdx < ids.count - 1 : firstIdx > 0
-        if canMove {
-            Button {
-                let page = max(1, lastIdx - firstIdx)
-                let target = forward ? min(ids.count - 1, firstIdx + page) : max(0, firstIdx - page)
-                withAnimation(.smooth(duration: 0.45)) { proxy.scrollTo(ids[target], anchor: .leading) }
-            } label: {
-                Image(systemName: forward ? "chevron.right" : "chevron.left")
-            }
-            .buttonStyle(HeroArrowStyle())
-            .padding(.horizontal, 8)
-            .padding(.bottom, 64)
-            .help(forward ? "Mais" : "Anteriores")
         }
     }
 }
@@ -300,6 +259,7 @@ struct VideoCard: View {
                         RemoteImage(urls: [avatar], maxPixel: 64)
                             .frame(width: 28, height: 28)
                             .clipShape(Circle())
+                            .modifier(OpensChannel(video: video))
                     }
                     VStack(alignment: .leading, spacing: 4) {
                         Text(video.title)
@@ -311,6 +271,7 @@ struct VideoCard: View {
                                 .font(.system(size: 13))
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
+                                .modifier(OpensChannel(video: video))
                         }
                         if !video.meta.isEmpty {
                             Text(video.meta)
@@ -417,34 +378,21 @@ private struct ChipBar: View {
     @ObservedObject var home: HomeModel
 
     var body: some View {
-        ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-                ForEach(home.chips.indices, id: \.self) { i in
-                    let selected = i == home.chipIndex
-                    Button {
-                        home.selectChip(i, store: browser.webView.configuration.websiteDataStore)
-                    } label: {
-                        Text(home.chips[i].title)
-                            .font(.system(size: 13, weight: selected ? .semibold : .regular))
-                            .foregroundStyle(selected ? Color.appBackground : Color.primary)
-                            .padding(.horizontal, 14).padding(.vertical, 7)
-                            .background(selected ? Color.primary : Color.primary.opacity(0.08), in: Capsule())
-                            .contentShape(Capsule())
-                    }
-                    .buttonStyle(CardPressStyle())
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                }
+        ArrowScrollRow(count: home.chips.count, spacing: 8, verticalPadding: 4, compact: true) { i in
+            let selected = i == home.chipIndex
+            Button {
+                home.selectChip(i, store: browser.webView.configuration.websiteDataStore)
+            } label: {
+                Text(home.chips[i].title)
+                    .font(.system(size: 13, weight: selected ? .semibold : .regular))
+                    .foregroundStyle(selected ? Color.appBackground : Color.primary)
+                    .padding(.horizontal, 14).padding(.vertical, 7)
+                    .background(selected ? Color.primary : Color.primary.opacity(0.08), in: Capsule())
+                    .contentShape(Capsule())
             }
-            .padding(.horizontal, 40)
-            .padding(.vertical, 4)
+            .buttonStyle(CardPressStyle())
+            .accessibilityAddTraits(selected ? .isSelected : [])
         }
-        .scrollIndicators(.never) // nunca, mesmo com "Mostrar barras de deslocamento: Sempre"
-        // desvanece nas pontas: percebe-se que há mais categorias para o lado
-        .mask(
-            LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.03),
-                                   .init(color: .black, location: 0.94), .init(color: .clear, location: 1)],
-                           startPoint: .leading, endPoint: .trailing)
-        )
     }
 }
 
@@ -474,5 +422,27 @@ private struct ChipGrid: View {
             }
         }
         .padding(.horizontal, 40)
+    }
+}
+
+/// Clicar no avatar ou no nome do canal abre a página do canal (em vez do vídeo).
+/// Gesto com prioridade: o cartão inteiro é um botão que abre o vídeo.
+struct OpensChannel: ViewModifier {
+    @EnvironmentObject var browser: Browser
+    let video: Video
+    @StateObject private var hover = HoverState()
+
+    func body(content: Content) -> some View {
+        if let path = video.channelPath {
+            content
+                .underline(hover.on, color: .secondary)
+                .onHover { hover.on = $0 }
+                .pointerStyle(.link)
+                .highPriorityGesture(TapGesture().onEnded { browser.openChannel(path, name: video.channel) })
+                .help("Ver o canal \(video.channel)")
+                .accessibilityAction(named: "Ver o canal") { browser.openChannel(path, name: video.channel) }
+        } else {
+            content
+        }
     }
 }

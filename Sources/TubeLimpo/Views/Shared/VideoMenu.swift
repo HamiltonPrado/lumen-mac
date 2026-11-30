@@ -81,7 +81,7 @@ struct VideoMenuItems: View {
     }
 }
 
-/// Botão ⋮ ao lado do título (aparece ao passar o rato, como no YouTube).
+/// Botão ⋮ ao lado do título (sempre visível; mais forte ao passar o rato).
 /// Usa um gesto com prioridade para não abrir também o vídeo (o cartão inteiro é um botão).
 struct VideoMoreButton: View {
     @EnvironmentObject var browser: Browser
@@ -94,11 +94,11 @@ struct VideoMoreButton: View {
         Image(systemName: "ellipsis")
             .rotationEffect(.degrees(90))
             .font(.system(size: 14, weight: .bold))
-            .foregroundStyle(.secondary)
+            .foregroundStyle(visible || hover.on ? .primary : .secondary)
             .frame(width: 28, height: 28)
             .background(.primary.opacity(hover.on ? 0.1 : 0), in: Circle())
             .contentShape(Circle())
-            .opacity(visible || hover.on || TestMode.flag("SHOWMORE") ? 1 : 0)
+            .opacity(visible || hover.on ? 1 : 0.6)   // sempre visível; mais forte ao passar o rato
             .onHover { h in withAnimation(.smooth(duration: 0.15)) { hover.on = h } }
             .highPriorityGesture(TapGesture().onEnded { VideoMenu.popUp(video, browser, queued: queued) })
             .help("Mais opções")

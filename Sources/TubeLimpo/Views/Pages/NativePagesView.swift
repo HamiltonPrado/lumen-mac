@@ -52,14 +52,9 @@ struct NativePageView: View {
                                     Text("Do teu histórico")
                                         .font(.system(size: 17, weight: .semibold))
                                         .padding(.horizontal, 40)
-                                    ScrollView(.horizontal) {
-                                        LazyHStack(alignment: .top, spacing: 16) {
-                                            ForEach(mine) { VideoCard(video: $0, width: 240) }
-                                        }
-                                        .padding(.horizontal, 40)
-                                        .padding(.vertical, 8)
+                                    ArrowScrollRow(count: mine.count, spacing: 16, verticalPadding: 8, arrowBottomPadding: 60) { i in
+                                        VideoCard(video: mine[i], width: 240)
                                     }
-                                    .scrollIndicators(.never)
                                 }
                             }
                             if !model.channels.isEmpty {
@@ -140,8 +135,10 @@ private struct ChannelHeader: View {
         VStack(alignment: .leading, spacing: 0) {
             ZStack(alignment: .bottom) {
                 if let banner = info?.banner {
-                    RemoteImage(urls: [banner], maxPixel: 2048)
+                    Color.clear
+                        .frame(maxWidth: .infinity)
                         .frame(height: 200)
+                        .overlay { RemoteImage(urls: [banner], maxPixel: 2048) }
                         .clipShape(.rect(cornerRadius: 16))
                         .overlay(LinearGradient(colors: [.clear, .black.opacity(0.5)], startPoint: .center, endPoint: .bottom)
                             .clipShape(.rect(cornerRadius: 16)))
@@ -211,14 +208,9 @@ private struct ChannelResultsRow: View {
             Text("Canais")
                 .font(.system(size: 17, weight: .semibold))
                 .padding(.horizontal, 40)
-            ScrollView(.horizontal) {
-                HStack(spacing: 12) {
-                    ForEach(channels) { ChannelResultCard(channel: $0) }
-                }
-                .padding(.horizontal, 40)
-                .padding(.vertical, 4)
+            ArrowScrollRow(count: channels.count, spacing: 12, verticalPadding: 4, compact: true) { i in
+                ChannelResultCard(channel: channels[i])
             }
-            .scrollIndicators(.never)
         }
         .padding(.bottom, 8)
     }

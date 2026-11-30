@@ -99,13 +99,9 @@ struct LightInfo: View {
             if showUpNextRow && !upNext.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("A seguir").font(.system(size: 17, weight: .semibold))
-                    ScrollView(.horizontal) {
-                        LazyHStack(alignment: .top, spacing: 16) {
-                            ForEach(upNext) { VideoCard(video: $0, width: 220) }
-                        }
-                        .padding(.vertical, 8)
+                    ArrowScrollRow(count: upNext.count, spacing: 16, horizontalPadding: 0, verticalPadding: 8, arrowBottomPadding: 60) { i in
+                        VideoCard(video: upNext[i], width: 220)
                     }
-                    .scrollIndicators(.never) // nunca, mesmo com "Mostrar barras de deslocamento: Sempre"
                 }
                 .padding(.top, 8)
             }
@@ -302,6 +298,7 @@ private struct UpNextRow: View {
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                        .modifier(OpensChannel(video: video))
                     if !video.meta.isEmpty {
                         Text(video.meta).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                     }
