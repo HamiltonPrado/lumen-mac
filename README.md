@@ -16,6 +16,15 @@
 
 O Lumen junta ecrãs nativos (Início, Subscrições, Biblioteca, pesquisa, canais) a um leitor leve que mostra só o vídeo, com controlos próprios em Liquid Glass. A página completa do YouTube só abre quando é mesmo precisa. Por isso a app gasta bastante menos memória do que o site num navegador.
 
+<p align="center">
+  <img src="docs/video.jpg" width="800" alt="Ecrã do vídeo: leitor (em modo só áudio), título, canal, descrição e a coluna A seguir">
+</p>
+
+<p align="center">
+  <img src="docs/pesquisa.jpg" width="395" alt="Pesquisa com filtros e canais">
+  <img src="docs/canal.jpg" width="395" alt="Página nativa de um canal">
+</p>
+
 > O Lumen é um projeto pessoal e não tem ligação ao YouTube nem à Google. Usa a tua conta através do próprio site e de partes internas do YouTube que não são oficiais e podem mudar.
 
 ## O que faz
@@ -94,3 +103,7 @@ Sources/TubeLimpo/
 - A sessão do YouTube fica na app, como num navegador. O Lumen não tem servidores próprios.
 - O SponsorBlock recebe só os primeiros 4 caracteres de um código do vídeo, por isso não sabe o que estás a ver.
 - O que vês para as sugestões da pesquisa e para "Continuar a ver" fica guardado só neste Mac.
+
+## Licença
+
+[MIT](LICENSE).
