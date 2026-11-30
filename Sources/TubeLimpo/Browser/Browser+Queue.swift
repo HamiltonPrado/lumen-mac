@@ -1,0 +1,99 @@
+import AppKit
+import SwiftUI
+
+/// A fila desta pessoa ("Tocar a seguir" / "Adicionar à fila"), gosto e subscrição.
+extension Browser {
+    // MARK: - Fila
+
+    /// Põe o vídeo logo a seguir ao atual (sem vídeo a tocar, abre-o já).
+    func playNextInQueue(_ v: Video) {
+        guard lightVideo != nil else { open(v); return }
+        guard v.id != lightVideo?.id else { return }
+        withAnimation(.smooth(duration: 0.25)) {
+            userQueue.removeAll { $0.id == v.id }
+            userQueue.insert(v, at: 0)
+        }
+        showToast("Vai tocar a seguir")
+    }
+
+    /// Junta o vídeo ao fim da fila (sem vídeo a tocar, abre-o já).
+    func addToQueue(_ v: Video) {
+        guard lightVideo != nil else { open(v); return }
+        guard v.id != lightVideo?.id, !userQueue.contains(where: { $0.id == v.id }) else { showToast("Já está na fila"); return }
+        withAnimation(.smooth(duration: 0.25)) { userQueue.append(v) }
+        showToast(userQueue.count == 1 ? "Adicionado à fila" : "Adicionado à fila (\(userQueue.count))")
+    }
+
+    func removeFromQueue(_ v: Video) {
+        withAnimation(.smooth(duration: 0.25)) { userQueue.removeAll { $0.id == v.id } }
+    }
+
+    func clearQueue() {
+        withAnimation(.smooth(duration: 0.25)) { userQueue = [] }
+    }
+
+    // MARK: - Gosto e subscrição
+
+    func toggleLike() {
+        let store = webView.configuration.websiteDataStore
+        Task {
+            let wasLiked = actions.state?.liked == true
+            if await actions.toggleLike(store: store) {
+                showToast(wasLiked ? "Gosto removido" : "Adicionado a Vídeos de que gostei")
+            } else {
+                showToast("Não foi possível guardar o gosto")
+            }
+        }
+    }
+
+    func toggleSubscribe() {
+        guard let s = actions.state else { return }
+        let channel = lightVideo?.channel ?? ""
+        if s.subscribed {
+            // como no YouTube: cancelar pede confirmação
+            let alert = NSAlert()
+            alert.messageText = channel.isEmpty ? "Cancelar a subscrição?" : "Cancelar a subscrição de \(channel)?"
+            alert.addButton(withTitle: "Cancelar subscrição")
+            alert.addButton(withTitle: "Manter")
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        let store = webView.configuration.websiteDataStore
+        Task {
+            if await actions.setSubscribed(!s.subscribed, store: store) {
+                showToast(s.subscribed ? "Subscrição cancelada" : "Subscrito")
+                pages.invalidate(.subscriptions)
+            } else {
+                showToast("Não foi possível mudar a subscrição")
+            }
+        }
+    }
+}
+
+// MARK: - Bloquear canais
+
+extension Browser {
+    func blockChannel(of v: Video) {
+        let name = v.channel
+        ChannelBlocklist.shared.block(name: name, path: v.channelPath)
+        home.applyBlocklist()
+        pages.applyBlocklist(page: nativePage)
+        userQueue.removeAll { ChannelBlocklist.shared.isBlocked($0) }
+        showToast(name.isEmpty ? "Canal escondido" : "Não vais ver mais vídeos de \(name)")
+    }
+}
+
+// MARK: - Continuar onde ficou
+
+extension Browser {
+    func resumeLastSession() {
+        guard let s = continueOffer else { return }
+        withAnimation(.smooth(duration: 0.25)) { continueOffer = nil }
+        open(s.video)
+        pendingResume = s.time   // também em vídeos curtos: foi onde a app fechou
+    }
+
+    func dismissContinueOffer() {
+        withAnimation(.smooth(duration: 0.25)) { continueOffer = nil }
+        LastSession.clear()
+    }
+}

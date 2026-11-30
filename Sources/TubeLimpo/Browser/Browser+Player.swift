@@ -1,0 +1,198 @@
+import AppKit
+import SwiftUI
+import WebKit
+
+/// Comandos do leitor leve (via postMessage para o iframe), seguinte/anterior e o cartão "A seguir".
+extension Browser {
+    func showToast(_ text: String) {
+        toastTask?.cancel()
+        withAnimation(.smooth(duration: 0.2)) { toast = text }
+        AccessibilityNotification.Announcement(text).post()
+        toastTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(1.6))
+            guard !Task.isCancelled else { return }
+            withAnimation(.smooth(duration: 0.2)) { self?.toast = nil }
+        }
+    }
+
+    func setCaptions(_ code: String) { player.caption = code; playerCommand("captions", nil, code) }
+    func goLive() { playerCommand("live") }
+
+    /// "Recomeçar" no aviso de retoma
+    func restartFromBeginning() {
+        if let v = lightVideo { ResumeStore.forget(v.id) }
+        seek(to: 0)
+        withAnimation(.smooth(duration: 0.2)) { resumedFrom = nil }
+    }
+
+    /// Link para o momento atual do vídeo
+    func copyLinkAtTime() {
+        guard let v = lightVideo else { return }
+        let t = Int(player.time)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(v.watchURL.absoluteString + "&t=\(t)s", forType: .string)
+        showToast("Link copiado em \(PlayerState.clock(Double(t)))")
+    }
+
+    func playerCommand(_ op: String, _ value: Double? = nil, _ text: String? = nil) {
+        var arg = ""
+        if let value { arg = ", v: \(value)" } else if let text { arg = ", v: '\(text)'" }
+        webView.evaluateJavaScript("document.querySelector('iframe')?.contentWindow.postMessage({ tl: 'cmd', op: '\(op)'\(arg) }, '*')")
+    }
+
+    func togglePlay() {
+        if player.ended { seek(to: 0); playerCommand("play"); return }
+        player.paused ? playerCommand("play") : playerCommand("pause")
+        player.paused.toggle() // resposta imediata; o estado real chega a seguir
+    }
+    func seek(to t: Double) {
+        let v = max(0, min(t, player.duration > 0 ? player.duration - 0.5 : t))
+        player.time = v
+        playerCommand("seek", v)
+    }
+    func seek(by d: Double) { seek(to: player.time + d) }
+    func setVolume(_ v: Double) {
+        player.volume = v; player.muted = v == 0
+        playerCommand("volume", v)
+    }
+    func toggleMute() { player.muted ? playerCommand("unmute") : playerCommand("mute"); player.muted.toggle() }
+    func setRate(_ r: Double) { player.rate = r; playerCommand("rate", r) }
+    func setQuality(_ q: String) { player.quality = q; playerCommand("quality", nil, q) }
+
+    func toggleFullscreen() {
+        guard let w = webView.window else { return }
+        w.toggleFullScreen(nil)
+    }
+
+    /// Próximo da lista "A seguir" quando o vídeo acaba
+    func playNext() {
+        guard let cur = lightVideo, let next = upNext(excluding: cur.id).first else { return }
+        open(next, keepPlace: true)
+    }
+
+    // MARK: - "A seguir em 5 s" (cartão no fim do vídeo)
+
+    /// Fim do vídeo: no mini-leitor toca o seguinte; no ecrã do vídeo mostra o cartão "A seguir".
+    /// Se ainda não há nada para sugerir (a página do vídeo não chegou), tenta de novo quando chegar.
+    func handleEndedWithNext() {
+        guard nextVideo != nil else { endedWaitingForNext = true; return }
+        endedWaitingForNext = false
+        if miniPlayer {
+            if continuesAutomatically { playNext() }
+        } else {
+            showUpcoming(countdown: continuesAutomatically)
+        }
+    }
+
+    func showUpcoming(countdown counting: Bool) {
+        guard let next = nextVideo else { return }
+        withAnimation(.smooth(duration: 0.3)) { upcoming = next; countdown = counting ? 5 : nil }
+        AccessibilityNotification.Announcement(counting ? "A seguir em 5 segundos: \(next.title)" : "A seguir: \(next.title)").post()
+        countdownTask?.cancel()
+        guard counting else { return }
+        countdownTask = Task { [weak self] in
+            for left in stride(from: 4, through: 0, by: -1) {
+                try? await Task.sleep(for: .seconds(1))
+                guard let self, !Task.isCancelled, self.upcoming?.id == next.id else { return }
+                if left == 0 { self.playUpcoming() } else { withAnimation(.linear(duration: 0.2)) { self.countdown = left } }
+            }
+        }
+    }
+
+    func playUpcoming() {
+        guard let v = upcoming else { return }
+        cancelUpcoming()
+        open(v)
+    }
+
+    func cancelUpcoming() {
+        countdownTask?.cancel()
+        withAnimation(.smooth(duration: 0.2)) { upcoming = nil; countdown = nil }
+    }
+
+    /// O vídeo que "Seguinte" vai tocar (para mostrar no botão)
+    var nextVideo: Video? { lightVideo.flatMap { upNext(excluding: $0.id).first } }
+
+    /// Anterior: com mais de 5 s de vídeo recomeça; senão volta ao vídeo visto antes
+    /// (ou, num Mix, à música anterior).
+    func playPrevious() {
+        if player.time > 5 || (playedStack.isEmpty && previousInMix == nil) { seek(to: 0); return }
+        if let prev = previousInMix ?? playedStack.popLast() {
+            if previousInMix?.id == prev.id, playedStack.last?.id == prev.id { playedStack.removeLast() }
+            goingBack = true
+            open(prev, keepPlace: true)
+        }
+    }
+
+    var hasPrevious: Bool { !playedStack.isEmpty || previousInMix != nil }
+
+    var previousInMix: Video? {
+        guard inMix, let i = queue.firstIndex(where: { $0.id == lightVideo?.id }), i > 0 else { return nil }
+        return queue[i - 1]
+    }
+
+    /// "A seguir": a página de onde se veio primeiro, depois o que o Início já carregou (sem pedidos extra).
+    /// Ordem: a tua fila primeiro; depois o resto do Mix; senão os relacionados do YouTube; senão o Início.
+    func upNext(excluding id: String) -> [Video] {
+        let mine = userQueue.filter { $0.id != id }
+        return mine + upNextAfterQueue(excluding: id).filter { v in !mine.contains { $0.id == v.id } }
+    }
+
+    /// "A seguir" sem a fila desta pessoa
+    func upNextAfterQueue(excluding id: String) -> [Video] {
+        if !queue.isEmpty, let i = queue.firstIndex(where: { $0.id == id })
+            ?? mixCursor.flatMap({ c in queue.firstIndex { $0.id == c } }) {
+            return Array(queue[(i + 1)...])                       // resto do Mix, pela ordem
+        }
+        let related = ChannelBlocklist.shared.filter(comments.info.videoId == id ? comments.info.related : [])
+        if !related.isEmpty { return Array(related.prefix(20)) }  // o que o YouTube relaciona com este vídeo
+        // as deste vídeo ainda não chegaram: continua as do vídeo anterior (sem repetir)
+        let played = Set(playedStack.map(\.id))
+        let carried = previousSuggestions.filter { $0.id != id && !played.contains($0.id) }
+        if !carried.isEmpty { return Array(carried.prefix(20)) }
+        let pool = ChannelBlocklist.shared.filter(home.hero + (home.shelves.first { $0.kind == .forYou }?.videos ?? []))
+        var seen = Set<String>([id])
+        return Array(pool.filter { $0.playlistId == nil && seen.insert($0.id).inserted }.prefix(20))
+    }
+
+    /// Num Mix: a música seguinte toca sempre (escolheste ouvir o Mix), mesmo sem reprodução automática.
+    var inMix: Bool { !queue.isEmpty && queue.contains { $0.id == lightVideo?.id } }
+
+    /// Tocar o seguinte sem perguntar: num Mix, com vídeos na tua fila, ou com reprodução automática.
+    var continuesAutomatically: Bool {
+        inMix || mixCursor != nil && !queue.isEmpty || !userQueue.isEmpty || UserDefaults.standard.bool(forKey: Pref.autoplay)
+    }
+
+    // MARK: - Partilhar e janela
+
+    /// Há um vídeo ou página do YouTube cujo link se pode copiar
+    var canCopyLink: Bool { lightVideo != nil || webView.url?.host()?.hasSuffix("youtube.com") == true }
+
+    func copyLink() {
+        guard let u = lightVideo?.watchURL.absoluteString ?? webView.url?.absoluteString else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(u, forType: .string)
+        showToast("Link copiado")
+    }
+
+    func pictureInPicture() {
+        // Corre o código no próprio frame do vídeo: o evaluateJavaScript conta como gesto do utilizador
+        // (um postMessage não conta e o WebKit recusava o PiP em silêncio).
+        let js = """
+          (() => { const v = document.querySelector('video.html5-main-video') || document.querySelector('video');
+            if (v && v.webkitSupportsPresentationMode && v.webkitSupportsPresentationMode('picture-in-picture'))
+              v.webkitSetPresentationMode(v.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture'); })()
+        """
+        if lightVideo != nil, let frame = playerFrame {
+            webView.evaluateJavaScript(js, in: frame, in: .page)
+        } else {
+            webView.evaluateJavaScript(js)
+        }
+    }
+
+    func toggleFloating() {
+        guard let w = webView.window else { return }
+        w.level = w.level == .floating ? .normal : .floating
+        isFloating = w.level == .floating
+    }
+}

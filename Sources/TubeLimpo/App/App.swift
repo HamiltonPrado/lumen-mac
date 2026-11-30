@@ -1,0 +1,183 @@
+import SwiftUI
+import WebKit
+
+@main
+struct TubeLimpoApp: App {
+    @StateObject private var browser = Browser()
+    @AppStorage(Pref.appearance) private var appearance = Appearance.system.rawValue
+    @AppStorage(Pref.menuBarPlayer) private var menuBarPlayer = false
+
+    var body: some Scene {
+        WindowGroup {
+            ContentView()
+                .environmentObject(browser)
+                .frame(minWidth: 760, minHeight: 480)
+                .onAppear { Appearance.apply() }
+        }
+        .defaultSize(width: 1380, height: 880)
+        .windowToolbarStyle(.unified)
+        .commands {
+            CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .toolbar) {
+                Picker("Tema", selection: $appearance) {
+                    ForEach(Appearance.allCases) { a in Text(a.title).tag(a.rawValue) }
+                }
+                .pickerStyle(.inline)
+                Divider()
+            }
+            CommandGroup(after: .sidebar) {
+                Button("Pesquisar") { browser.focusSearch.toggle() }
+                    .keyboardShortcut("f", modifiers: .command)
+            }
+            CommandMenu("Navegar") {
+                Button("Voltar") { browser.goBack() }
+                    .keyboardShortcut("[", modifiers: .command)
+                Button("Avançar") { browser.goForward() }
+                    .keyboardShortcut("]", modifiers: .command)
+                Button("Recarregar") { browser.reload() }
+                    .keyboardShortcut("r", modifiers: .command)
+                Divider()
+                ForEach(Destination.allCases) { d in
+                    Button(d.title) { browser.go(d) }
+                        .keyboardShortcut(d.shortcut)
+                }
+                Divider()
+                Button("Copiar link do vídeo") { browser.copyLink() }
+                    .keyboardShortcut("c", modifiers: [.command, .shift])
+                    .disabled(!browser.canCopyLink)
+            }
+            CommandMenu("Vídeo") {
+                Button("Imagem em imagem") { browser.pictureInPicture() }
+                    .keyboardShortcut("p", modifiers: [.command, .shift])
+                    .disabled(!browser.isWatching)
+                Button("Sempre no topo") { browser.toggleFloating() }
+                    .keyboardShortcut("t", modifiers: .command)
+            }
+        }
+
+        // controlo na barra de menus, só com um vídeo aberto
+        MenuBarExtra(isInserted: Binding(get: { menuBarPlayer && browser.lightVideo != nil }, set: { _ in })) {
+            MenuBarPlayer(player: browser.player).environmentObject(browser)
+        } label: {
+            MenuBarIcon(player: browser.player)
+        }
+        .menuBarExtraStyle(.window)
+
+        Settings {
+            SettingsView()
+                .onAppear { Appearance.apply() }
+        }
+    }
+}
+
+enum Destination: String, CaseIterable, Identifiable {
+    case home, subscriptions, history, watchLater, liked, playlists, you
+    case music, gaming, news, sports
+
+    var id: String { rawValue }
+
+    enum Group: String, CaseIterable {
+        case watch = "Ver", library = "Biblioteca", explore = "Explorar"
+    }
+
+    var group: Group {
+        switch self {
+        case .home, .subscriptions: .watch
+        case .history, .watchLater, .liked, .playlists, .you: .library
+        case .music, .gaming, .news, .sports: .explore
+        }
+    }
+
+    var title: String {
+        switch self {
+        case .home: "Início"
+        case .subscriptions: "Subscrições"
+        case .you: "Biblioteca"
+        case .history: "Histórico"
+        case .watchLater: "Ver mais tarde"
+        case .liked: "Vídeos de que gostei"
+        case .playlists: "Playlists"
+        case .music: "Música"
+        case .gaming: "Jogos"
+        case .news: "Notícias"
+        case .sports: "Desporto"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .home: "play.house"
+        case .subscriptions: "rectangle.stack"
+        case .you: "person.crop.circle"
+        case .history: "clock.arrow.trianglehead.counterclockwise.rotate.90"
+        case .watchLater: "clock"
+        case .liked: "heart"
+        case .playlists: "music.note.list"
+        case .music: "music.note"
+        case .gaming: "gamecontroller"
+        case .news: "newspaper"
+        case .sports: "figure.run"
+        }
+    }
+
+    var tint: Color {
+        switch self {
+        case .home: .red
+        case .subscriptions: .orange
+        case .history: .indigo
+        case .watchLater: .blue
+        case .liked: .pink
+        case .playlists: .purple
+        case .you: .gray
+        case .music: .pink
+        case .gaming: .green
+        case .news: .cyan
+        case .sports: .yellow
+        }
+    }
+
+    var path: String {
+        switch self {
+        case .home: "/"
+        case .subscriptions: "/feed/subscriptions"
+        case .you: "/feed/you"
+        case .history: "/feed/history"
+        case .watchLater: "/playlist?list=WL"
+        case .liked: "/playlist?list=LL"
+        case .playlists: "/feed/playlists"
+        case .music: "/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"
+        case .gaming: "/gaming"
+        case .news: "/channel/UCYfdidRxbB8Qhf0Nx7ioOYw"
+        case .sports: "/channel/UCEgdi0XIXXZ-qJOFPf4JSKw"
+        }
+    }
+
+    var shortcut: KeyboardShortcut? {
+        let keys: [Destination: KeyEquivalent] = [
+            .home: "1", .subscriptions: "2", .history: "3", .watchLater: "4",
+            .liked: "5", .playlists: "6", .you: "7",
+        ]
+        return keys[self].map { KeyboardShortcut($0, modifiers: .command) }
+    }
+
+    /// Separadores do topo
+    static let tabs: [Destination] = [.home, .subscriptions, .you]
+
+    /// Separador que fica realçado para esta página
+    var tab: Destination? {
+        switch group {
+        case .watch: self
+        case .library: .you
+        case .explore: nil
+        }
+    }
+
+    var url: URL { URL(string: "https://www.youtube.com" + path)! }
+
+    static func matching(_ url: URL?) -> Destination? {
+        guard let url, url.host()?.hasSuffix("youtube.com") == true else { return nil }
+        var p = url.path()
+        if let q = url.query() { p += "?" + q }
+        return allCases.first { $0.path == p || (p.hasPrefix($0.path + "/") && $0.path.hasPrefix("/channel")) }
+    }
+}

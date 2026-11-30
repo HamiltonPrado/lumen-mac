@@ -1,0 +1,116 @@
+import AppKit
+import SwiftUI
+
+/// Estado do leitor leve, relatado pelo iframe (≈4×/s).
+@MainActor
+final class PlayerState: ObservableObject {
+    @Published var time = 0.0
+    @Published var duration = 0.0
+    @Published var buffered = 0.0
+    @Published var paused = true
+    @Published var ended = false
+    @Published var volume = 1.0
+    @Published var muted = false
+    @Published var rate = 1.0
+    @Published var waiting = false
+    @Published var qualities: [String] = []
+    @Published var quality = ""
+    /// Emissão em direto (sem duração fixa)
+    @Published var live = false
+    private var liveFromVideo = false   // duração infinita no <video>
+    private var liveFromAPI = false     // o leitor do YouTube diz que é direto
+    /// Legendas disponíveis (código, nome) e a ativa ("" = desligadas)
+    @Published var captionTracks: [(code: String, name: String)] = []
+    @Published var caption = ""
+    /// Capítulos do vídeo atual (vêm da página do vídeo)
+    @Published var chapters: [WatchInfo.Chapter] = []
+
+    func chapter(at t: Double) -> WatchInfo.Chapter? { chapters.last { $0.start <= t } }
+    /// Miniaturas para mostrar ao passar pela barra de tempo
+    @Published var storyboard: Storyboard?
+    /// Partes marcadas no SponsorBlock (patrocínios, etc.)
+    @Published var segments: [SponsorBlock.Segment] = []
+
+    /// Repetir este vídeo (só nesta sessão)
+    @Published var loop = false
+    /// Enquanto se arrasta a barra de tempo, ignora o tempo relatado (evita saltos)
+    var scrubbing = false
+
+    func reset() {
+        time = 0; duration = 0; buffered = 0; paused = true; ended = false; waiting = false
+        qualities = []; quality = ""; live = false; liveFromVideo = false; liveFromAPI = false; captionTracks = []; caption = ""; segments = []; storyboard = nil
+    }
+
+    func apply(_ d: [String: Any]) {
+        if !scrubbing, let t = d["t"] as? Double { time = t }
+        if let v = d["d"] as? Double { duration = v }
+        if let v = d["buf"] as? Double { buffered = v }
+        if let v = d["paused"] as? Bool { paused = v }
+        if let v = d["ended"] as? Bool { ended = v }
+        if let v = d["vol"] as? Double { volume = v }
+        if let v = d["muted"] as? Bool { muted = v }
+        if let v = d["rate"] as? Double { rate = v }
+        if let v = d["waiting"] as? Bool { waiting = v }
+        if let v = d["live"] as? Bool { liveFromVideo = v; live = liveFromVideo || liveFromAPI }
+    }
+
+    func applyCaptions(_ json: String) {
+        guard let data = json.data(using: .utf8),
+              let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+        var seen = Set<String>()
+        captionTracks = (o["tracks"] as? [[String: Any]] ?? []).compactMap { t in
+            guard let c = t["code"] as? String, !c.isEmpty, seen.insert(c).inserted else { return nil }
+            return (c, (t["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? c)
+        }
+        caption = o["current"] as? String ?? ""
+    }
+
+    func applyQuality(_ json: String) {
+        guard let data = json.data(using: .utf8),
+              let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+        qualities = (o["levels"] as? [String] ?? []).filter { $0 != "auto" }
+        quality = o["current"] as? String ?? ""
+        liveFromAPI = o["live"] as? Bool == true
+        live = liveFromVideo || liveFromAPI
+    }
+
+    static func label(_ q: String) -> String {
+        switch q {
+        case "highres": "4K+"
+        case "hd2160": "2160p (4K)"
+        case "hd1440": "1440p"
+        case "hd1080": "1080p"
+        case "hd720": "720p"
+        case "large": "480p"
+        case "medium": "360p"
+        case "small": "240p"
+        case "tiny": "144p"
+        default: q
+        }
+    }
+
+    static func short(_ q: String) -> String {
+        switch q {
+        case "highres", "hd2160": "4K"
+        case "hd1440", "hd1080", "hd720": "HD"
+        default: "SD"
+        }
+    }
+
+    /// Tempo para o VoiceOver: "3 minutos e 56 segundos"
+    static func spoken(_ s: Double) -> String {
+        guard s.isFinite, s > 0 else { return "0 segundos" }
+        let f = DateComponentsFormatter()
+        f.allowedUnits = s >= 3600 ? [.hour, .minute, .second] : [.minute, .second]
+        f.unitsStyle = .full
+        var cal = Calendar.current; cal.locale = Locale(identifier: "pt_PT"); f.calendar = cal
+        return f.string(from: s) ?? clock(s)
+    }
+
+    static func clock(_ s: Double) -> String {
+        guard s.isFinite, s >= 0 else { return "0:00" }
+        let t = Int(s)
+        let h = t / 3600, m = (t % 3600) / 60, sec = t % 60
+        return h > 0 ? String(format: "%d:%02d:%02d", h, m, sec) : String(format: "%d:%02d", m, sec)
+    }
+}

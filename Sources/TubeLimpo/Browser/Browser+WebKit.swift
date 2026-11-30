@@ -1,0 +1,212 @@
+import AppKit
+import SwiftUI
+import WebKit
+
+// MARK: - Leitor leve e preferências da página
+
+extension Browser {
+    /// Leitor leve: só o vídeo (embed do YouTube num iframe), sem o site completo.
+    func loadLightPlayer(_ videoId: String, playlistId: String? = nil) {
+        playerFrame = nil   // o frame do vídeo anterior deixa de existir
+        var src = "https://www.youtube.com/embed/\(videoId)?autoplay=1&rel=0&playsinline=1&modestbranding=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&enablejsapi=1&origin=\(Self.lightOrigin)"
+        if let playlistId { src += "&list=\(playlistId)" }
+        let html = """
+        <!doctype html><html><head><meta charset="utf-8">
+        <meta name="referrer" content="strict-origin-when-cross-origin">
+        <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}
+        iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style></head>
+        <body><iframe src="\(src)" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></body></html>
+        """
+        webView.loadHTMLString(html, baseURL: URL(string: Self.lightOrigin + "/watch/" + videoId))
+    }
+
+    func applyPrefs() {
+        let d = UserDefaults.standard
+        let js = """
+          (() => { const c = document.documentElement.classList;
+            c.toggle('tl-hide-shorts', \(d.bool(forKey: Pref.hideShorts)));
+            c.toggle('tl-hide-comments', \(d.bool(forKey: Pref.hideComments)));
+            c.toggle('tl-hide-related', \(d.bool(forKey: Pref.hideRelated))); })()
+        """
+        webView.evaluateJavaScript(js)
+    }
+}
+
+// MARK: - Delegates
+
+extension Browser: WKNavigationDelegate, WKUIDelegate {
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
+        if let url = action.request.url, action.targetFrame?.isMainFrame ?? true,
+           ["http", "https"].contains(url.scheme ?? ""), !Self.isInternal(url) {
+            NSWorkspace.shared.open(url)
+            decisionHandler(.cancel)
+            return
+        }
+        // Vídeos abrem no leitor leve (a não ser que se tenha pedido a página completa)
+        if let url = action.request.url, action.targetFrame?.isMainFrame ?? true,
+           url.host()?.hasSuffix("youtube.com") == true, url.path() == "/watch",
+           let id = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "v" })?.value {
+            if allowFullWatchOnce || !lightEnabled {
+                allowFullWatchOnce = false
+            } else {
+                decisionHandler(.cancel)
+                let list = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "list" })?.value
+                openWatch(id: id, playlistId: list)
+                return
+            }
+        }
+        // Canais abrem na página nativa (a não ser que se tenha pedido o site completo)
+        if let url = action.request.url, action.targetFrame?.isMainFrame ?? true,
+           url.host()?.hasSuffix("youtube.com") == true, NativePage.isChannelPath(url.path()) {
+            if allowFullWatchOnce {
+                allowFullWatchOnce = false
+            } else if let p = NativePage.forPath(url.path()) {
+                decisionHandler(.cancel)
+                show(p)
+                return
+            }
+        }
+        // O Início do YouTube passa a ser o Início nativo (ex.: depois de iniciar sessão)
+        if let url = action.request.url, action.targetFrame?.isMainFrame ?? true,
+           url.host()?.hasSuffix("youtube.com") == true, url.path() == "/" || url.path().isEmpty,
+           url.query() == nil {
+            decisionHandler(.cancel)
+            showHome(forceRefresh: true)
+            return
+        }
+        // Troca de identidade ao entrar/sair das páginas de login da Google
+        if let url = action.request.url, action.targetFrame?.isMainFrame ?? true {
+            let wanted = Self.isGoogleLogin(url) ? Self.firefoxUA : Self.safariUA
+            if webView.customUserAgent != wanted {
+                webView.customUserAgent = wanted
+                decisionHandler(.cancel)
+                webView.load(action.request)
+                return
+            }
+        }
+        decisionHandler(.allow)
+    }
+
+    /// Se o processo da página terminar (por nós no Início, ou por falha), recupera sozinho.
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if let v = lightVideo, lightEnabled {
+            pendingResume = player.time > 5 ? player.time : nil   // continua onde ia
+            loadLightPlayer(v.id)
+        } else if !nativeVisible {
+            webView.reload()
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        applyPrefs()
+    }
+
+    // Links com target=_blank
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = action.request.url {
+            if Self.isInternal(url) { webView.load(URLRequest(url: url)) } else { NSWorkspace.shared.open(url) }
+        }
+        return nil
+    }
+}
+
+extension Browser: WKScriptMessageHandler {
+    func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
+        if let body = message.body as? [String: Any], let st = body["player"] as? [String: Any] {
+            playerFrame = message.frameInfo
+            if TestMode.flag("PLAYER") {
+                TestMode.log("ST @\(Date().timeIntervalSince1970) t=\(st["t"] ?? "") paused=\(st["paused"] ?? "") waiting=\(st["waiting"] ?? "")")
+            }
+            player.apply(st)
+            if player.live, let id = lightVideo?.id, liveVideoId != id { liveVideoId = id }
+            skipSegmentIfNeeded()
+            if let v = lightVideo, !player.live, player.duration > 0 {
+                if pendingResume == nil, let f = pendingResumeFraction {   // progresso do YouTube → segundos
+                    pendingResumeFraction = nil
+                    let t = f * player.duration
+                    if ResumeStore.worthResuming(at: t, duration: player.duration, channel: v.channel) { pendingResume = t }
+                }
+                if let r = pendingResume {                       // retomar onde se ficou
+                    pendingResume = nil
+                    seek(to: r)
+                    withAnimation(.smooth(duration: 0.25)) { resumedFrom = r }
+                    Task { [weak self] in
+                        try? await Task.sleep(for: .seconds(7))
+                        withAnimation(.smooth(duration: 0.25)) { self?.resumedFrom = nil }
+                    }
+                } else if abs(player.time - lastSavedTime) >= 5 || player.ended {
+                    lastSavedTime = player.time
+                    ResumeStore.save(id: v.id, time: player.ended ? player.duration : player.time, duration: player.duration)
+                    if player.ended { LastSession.clear() } else { LastSession.save(v, time: player.time, duration: player.duration) }
+                }
+            }
+            if player.ended, !endedHandled, lightVideo != nil {
+                endedHandled = true
+                if player.loop { seek(to: 0); playerCommand("play"); endedHandled = false }
+                else { handleEndedWithNext() }
+            }
+            return
+        }
+        if let body = message.body as? [String: Any], body["next"] != nil {
+            playNext()
+            return
+        }
+        if let body = message.body as? [String: Any], body["prev"] != nil {
+            playPrevious()
+            return
+        }
+        if let body = message.body as? [String: Any], let q = body["quality"] as? String {
+            let first = player.qualities.isEmpty
+            player.applyQuality(q)
+            var pref = UserDefaults.standard.string(forKey: Pref.preferredQuality) ?? "auto"
+            // Baixo consumo: no máximo 720p (menos descodificação e menos rede)
+            if ProcessInfo.processInfo.isLowPowerModeEnabled, !["tiny", "small", "medium", "large", "hd720"].contains(pref) { pref = "hd720" }
+            if first, audioOnly, let low = lowestQuality {
+                setQuality(low)                                   // só áudio: a imagem mais leve possível
+            } else if first, pref != "auto", !player.qualities.isEmpty {
+                // a melhor disponível que não passe da preferida
+                let order = ["tiny", "small", "medium", "large", "hd720", "hd1080", "hd1440", "hd2160", "highres"]
+                let cap = order.firstIndex(of: pref) ?? order.count
+                if let pick = player.qualities.first(where: { (order.firstIndex(of: $0) ?? 0) <= cap }) { setQuality(pick) }
+            }
+            return
+        }
+        if let body = message.body as? [String: Any], let c = body["captions"] as? String {
+            let first = !captionsApplied
+            player.applyCaptions(c)
+            if first, !player.captionTracks.isEmpty || !player.caption.isEmpty {
+                captionsApplied = true
+                if UserDefaults.standard.string(forKey: Pref.captionsDefault) == "off", !player.caption.isEmpty { setCaptions("") }
+            }
+            return
+        }
+        if let body = message.body as? [String: Any], let href = body["channel"] as? String,
+           let path = URLComponents(string: href)?.path, let p = NativePage.forPath(path) {
+            show(p)
+            return
+        }
+        if let body = message.body as? [String: Any], let href = body["watch"] as? String,
+           let c = URLComponents(string: href), let id = c.queryItems?.first(where: { $0.name == "v" })?.value {
+            openWatch(id: id, playlistId: c.queryItems?.first(where: { $0.name == "list" })?.value)
+            return
+        }
+        if let body = message.body as? [String: Any], let d = body["debug"] as? String {
+            TestMode.log("DBG \(d)"); return
+        }
+        if let body = message.body as? [String: Any], let n = body["removed"] as? Int {
+            adsRemoved += n
+        }
+    }
+}
+
+/// Evita o ciclo de retenção WKUserContentController -> handler
+final class WeakHandler: NSObject, WKScriptMessageHandler {
+    weak var target: (any WKScriptMessageHandler)?
+    init(_ t: any WKScriptMessageHandler) { target = t }
+    func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
+        target?.userContentController(ucc, didReceive: message)
+    }
+}

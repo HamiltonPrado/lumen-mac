@@ -1,0 +1,331 @@
+import AppKit
+import Combine
+import SwiftUI
+import WebKit
+
+/// Estado central da app: a única WKWebView, o que está no ecrã e os sub-modelos.
+/// O comportamento está dividido por extensões:
+///   Browser+Navigation.swift — ecrãs, abrir vídeos/canais, voltar, mini-leitor
+///   Browser+Player.swift     — comandos do leitor, seguinte/anterior, cartão final
+///   Browser+Keyboard.swift   — atalhos, gestos e janela (ecrã inteiro, fechar)
+///   Browser+WebKit.swift     — leitor leve, delegados e mensagens dos scripts
+///   Testing/Browser+SelfTest.swift — só nas compilações de teste
+@MainActor
+final class Browser: NSObject, ObservableObject {
+    /// Pode ser trocada por uma nova (ver `releaseWebMemory`), por isso é publicada.
+    @Published private(set) var webView: WKWebView
+    @Published private(set) var webGeneration = 0
+    private let config: WKWebViewConfiguration
+
+    @Published var title = "Lumen"
+    @Published var url: URL?
+    @Published var canGoBack = false
+    @Published var canGoForward = false
+    @Published var isLoading = false
+    @Published var progress = 0.0
+    @Published var adsRemoved = 0
+    @Published var query = ""
+    @Published var focusSearch = false
+    @Published var showProtection = false
+    @Published var isFloating = false
+    /// Início nativo visível (a página do YouTube fica descarregada para poupar memória)
+    @Published var showingHome = true {
+        didSet { home.heroVisible = showingHome }
+    }
+    let home = HomeModel()
+    /// Página nativa visível (Subscrições, Biblioteca, listas, pesquisa)
+    @Published var nativePage: NativePage?
+    let pages = PageModel()
+    let player = PlayerState()
+    let comments = CommentsModel()
+    /// O que esta pessoa vê (para a pesquisa sugerir primeiro as músicas e vídeos dela)
+    let library = PersonalLibrary()
+    /// Mix / playlist a tocar: as músicas por ordem (vazia fora de um Mix)
+    @Published var queue: [Video] = []
+    @Published var queueTitle = ""
+    var queueListId: String?
+    /// Última música do Mix que tocou (para o Mix continuar depois de um vídeo da fila)
+    var mixCursor: String?
+    /// A fila desta pessoa ("Tocar a seguir" / "Adicionar à fila"): toca antes de tudo o resto
+    @Published var userQueue: [Video] = []
+    /// Gosto e subscrição do vídeo aberto
+    let actions = VideoActionsModel()
+    /// Partes do SponsorBlock já saltadas neste vídeo (cada uma só uma vez: voltar atrás deixa ver)
+    var skippedSegments = Set<String>()
+    /// O vídeo acabou antes de haver sugestões: mostrar o cartão quando chegarem
+    var endedWaitingForNext = false
+    /// Sugestões do vídeo anterior: usadas enquanto as do vídeo novo não chegam
+    var previousSuggestions: [Video] = []
+    /// Vídeo que já se viu estar em direto (o estado do leitor oscila; isto não)
+    @Published var liveVideoId: String?
+    /// Chat dos diretos visível na coluna da direita (guardado nas definições)
+    @Published var showLiveChat = UserDefaults.standard.object(forKey: Pref.showLiveChat) as? Bool ?? true
+    /// Só para testes: simula o rato por cima da barra de tempo nesta posição (0…1)
+    @Published var testScrubHover: Double?
+    /// Histórico do YouTube pausado? (nil = ainda não se sabe)
+    @Published var historyPaused: Bool?
+    /// Vídeo para a janela "Guardar em…" (playlists)
+    @Published var saveTarget: Video?
+    /// Só áudio: esconde a imagem e pede a qualidade mais baixa (música e podcasts). Vale para a sessão.
+    @Published var audioOnly = false
+    var qualityBeforeAudio: String?
+    /// Sobe quando a lista "Ver mais tarde" muda (para os botões se atualizarem)
+    @Published var watchLaterVersion = 0
+    /// Vídeos vistos antes deste (para o botão "Anterior")
+    var playedStack: [Video] = []
+    var goingBack = false
+    /// Leitor em ecrã inteiro (janela em full screen, só o vídeo)
+    @Published var playerFullscreen = false
+    var keyMonitor: Any?
+    var gestureMonitor: Any?
+    var fullscreenObservers: [NSObjectProtocol] = []
+    private var cancellables = Set<AnyCancellable>()
+    /// Página nativa de onde se saiu (para o "Voltar" regressar a ela)
+    var origin: NativePage?
+    /// Início ou página nativa no ecrã: a WebView está escondida e pode ser libertada
+    var nativeVisible: Bool { showingHome || nativePage != nil }
+    private var observers: [NSKeyValueObservation] = []
+    private var prefsObserver: NSObjectProtocol?
+
+    var isWatching: Bool { lightVideo != nil || url?.path() == "/watch" }
+    /// Vídeo aberto no leitor leve (só o vídeo, sem o site completo — ~3× menos RAM)
+    @Published var lightVideo: Video? {
+        didSet {
+            if lightVideo == nil { miniPlayer = false }
+            if lightVideo == nil, oldValue != nil { LastSession.clear() }   // só quando se sai mesmo de um vídeo
+        }
+    }
+    /// "Continuar: título · 12:34" no Início, depois de a app ter fechado a meio de um vídeo
+    @Published var continueOffer = LastSession.load()
+    /// Mini-leitor: o vídeo continua num canto enquanto se navega (mesma WebView, só mais pequena)
+    @Published var miniPlayer = false
+    /// Canto onde o mini-leitor está e o arrasto em curso
+    @Published var miniCorner: Alignment = .bottomTrailing
+    @Published var miniDrag: CGSize = .zero
+
+
+    // MARK: - Estado do leitor leve (usado pelas extensões)
+
+    var endedHandled = false
+    var captionsApplied = false
+    /// Retomar: posição a aplicar quando o vídeo tiver duração conhecida
+    var pendingResume: Double?
+    /// Retomar pela fração vista no YouTube (a duração só se sabe quando o vídeo carrega)
+    var pendingResumeFraction: Double?
+    var lastSavedTime = 0.0
+    /// Aviso "A continuar de 12:34 · Recomeçar" (segundos), visível uns segundos
+    @Published var resumedFrom: Double?
+    /// Sobe a cada atalho de teclado no leitor: os controlos aparecem por um instante
+    @Published var controlsPing = 0
+    /// Aviso curto por baixo da barra ("Link copiado")
+    @Published var toast: String?
+    var toastTask: Task<Void, Never>?
+    /// Próximo vídeo mostrado no cartão final, e a contagem (nil = sem contagem: escolhe-se)
+    @Published var upcoming: Video?
+    @Published var countdown: Int?
+    var countdownTask: Task<Void, Never>?
+    /// Próxima navegação para /watch ou canal fica no site completo (pedido explícito)
+    var allowFullWatchOnce = false
+    /// Frame do embed do leitor leve (para correr código diretamente nele, ex.: PiP)
+    var playerFrame: WKFrameInfo?
+
+    var lightEnabled: Bool { UserDefaults.standard.bool(forKey: Pref.lightPlayer) }
+    var subtitle: String {
+        Self.adsText(adsRemoved)
+    }
+    /// No login da Google identificamo-nos como Firefox: a Google bloqueia
+    /// navegadores "embutidos" que dizem ser Safari mas não o são.
+    static let firefoxUA =
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:145.0) Gecko/20100101 Firefox/145.0"
+    static let safariUA =
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
+    override init() {
+        UserDefaults.standard.register(defaults: [Pref.hideShorts: true, Pref.lightPlayer: true, Pref.autoplay: true,
+                                                  Pref.preferredQuality: "auto", Pref.captionsDefault: "youtube",
+                                                  Pref.miniPlayer: true, Pref.sponsorBlock: true,
+                                                  Pref.notifyNewVideos: true, Pref.showLiveChat: true])
+        UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues:
+            SponsorBlock.Category.allCases.map { ($0.prefKey, $0.onByDefault) }))
+
+        let config = WKWebViewConfiguration()
+        // sessão persistente (login fica guardado); o modo de teste usa uma sessão temporária
+        config.websiteDataStore = !TestMode.isOn || TestMode.flag("PERSIST") ? .default() : .nonPersistent()
+        config.preferences.isElementFullscreenEnabled = true
+        config.mediaTypesRequiringUserActionForPlayback = []
+        config.allowsAirPlayForMediaPlayback = true
+        // Sem cache de "voltar atrás" (back/forward cache): ao ir para o Início nativo
+        // a página do YouTube sai mesmo da memória em vez de ficar guardada.
+        let pcSel = NSSelectorFromString("_setUsesPageCache:")
+        if let m = class_getInstanceMethod(type(of: config.preferences), pcSel) {
+            typealias Setter = @convention(c) (AnyObject, Selector, Bool) -> Void
+            unsafeBitCast(method_getImplementation(m), to: Setter.self)(config.preferences, pcSel, false)
+        }
+        // Imagem em imagem: numa WKWebView vem desligado (o Safari liga-o com esta preferência)
+        let pipSel = NSSelectorFromString("_setAllowsPictureInPictureMediaPlayback:")
+        if let m = class_getInstanceMethod(type(of: config.preferences), pipSel) {
+            typealias Setter = @convention(c) (AnyObject, Selector, Bool) -> Void
+            unsafeBitCast(method_getImplementation(m), to: Setter.self)(config.preferences, pipSel, true)
+        } else { NSLog("Lumen: preferência de imagem em imagem indisponível") }
+
+        let ucc = config.userContentController
+        // O script que mexe nos dados do leitor tem de correr no mundo da página;
+        // o resto (CSS, saltar anúncios, ponte para a app) corre num mundo isolado,
+        // para que as páginas não vejam nenhum rasto da app (o Google procura isso).
+        // H.264 forçado só em "Baixo consumo" (limita a 1080p; noutros casos não traz ganho medível)
+        if TestMode.flag("NOH264") || !ProcessInfo.processInfo.isLowPowerModeEnabled {
+            ucc.addUserScript(WKUserScript(source: "window.__tlAllowVP9 = true;", injectionTime: .atDocumentStart,
+                                           forMainFrameOnly: false, in: .page))
+        }
+        // (em teste, TL_TEST_NOPAGE=1 / TL_TEST_NOCLEAN=1 desligam cada script para isolar problemas)
+        if !TestMode.flag("NOPAGE") {
+            ucc.addUserScript(WKUserScript(source: AdBlock.pageScript, injectionTime: .atDocumentStart,
+                                           forMainFrameOnly: false, in: .page))
+        }
+        if !TestMode.flag("NOCLEAN") {
+            ucc.addUserScript(WKUserScript(source: AdBlock.cleanupScript, injectionTime: .atDocumentStart,
+                                           forMainFrameOnly: false, in: .defaultClient))
+        }
+        #if LUMEN_TESTS
+        if TestMode.isOn { Self.installTestScripts(ucc) }
+        #endif
+
+        self.config = config
+        webView = WKWebView(frame: .zero, configuration: config)
+
+        super.init()
+
+        ucc.add(WeakHandler(self), contentWorld: .defaultClient, name: "tubelimpo")
+        prefsObserver = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in Task { @MainActor in self?.applyPrefs(); Appearance.apply(); self?.home.applyShelfLayout() } }
+        attach(webView)
+        installPlayerKeys()
+        if !TestMode.isOn || TestMode.flag("NOTIFY") { NewVideoNotifier.shared.start(self) }
+        comments.$info
+            .receive(on: RunLoop.main)
+            .sink { [weak self] info in self?.enrich(with: info) }
+            .store(in: &cancellables)
+        comments.$info
+            .map(\.chapters)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] ch in self?.player.chapters = ch }
+            .store(in: &cancellables)
+        comments.$info
+            .receive(on: RunLoop.main)
+            .sink { [weak self] info in
+                guard let self, info.videoId == self.lightVideo?.id else { return }
+                if self.player.storyboard != info.storyboard { self.player.storyboard = info.storyboard }
+            }
+            .store(in: &cancellables)
+
+        // Compila as regras de bloqueio de rede antes de carregar a primeira página
+        WKContentRuleListStore.default().compileContentRuleList(
+            forIdentifier: "tubelimpo-rules", encodedContentRuleList: AdBlock.networkRules
+        ) { [weak self] list, error in
+            guard let self else { return }
+            if let list, !TestMode.flag("NORULES") { self.config.userContentController.add(list) }
+            if let error { NSLog("Lumen: regras falharam: \(error)") }
+            #if LUMEN_TESTS
+            if let test = TestMode.value("URL") { self.startSelfTest(test); return }
+            #endif
+            self.showHome()
+        }
+    }
+
+    /// Configura uma WKWebView (nova ou inicial): identidade, gestos, delegados e observadores.
+    func attach(_ webView: WKWebView) {
+        webView.customUserAgent = TestMode.value("UA") ?? Self.safariUA
+        webView.allowsBackForwardNavigationGestures = true
+        webView.allowsMagnification = true
+        webView.underPageBackgroundColor = .tlBackground
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+
+        observers.forEach { $0.invalidate() }
+        observers = [
+            webView.observe(\.title) { [weak self] wv, _ in
+                Task { @MainActor in
+                    guard let self, !self.nativeVisible, self.lightVideo == nil else { return }
+                    self.title = Self.cleanTitle(wv.title)
+                }
+            },
+            webView.observe(\.url) { [weak self] wv, _ in
+                Task { @MainActor in self?.url = wv.url }
+            },
+            webView.observe(\.canGoBack) { [weak self] wv, _ in
+                Task { @MainActor in self?.canGoBack = wv.canGoBack }
+            },
+            webView.observe(\.canGoForward) { [weak self] wv, _ in
+                Task { @MainActor in self?.canGoForward = wv.canGoForward }
+            },
+            webView.observe(\.isLoading) { [weak self] wv, _ in
+                Task { @MainActor in self?.isLoading = wv.isLoading }
+            },
+            webView.observe(\.estimatedProgress) { [weak self] wv, _ in
+                Task { @MainActor in self?.progress = wv.estimatedProgress }
+            },
+        ]
+    }
+
+    /// O processo do WebKit não devolve a memória ao sair da página; no Início nativo
+    /// PID do processo de conteúdo atual (para testes de memória)
+    var webPID: Int32 {
+        let sel = NSSelectorFromString("_webProcessIdentifier")
+        guard let m = class_getInstanceMethod(type(of: webView), sel) else { return 0 }
+        typealias Getter = @convention(c) (AnyObject, Selector) -> Int32
+        return unsafeBitCast(method_getImplementation(m), to: Getter.self)(webView, sel)
+    }
+
+    /// O processo do WebKit não devolve a memória ao sair da página: nos ecrãs nativos troca-se a
+    /// WebView por uma nova (o processo antigo termina). Ao abrir um vídeo nasce um processo leve.
+    func releaseWebMemory() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { [weak self] in
+            guard let self, self.nativeVisible, !self.miniPlayer else { return }
+            let old = self.webView
+            let oldPID = self.webPID
+            old.stopLoading()
+            old.navigationDelegate = nil
+            old.uiDelegate = nil
+            let fresh = WKWebView(frame: .zero, configuration: self.config)
+            self.attach(fresh)
+            self.webView = fresh
+            self.webGeneration += 1
+            self.url = nil
+            self.canGoBack = false
+            self.canGoForward = false
+            TestMode.log("RELEASE nova webview; processo antigo pid=\(oldPID)")
+        }
+    }
+
+    /// "Nenhum anúncio bloqueado" / "1 anúncio bloqueado" / "24 anúncios bloqueados"
+    static func adsText(_ n: Int) -> String {
+        switch n {
+        case 0: "Nenhum anúncio bloqueado"
+        case 1: "1 anúncio bloqueado"
+        default: "\(n.formatted()) anúncios bloqueados"
+        }
+    }
+
+    /// Origem própria da página do leitor leve (nunca é pedida à rede).
+    static let lightOrigin = "https://player.tubelimpo.local"
+
+    static func cleanTitle(_ t: String?) -> String {
+        guard var t, !t.isEmpty else { return "Lumen" }
+        if t.hasSuffix(" - YouTube") { t.removeLast(10) }
+        if let r = t.range(of: #"^\(\d+\) "#, options: .regularExpression) { t.removeSubrange(r) }
+        return t == "YouTube" ? "Início" : t
+    }
+
+    static func isGoogleLogin(_ url: URL) -> Bool {
+        guard let h = url.host()?.lowercased() else { return false }
+        return h.hasPrefix("accounts.google.") || h == "accounts.youtube.com"
+            || (h.hasSuffix("google.com") && url.path().hasPrefix("/signin"))
+    }
+
+    static func isInternal(_ url: URL) -> Bool {
+        guard let h = url.host()?.lowercased() else { return true }
+        if h == "player.tubelimpo.local" { return true }
+        let ok = ["youtube.com", "youtu.be", "google.com", "google.pt", "gstatic.com", "googleusercontent.com", "ytimg.com"]
+        return ok.contains { h == $0 || h.hasSuffix("." + $0) } || h.hasPrefix("accounts.google.")
+    }
+}

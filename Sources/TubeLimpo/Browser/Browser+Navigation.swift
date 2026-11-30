@@ -1,0 +1,270 @@
+import AppKit
+import SwiftUI
+import WebKit
+
+/// Navegação entre ecrãs: Início e páginas nativas, vídeos, canais, site completo, voltar/avançar e mini-leitor.
+extension Browser {
+    /// Ao sair de um ecrã nativo, guarda-o para o "Voltar".
+    func leaveNative() {
+        if let p = nativePage { origin = p } else if showingHome { origin = nil }
+        nativePage = nil
+        showingHome = false
+    }
+
+    // MARK: - Mini-leitor
+
+    /// Ao sair do ecrã de vídeo: se houver vídeo, passa para o mini-leitor (em vez de o parar).
+    func enterMiniIfWatching() -> Bool {
+        guard lightVideo != nil, !player.ended, UserDefaults.standard.bool(forKey: Pref.miniPlayer) else { return false }
+        if !miniPlayer { withAnimation(.smooth(duration: 0.35)) { miniPlayer = true } }
+        return true
+    }
+
+    /// Volta ao ecrã de vídeo a partir do mini-leitor.
+    func expandMini() {
+        guard let v = lightVideo else { return }
+        origin = nativePage
+        withAnimation(.smooth(duration: 0.35)) { showingHome = false; nativePage = nil; miniPlayer = false }
+        title = v.title
+    }
+
+    /// Fecha o mini-leitor: pára o vídeo e liberta a memória.
+    func closeMini() {
+        withAnimation(.smooth(duration: 0.25)) { lightVideo = nil; miniPlayer = false }
+        webView.load(URLRequest(url: URL(string: "about:blank")!))
+        releaseWebMemory()
+    }
+
+    // MARK: - Ecrãs
+
+    func go(_ d: Destination) {
+        if d == .home { showHome(); return }
+        if d == .music, home.chips.contains(where: { $0.title == "Música" }) || home.phase != .loaded {
+            // a categoria "Música" do Início é feita à medida (o canal Música do YouTube quase não tem vídeos)
+            showHome()
+            home.selectChip(named: "Música", store: webView.configuration.websiteDataStore)
+            return
+        }
+        if case .channel(let path, _)? = NativePage.forPath(d.path) { show(.channel(path: path, name: d.title)); return }
+        if let p = NativePage.forPath(d.path) { show(p); return }
+        leaveNative()
+        lightVideo = nil
+        webView.load(URLRequest(url: d.url))
+    }
+
+    /// Mostra uma página nativa e liberta a página do YouTube da memória.
+    func show(_ p: NativePage, force: Bool = false) {
+        let keepVideo = enterMiniIfWatching()
+        withAnimation(.easeInOut(duration: 0.2)) {
+            showingHome = false; nativePage = p
+            if !keepVideo { lightVideo = nil }
+        }
+        title = p.title
+        pages.load(p, store: webView.configuration.websiteDataStore, force: force)
+        if !keepVideo {
+            if webView.url?.absoluteString != "about:blank" {
+                webView.load(URLRequest(url: URL(string: "about:blank")!))
+            }
+            releaseWebMemory()
+        }
+    }
+
+    /// - Parameter keepPlace: com o mini-leitor ativo, troca o vídeo sem sair da página onde se está
+    func open(_ v: Video, keepPlace: Bool = false) {
+        if let cur = lightVideo, cur.id != v.id, !goingBack {
+            playedStack.append(cur)
+            if playedStack.count > 50 { playedStack.removeFirst() }
+        }
+        goingBack = false
+        if continueOffer != nil { continueOffer = nil }   // abriu outro vídeo: já não faz sentido oferecer
+        if let cur = lightVideo, cur.id != v.id {
+            let s = upNextAfterQueue(excluding: cur.id)
+            if !s.isEmpty { previousSuggestions = s }
+        }
+        countdownTask?.cancel(); upcoming = nil; countdown = nil
+        let stayMini = keepPlace && miniPlayer
+        if !stayMini {
+            leaveNative()
+            miniPlayer = false
+            miniDrag = .zero
+        }
+        guard lightEnabled else { lightVideo = nil; webView.load(URLRequest(url: v.watchURL)); return }
+        // Mix: guarda a lista (as músicas chegam com a página do vídeo) e toca uma de cada vez.
+        // Clicar numa música do Mix mantém o Mix; abrir outro vídeo sai dele.
+        // Vídeo da fila: sai dela e não interrompe o Mix (que continua depois).
+        let fromUserQueue = userQueue.contains { $0.id == v.id }
+        if fromUserQueue { userQueue.removeAll { $0.id == v.id } }
+        if let list = v.playlistId {
+            queueListId = list; queue = []; queueTitle = ""; mixCursor = v.id
+        } else if queue.contains(where: { $0.id == v.id }) {
+            mixCursor = v.id
+        } else if !fromUserQueue {
+            queueListId = nil; queue = []; queueTitle = ""; mixCursor = nil
+        }
+        withAnimation(.easeInOut(duration: 0.2)) { lightVideo = v }
+        title = v.title
+        player.reset()
+        if v.playlistId == nil { library.recordPlay(v) }   // num Mix, conta depois de saber a música real
+        // Continuar onde se ficou: primeiro o que se viu neste Mac; senão o progresso do YouTube
+        // (a barra vermelha do cartão: vídeos vistos no telemóvel ou no site)
+        let resumable = v.playlistId == nil && !queue.contains { $0.id == v.id }
+        pendingResume = resumable ? ResumeStore.position(v.id, channel: v.channel) : nil
+        pendingResumeFraction = resumable && pendingResume == nil ? v.progress.flatMap { $0 > 0.02 && $0 < 0.95 ? $0 : nil } : nil
+        lastSavedTime = 0
+        resumedFrom = nil
+        comments.load(videoId: v.id, playlistId: queueListId)
+        actions.load(videoId: v.id, store: webView.configuration.websiteDataStore)
+        loadSegments(for: v.id)
+        player.loop = false
+        endedHandled = false
+        endedWaitingForNext = false
+        captionsApplied = false
+        loadLightPlayer(v.id)   // sem list=: a app controla a ordem (o leitor do YouTube saltava para fora do Mix)
+    }
+
+    /// Quando a página do vídeo chega: título e dono reais (com link para o canal) e, num Mix, as músicas.
+    func enrich(with info: WatchInfo) {
+        guard let cur = lightVideo, cur.id == info.videoId else { return }
+        if queueListId != nil, queue.isEmpty, !info.playlist.isEmpty {
+            withAnimation(.smooth(duration: 0.25)) { queue = info.playlist; queueTitle = info.playlistTitle }
+        }
+        // acabou antes de haver sugestões: agora já há (relacionados ou músicas do Mix)
+        if endedWaitingForNext, player.ended { DispatchQueue.main.async { self.handleEndedWithNext() } }
+        guard !info.title.isEmpty || !info.ownerName.isEmpty else { return }
+        let meta = [info.views, info.relative.isEmpty ? info.date : info.relative].filter { !$0.isEmpty }.joined(separator: " · ")
+        let better = Video(id: cur.id, playlistId: nil,
+                           title: info.title.isEmpty ? cur.title : info.title,
+                           channel: info.ownerName.isEmpty ? cur.channel : info.ownerName,
+                           meta: meta.isEmpty ? cur.meta : meta, badge: cur.badge,
+                           thumbnail: cur.thumbnail ?? Video.fallbackThumb(cur.id),
+                           avatar: info.ownerAvatar ?? cur.avatar, progress: cur.progress,
+                           channelPath: info.ownerPath ?? cur.channelPath)
+        lightVideo = better
+        title = better.title
+        if cur.playlistId != nil || cur.title.isEmpty { library.recordPlay(better) }
+    }
+
+    /// Abre um vídeo de que só sabemos o id (links dentro das páginas do YouTube);
+    /// o título e o canal chegam depois via oEmbed (pedido pequeno).
+    func openWatch(id: String, playlistId: String?) {
+        let stub = Video(id: id, playlistId: playlistId, title: "", channel: "", meta: "",
+                         badge: nil, thumbnail: nil, avatar: nil, progress: nil)
+        open(stub)
+        Task {
+            guard let u = URL(string: "https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=\(id)"),
+                  let (data, _) = try? await URLSession.shared.data(from: u),
+                  let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+            guard lightVideo?.id == id, lightVideo?.title.isEmpty == true else { return }
+            let v = Video(id: id, playlistId: playlistId, title: j["title"] as? String ?? "",
+                          channel: j["author_name"] as? String ?? "", meta: "", badge: nil,
+                          thumbnail: nil, avatar: nil, progress: nil,
+                          channelPath: (j["author_url"] as? String).flatMap { URL(string: $0)?.path() })
+            lightVideo = v
+            title = v.title
+            library.recordPlay(v)
+        }
+    }
+
+    /// Canal nativo
+    func openChannel(_ path: String, name: String = "") {
+        guard case .channel(let cp, _)? = NativePage.forPath(path) else { return }
+        show(.channel(path: cp, name: name))
+    }
+
+    /// Abre uma página no site completo do YouTube, de propósito (sem a trocar pela nativa).
+    func openWebPath(_ path: String) {
+        leaveNative()
+        lightVideo = nil
+        allowFullWatchOnce = true
+        webView.load(URLRequest(url: URL(string: "https://www.youtube.com" + path)!))
+    }
+
+    /// Página completa do vídeo atual (comentários, descrição) — mais pesada.
+    func openFullPage() {
+        guard let v = lightVideo else { return }
+        allowFullWatchOnce = true
+        withAnimation(.easeInOut(duration: 0.2)) { lightVideo = nil }
+        webView.load(URLRequest(url: v.watchURL))
+    }
+
+    func openPath(_ path: String) {
+        if path == "/" { showHome(); return }
+        if let p = NativePage.forPath(path) { show(p); return }
+        leaveNative()
+        lightVideo = nil
+        webView.load(URLRequest(url: URL(string: "https://www.youtube.com" + path)!))
+    }
+
+    /// Mostra o Início nativo e descarrega a página do YouTube (liberta a maior parte da RAM).
+    func showHome(forceRefresh: Bool = false) {
+        let keepVideo = enterMiniIfWatching()
+        withAnimation(.easeInOut(duration: 0.2)) {
+            showingHome = true; nativePage = nil
+            if !keepVideo { lightVideo = nil }
+        }
+        origin = nil
+        title = "Início"
+        let store = webView.configuration.websiteDataStore
+        forceRefresh ? home.load(store: store) : home.loadIfNeeded(store: store)
+        library.refresh(store: store)
+        if !keepVideo {
+            if webView.url?.absoluteString != "about:blank" {
+                webView.load(URLRequest(url: URL(string: "about:blank")!))
+            }
+            releaseWebMemory()
+        }
+    }
+
+    // MARK: - Voltar / avançar / pesquisar
+
+    var backEnabled: Bool { !showingHome }  // de uma página nativa, "Voltar" vai para o Início
+    var forwardEnabled: Bool { canGoForward }
+
+    /// Voltar: dentro do YouTube segue o histórico; no início do histórico regressa ao Início nativo.
+    func goBack() {
+        guard !showingHome else { return }
+        if nativePage != nil {  // página nativa → página de onde se veio, ou Início
+            if let o = origin { origin = nil; show(o) } else { showHome() }
+            return
+        }
+        if let b = webView.backForwardList.backItem, b.url.absoluteString != "about:blank" {
+            let backIsLight = b.url.host() == "player.tubelimpo.local"
+            if !backIsLight { withAnimation(.easeInOut(duration: 0.2)) { lightVideo = nil } }
+            webView.goBack()
+        } else if let o = origin {
+            origin = nil
+            show(o)
+        } else {
+            showHome()
+        }
+    }
+
+    func goForward() {
+        guard webView.canGoForward else { return }
+        leaveNative()
+        if webView.backForwardList.forwardItem?.url.host() != "player.tubelimpo.local" { lightVideo = nil }
+        webView.goForward()
+    }
+
+    func reload() {
+        let store = webView.configuration.websiteDataStore
+        if showingHome { home.load(store: store) }
+        else if let p = nativePage { pages.load(p, store: store, force: true) }
+        else { webView.reload() }
+    }
+
+    /// Muda um filtro da pesquisa no ecrã e volta a pesquisar
+    func setSearchFilter(_ f: SearchFilter) {
+        guard let p = nativePage, case .search = p, f != pages.filter else { return }
+        pages.filter = f
+        pages.load(p, store: webView.configuration.websiteDataStore)
+    }
+
+    func search(_ text: String) {
+        let q = text.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return }
+        library.remember(search: q)
+        pages.filter = SearchFilter()   // cada pesquisa nova começa sem filtros
+        show(.search(q))
+    }
+}

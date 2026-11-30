@@ -1,0 +1,10 @@
+# Compilação (SwiftPM e a app empacotada)
+.build/
+build.noindex/
+.swiftpm/
+*.xcodeproj/
+DerivedData/
+
+# Ficheiros do sistema e do editor
+.DS_Store
+.vscode/

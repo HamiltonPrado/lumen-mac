@@ -1,0 +1,94 @@
+import SwiftUI
+
+/// Mini-leitor: controlos que aparecem ao passar o rato; clique expande; arrastar muda de canto.
+struct MiniPlayerOverlay: View {
+    @EnvironmentObject var browser: Browser
+    @ObservedObject var player: PlayerState
+    @StateObject private var hover = HoverState()
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(hover.on ? 0.35 : 0.001)
+                .contentShape(Rectangle())
+                .onTapGesture { browser.expandMini() }
+
+            if hover.on {
+                VStack {
+                    HStack {
+                        MiniButton(symbol: "xmark", label: "Fechar") { browser.closeMini() }
+                        Spacer()
+                        MiniButton(symbol: "arrow.up.left.and.arrow.down.right", label: "Expandir") { browser.expandMini() }
+                    }
+                    Spacer()
+                }
+                .padding(8)
+                .transition(.opacity)
+
+                HStack(spacing: 12) {
+                    MiniButton(symbol: player.paused ? "play.fill" : "pause.fill", size: 22,
+                               label: player.paused ? "Reproduzir" : "Pausa") { browser.togglePlay() }
+                    if let next = browser.nextVideo {
+                        MiniButton(symbol: "forward.end.fill", label: "Seguinte: \(next.title)") { browser.playNext() }
+                    }
+                }
+                .transition(.opacity)
+            }
+
+            // progresso sempre visível, fino, em baixo
+            if player.duration > 0, !player.live {
+                VStack {
+                    Spacer()
+                    GeometryReader { g in
+                        Capsule().fill(.white).frame(width: g.size.width * min(1, player.time / player.duration))
+                    }
+                    .frame(height: 3)
+                    .background(.white.opacity(0.25))
+                }
+                .allowsHitTesting(false)
+            }
+        }
+        .foregroundStyle(.white)
+        .onHover { h in withAnimation(.smooth(duration: 0.15)) { hover.on = h } }
+        .gesture(
+            DragGesture(minimumDistance: 6)
+                .onChanged { browser.miniDrag = $0.translation }
+                .onEnded { g in
+                    // canto mais próximo do ponto para onde o gesto ia (projeção do movimento)
+                    let p = g.predictedEndLocation
+                    let start = g.startLocation
+                    let dx = p.x - start.x, dy = p.y - start.y
+                    let cur = browser.miniCorner
+                    let right = abs(dx) > 120 ? dx > 0 : (cur == .bottomTrailing || cur == .topTrailing)
+                    let bottom = abs(dy) > 80 ? dy > 0 : (cur == .bottomTrailing || cur == .bottomLeading)
+                    withAnimation(.spring(duration: 0.4, bounce: 0.15)) {
+                        browser.miniCorner = bottom ? (right ? .bottomTrailing : .bottomLeading)
+                                                    : (right ? .topTrailing : .topLeading)
+                        browser.miniDrag = .zero
+                    }
+                }
+        )
+        .help("Clica para voltar ao vídeo · arrasta para mudar de canto")
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Mini-leitor: \(browser.lightVideo?.title ?? "")")
+    }
+}
+
+private struct MiniButton: View {
+    let symbol: String
+    var size: CGFloat = 13
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: size, weight: .semibold))
+                .frame(width: size > 16 ? 48 : 28, height: size > 16 ? 48 : 28)
+        }
+        .buttonStyle(.glass)
+        .buttonBorderShape(.circle)
+        .environment(\.colorScheme, .dark)
+        .help(label)
+        .accessibilityLabel(label)
+    }
+}

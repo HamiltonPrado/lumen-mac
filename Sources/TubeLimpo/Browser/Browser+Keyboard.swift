@@ -1,0 +1,72 @@
+import AppKit
+import SwiftUI
+import WebKit
+
+/// Atalhos de teclado do leitor, gestos de voltar/avançar e eventos da janela.
+extension Browser {
+    /// Atalhos de teclado do leitor (só no ecrã de vídeo e fora do campo de pesquisa).
+    func installPlayerKeys() {
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
+            guard let self, self.lightVideo != nil,
+                  !(NSApp.keyWindow?.firstResponder is NSTextView),
+                  e.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return e }
+            if e.modifierFlags.contains(.shift) {   // ⇧N seguinte · ⇧P anterior (como no YouTube)
+                switch e.charactersIgnoringModifiers?.lowercased() {
+                case "n": self.controlsPing += 1; self.playNext(); return nil
+                case "p": self.controlsPing += 1; self.playPrevious(); return nil
+                default: break
+                }
+            }
+            self.controlsPing += 1
+            switch e.keyCode {
+            case 49: self.togglePlay()                                   // espaço
+            case 123: self.seek(by: -5)                                  // ←
+            case 124: self.seek(by: 5)                                   // →
+            case 126: self.setVolume(min(1, self.player.volume + 0.1))   // ↑
+            case 125: self.setVolume(max(0, self.player.volume - 0.1))   // ↓
+            case 53: if self.playerFullscreen { self.toggleFullscreen() } else { return e } // esc
+            default:
+                switch e.charactersIgnoringModifiers?.lowercased() {
+                case "k": self.togglePlay()
+                case "j": self.seek(by: -10)
+                case "l": self.seek(by: 10)
+                case "m": self.toggleMute()
+                case "f": self.toggleFullscreen()
+                case "c": self.setCaptions(self.player.caption.isEmpty ? (self.player.captionTracks.first?.code ?? "") : "")
+                case "a": self.toggleAudioOnly()                          // só áudio
+                default: return e
+                }
+            }
+            return nil
+        }
+        // Voltar/avançar: deslizar com três dedos e botões laterais do rato (4/5).
+        // Nas páginas do YouTube o próprio WebKit já trata do gesto de dois dedos.
+        gestureMonitor = NSEvent.addLocalMonitorForEvents(matching: [.swipe, .otherMouseDown]) { [weak self] e in
+            guard let self else { return e }
+            if e.type == .otherMouseDown {
+                if e.buttonNumber == 3 { self.goBack(); return nil }
+                if e.buttonNumber == 4 { self.goForward(); return nil }
+                return e
+            }
+            if e.deltaX > 0 { self.goBack(); return nil }
+            if e.deltaX < 0 { self.goForward(); return nil }
+            return e
+        }
+        let nc = NotificationCenter.default
+        fullscreenObservers = [
+            nc.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { [weak self] n in
+                Task { @MainActor in
+                    guard let self, let w = n.object as? NSWindow, w === self.webView.window, self.lightVideo != nil else { return }
+                    self.playerCommand("pause")
+                    self.countdownTask?.cancel(); self.upcoming = nil
+                }
+            },
+            nc.addObserver(forName: NSWindow.didEnterFullScreenNotification, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in withAnimation(.smooth(duration: 0.3)) { self?.playerFullscreen = true } }
+            },
+            nc.addObserver(forName: NSWindow.willExitFullScreenNotification, object: nil, queue: .main) { [weak self] _ in
+                Task { @MainActor in withAnimation(.smooth(duration: 0.3)) { self?.playerFullscreen = false } }
+            },
+        ]
+    }
+}

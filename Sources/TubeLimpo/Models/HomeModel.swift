@@ -1,0 +1,188 @@
+import Foundation
+import SwiftUI
+import WebKit
+
+@MainActor
+final class HomeModel: ObservableObject {
+    enum Phase: Equatable { case idle, loading, loaded, failed(String) }
+
+    @Published var phase: Phase = .idle
+    @Published var hero: [Video] = []
+    @Published var heroIndex = 0
+    @Published var shelves: [Shelf] = []
+    @Published var loggedIn = true
+    @Published var heroPaused = false      // rato por cima do destaque
+    /// Categorias do Início (do próprio YouTube) e a escolhida (0 = Todos)
+    @Published var chips: [HomeFeed.Chip] = []
+    @Published var chipIndex = 0
+    @Published var chipVideos: [Video] = []
+    @Published var chipLoading = false
+    private var chipCache: [String: [Video]] = [:]
+
+    func selectChip(_ i: Int, store: WKWebsiteDataStore) {
+        guard chips.indices.contains(i), i != chipIndex else { return }
+        withAnimation(.smooth(duration: 0.2)) { chipIndex = i }
+        guard let token = chips[i].token else { chipVideos = []; return }   // "Todos"
+        if let cached = chipCache[token] { chipVideos = cached; return }
+        chipLoading = true
+        chipVideos = []
+        Task {
+            let v = (try? await HomeFeed.browse(token: token, store: store)) ?? []
+            guard chipIndex == i else { return }
+            chipCache[token] = v
+            withAnimation(.easeOut(duration: 0.2)) { chipVideos = ChannelBlocklist.shared.filter(v); chipLoading = false }
+        }
+    }
+    /// Escolhe uma categoria pelo nome; se o Início ainda está a carregar, escolhe-a quando chegar.
+    func selectChip(named name: String, store: WKWebsiteDataStore) {
+        if let i = chips.firstIndex(where: { $0.title == name }) { pendingChip = nil; selectChip(i, store: store) }
+        else { pendingChip = name; pendingStore = store }
+    }
+    private var pendingChip: String?
+    private var pendingStore: WKWebsiteDataStore?
+
+    @Published var userPaused = false      // botão de pausa
+    /// O Início está no ecrã (fora dele o destaque não roda: poupa bateria)
+    var heroVisible = true
+    /// Pausa automática: VoiceOver ligado ou "Reduzir movimento"
+    var autoPaused: Bool {
+        NSWorkspace.shared.isVoiceOverEnabled || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            || ProcessInfo.processInfo.isLowPowerModeEnabled   // Baixo consumo: o destaque não roda sozinho
+    }
+
+    private var lastLoad: Date?
+    private var timer: Timer?
+
+    var currentHero: Video? { hero.indices.contains(heroIndex) ? hero[heroIndex] : nil }
+
+    func loadIfNeeded(store: WKWebsiteDataStore) {
+        if let lastLoad, Date().timeIntervalSince(lastLoad) < 300, phase == .loaded { return }
+        load(store: store)
+    }
+
+    func load(store: WKWebsiteDataStore) {
+        if phase == .loading { return }
+        if hero.isEmpty { phase = .loading }
+        Task {
+            let (cookie, loggedIn) = await HomeFeed.cookieHeader(from: store)
+            self.loggedIn = loggedIn
+            async let homeReq = try? HomeFeed.fetchHome(cookie: cookie)
+            async let subs = loggedIn ? (try? HomeFeed.fetch(path: "/feed/subscriptions", cookie: cookie)) : nil
+            async let history = loggedIn ? (try? HomeFeed.fetch(path: "/feed/history", cookie: cookie)) : nil
+            async let later = loggedIn ? (try? HomeFeed.fetch(path: "/playlist?list=WL", cookie: cookie)) : nil
+            let (hm, s, h, w) = await (homeReq, subs, history, later)
+            let f = hm?.videos
+            self.chips = hm?.chips ?? []
+
+            guard f != nil || s != nil else {
+                phase = .failed("Verifica a ligação à Internet e tenta novamente.")
+                pendingChip = nil   // não escolher "Música" mais tarde, de surpresa
+                return
+            }
+            var recommended = ChannelBlocklist.shared.filter(f ?? [])
+            // destaque: os primeiros vídeos "a sério" (não mixes) com imagem
+            let heroPick = Array(recommended.filter { $0.playlistId == nil }.prefix(5))
+            recommended.removeAll { v in heroPick.contains { $0.id == v.id } }
+
+            var rows: [Shelf] = []
+            let inProgress = ((h ?? []) + (w ?? [])).filter { ($0.progress ?? 0) > 0.03 && ($0.progress ?? 1) < 0.95 }
+            var seen = Set<String>()
+            let resume = inProgress.filter { seen.insert($0.id).inserted }
+            if !resume.isEmpty { rows.append(Shelf(kind: .continueWatching, title: "Continuar a ver", videos: Array(resume.prefix(20)))) }
+            if !recommended.isEmpty { rows.append(Shelf(kind: .forYou, title: "Para ti", videos: Array(recommended.prefix(24)))) }
+            if let s, !s.isEmpty { rows.append(Shelf(kind: .subscriptions, title: "Novidades das subscrições", videos: Array(s.prefix(24)))) }
+            if let w, !w.isEmpty { rows.append(Shelf(kind: .watchLater, title: "Ver mais tarde", videos: Array(w.prefix(24)))) }
+
+            self.allRows = rows
+            withAnimation(.easeOut(duration: 0.3)) {
+                self.hero = heroPick
+                self.chipIndex = 0
+                self.chipVideos = []
+                self.chipCache = [:]
+                self.heroIndex = 0
+                self.shelves = Self.arrange(rows)
+                self.phase = .loaded
+            }
+            self.lastLoad = Date()
+            startTimer()
+            if let name = pendingChip, let store = pendingStore {   // só uma tentativa: se não houver, fica em "Todos"
+                pendingChip = nil
+                if let i = chips.firstIndex(where: { $0.title == name }) { selectChip(i, store: store) }
+            }
+        }
+    }
+
+    // MARK: - Carrossel do destaque
+
+    func showHero(_ i: Int) {
+        guard !hero.isEmpty else { return }
+        let n = (i % hero.count + hero.count) % hero.count
+        withAnimation(.easeInOut(duration: 0.5)) { heroIndex = n }
+        startTimer() // reinicia a contagem depois de uma escolha manual
+    }
+
+    func startTimer() {
+        timer?.invalidate()
+        guard hero.count > 1, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        timer = Timer.scheduledTimer(withTimeInterval: 8, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.heroVisible, NSApp.isActive,
+                      !self.heroPaused, !self.userPaused, !self.autoPaused else { return }
+                withAnimation(.easeInOut(duration: 0.8)) { self.heroIndex = (self.heroIndex + 1) % self.hero.count }
+            }
+        }
+    }
+
+    func stopTimer() { timer?.invalidate(); timer = nil }
+
+    // MARK: - Filas do Início (escolhidas nas Definições)
+
+    /// Todas as filas carregadas, antes de aplicar a escolha da pessoa
+    private var allRows: [Shelf] = []
+
+    /// As filas que se podem escolher, com o nome que aparece nas Definições
+    static let shelfChoices: [(kind: Shelf.Kind, title: String)] = [
+        (.continueWatching, "Continuar a ver"), (.forYou, "Para ti"),
+        (.subscriptions, "Novidades das subscrições"), (.watchLater, "Ver mais tarde"),
+    ]
+
+    /// Ordem e visibilidade guardadas: "forYou,-watchLater,…" ("-" = escondida). As que faltam vão no fim.
+    static func shelfLayout() -> [(kind: Shelf.Kind, visible: Bool)] {
+        let raw = UserDefaults.standard.string(forKey: Pref.homeShelves) ?? ""
+        var out: [(Shelf.Kind, Bool)] = raw.split(separator: ",").compactMap { part in
+            let hidden = part.hasPrefix("-")
+            return Shelf.Kind(rawValue: String(hidden ? part.dropFirst() : part)).map { ($0, !hidden) }
+        }
+        for c in shelfChoices where !out.contains(where: { $0.0 == c.kind }) { out.append((c.kind, true)) }
+        return out.filter { k in shelfChoices.contains { $0.kind == k.0 } }
+    }
+
+    static func saveShelfLayout(_ l: [(kind: Shelf.Kind, visible: Bool)]) {
+        UserDefaults.standard.set(l.map { ($0.visible ? "" : "-") + $0.kind.rawValue }.joined(separator: ","), forKey: Pref.homeShelves)
+    }
+
+    static func arrange(_ rows: [Shelf]) -> [Shelf] {
+        shelfLayout().compactMap { item in item.visible ? rows.first { $0.kind == item.kind } : nil }
+    }
+
+    /// As Definições mudaram: volta a arrumar as filas já carregadas
+    func applyShelfLayout() {
+        let new = Self.arrange(allRows)
+        guard new.map(\.kind) != shelves.map(\.kind) else { return }   // as definições mudam por muitos motivos
+        withAnimation(.smooth(duration: 0.25)) { shelves = new }
+    }
+
+    /// Depois de bloquear um canal: tira-o já do que está no ecrã
+    func applyBlocklist() {
+        let b = ChannelBlocklist.shared
+        withAnimation(.smooth(duration: 0.25)) {
+            hero = b.filter(hero)
+            if heroIndex >= hero.count { heroIndex = 0 }
+            allRows = allRows.map { s in
+                s.kind == .forYou ? Shelf(kind: s.kind, title: s.title, videos: b.filter(s.videos)) : s
+            }
+            shelves = Self.arrange(allRows)
+            chipVideos = b.filter(chipVideos)
+        }
+    }
+}

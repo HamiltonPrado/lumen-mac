@@ -1,0 +1,100 @@
+import AppKit
+import ImageIO
+import SwiftUI
+
+/// Carrega imagens reduzidas ao tamanho em que são mostradas (ImageIO), com cache limitada.
+/// Evita descodificar miniaturas de 1280×720 para mostrar a 300 pt — poupa centenas de MB.
+@MainActor
+final class ImageLoader {
+    static let shared = ImageLoader()
+    private let cache = NSCache<NSString, NSImage>()
+    private var inflight: [NSString: Task<NSImage?, Never>] = [:]
+
+    private init() {
+        cache.totalCostLimit = 48 * 1024 * 1024 // ~48 MB de bitmaps descodificados
+        URLCache.shared.memoryCapacity = 8 * 1024 * 1024
+        URLCache.shared.diskCapacity = 200 * 1024 * 1024
+    }
+
+    func cached(_ url: URL, maxPixel: Int) -> NSImage? {
+        cache.object(forKey: "\(url.absoluteString)#\(maxPixel)" as NSString)
+    }
+
+    func image(_ url: URL, maxPixel: Int) async -> NSImage? {
+        let key = "\(url.absoluteString)#\(maxPixel)" as NSString
+        if let img = cache.object(forKey: key) { return img }
+        if let t = inflight[key] { return await t.value }
+        let task = Task<NSImage?, Never> {
+            guard let (data, resp) = try? await URLSession.shared.data(from: url),
+                  (resp as? HTTPURLResponse)?.statusCode ?? 200 < 400 else { return nil }
+            return await Task.detached(priority: .utility) { Self.downsample(data, maxPixel: maxPixel) }.value
+        }
+        inflight[key] = task
+        let img = await task.value
+        inflight[key] = nil
+        if let img {
+            let px = Int(img.size.width * img.size.height * 4)
+            cache.setObject(img, forKey: key, cost: px)
+        }
+        return img
+    }
+
+    nonisolated static func downsample(_ data: Data, maxPixel: Int) -> NSImage? {
+        guard let src = CGImageSourceCreateWithData(data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary)
+        else { return nil }
+        let opts: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxPixel,
+        ]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+        return NSImage(cgImage: cg, size: NSSize(width: cg.width, height: cg.height))
+    }
+}
+
+/// Estado de uma imagem remota (sem @State: o SDK atual não traz o plugin da macro).
+@MainActor
+final class RemoteImageModel: ObservableObject {
+    @Published var image: NSImage?
+    @Published var failed = false
+    private var current: URL?
+
+    func load(_ urls: [URL], maxPixel requested: Int) {
+        // Baixo consumo: imagens com 60% da resolução (menos rede e menos memória; quase não se nota)
+        let maxPixel = ProcessInfo.processInfo.isLowPowerModeEnabled ? max(64, requested * 3 / 5) : requested
+        guard let first = urls.first, current != first else { return }
+        current = first
+        if let img = ImageLoader.shared.cached(first, maxPixel: maxPixel) { image = img; return }
+        image = nil
+        Task {
+            for u in urls {
+                if let img = await ImageLoader.shared.image(u, maxPixel: maxPixel) {
+                    if current == first { withAnimation(.easeOut(duration: 0.2)) { image = img } }
+                    return
+                }
+            }
+            failed = true
+        }
+    }
+}
+
+struct RemoteImage: View {
+    let urls: [URL]
+    let maxPixel: Int
+    @StateObject private var model = RemoteImageModel()
+
+    var body: some View {
+        ZStack {
+            Rectangle().fill(.primary.opacity(0.06))
+            if let img = model.image {
+                Image(nsImage: img)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .transition(.opacity)
+            }
+        }
+        .onAppear { model.load(urls, maxPixel: maxPixel) }
+        .onChange(of: urls) { model.load(urls, maxPixel: maxPixel) }
+    }
+}

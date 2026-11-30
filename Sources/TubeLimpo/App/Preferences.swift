@@ -1,0 +1,19 @@
+import Foundation
+
+/// Chaves das definições guardadas (UserDefaults / @AppStorage).
+enum Pref {
+    static let hideShorts = "hideShorts"
+    static let hideComments = "hideComments"
+    static let hideRelated = "hideRelated"
+    static let lightPlayer = "lightPlayer"
+    static let appearance = "appearance"
+    static let autoplay = "autoplay"            // tocar o seguinte quando acaba
+    static let preferredQuality = "preferredQuality" // "auto", "hd1080", "hd720", "large"…
+    static let captionsDefault = "captionsDefault"   // "youtube" (como no YouTube) ou "off"
+    static let miniPlayer = "miniPlayer"             // continuar num mini-leitor ao sair do vídeo
+    static let menuBarPlayer = "menuBarPlayer"       // controlo próprio na barra de menus (desligado: o macOS já tem "A tocar")
+    static let homeShelves = "homeShelves"           // filas do Início por ordem; "-" à frente = escondida
+    static let showLiveChat = "showLiveChat"         // chat na coluna da direita durante os diretos
+    static let notifyNewVideos = "notifyNewVideos"   // avisos de vídeos novos das subscrições
+    static let sponsorBlock = "sponsorBlock"         // saltar partes marcadas (categorias: "skip.<categoria>")
+}

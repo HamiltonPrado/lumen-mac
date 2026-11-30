@@ -1,0 +1,60 @@
+import Foundation
+
+/// Filtros da pesquisa (como os do YouTube): data, duração e tipo.
+/// O YouTube recebe-os no parâmetro `sp`, um pequeno protobuf em base64 que montamos aqui.
+struct SearchFilter: Equatable, Sendable {
+    enum Kind: String, CaseIterable, Sendable { case all, videos, channels }
+    enum Upload: Int, CaseIterable, Sendable { case any = 0, hour = 1, today = 2, week = 3, month = 4, year = 5 }
+    enum Length: Int, CaseIterable, Sendable { case any = 0, short = 1, long = 2, medium = 3 }
+
+    var kind = Kind.all
+    var upload = Upload.any
+    var length = Length.any
+
+    var isDefault: Bool { self == SearchFilter() }
+
+    /// Para a chave da cache (cada combinação guarda os seus resultados)
+    var code: String { "\(kind.rawValue)-\(upload.rawValue)-\(length.rawValue)" }
+
+    /// Valor de `sp` (nil = sem filtros). Mensagem 2 { 1: data, 2: tipo (1 = vídeo), 3: duração }
+    var sp: String? {
+        var inner: [UInt8] = []
+        if upload != .any { inner += [0x08, UInt8(upload.rawValue)] }
+        if kind == .videos { inner += [0x10, 0x01] }
+        if length != .any { inner += [0x18, UInt8(length.rawValue)] }
+        guard !inner.isEmpty else { return nil }
+        return Data([0x12, UInt8(inner.count)] + inner).base64EncodedString()
+    }
+
+    /// Caminho de /results com os filtros
+    func resultsPath(_ q: String) -> String {
+        var c = URLComponents(string: "/results")!
+        c.queryItems = [URLQueryItem(name: "search_query", value: q)]
+        var path = c.string ?? "/results"
+        if let sp, let enc = sp.addingPercentEncoding(withAllowedCharacters: .alphanumerics) { path += "&sp=" + enc }
+        return path
+    }
+}
+
+extension SearchFilter.Kind {
+    var title: String {
+        switch self { case .all: "Tudo"; case .videos: "Só vídeos"; case .channels: "Só canais" }
+    }
+}
+
+extension SearchFilter.Upload {
+    var title: String {
+        switch self {
+        case .any: "Qualquer data"; case .hour: "Última hora"; case .today: "Hoje"
+        case .week: "Esta semana"; case .month: "Este mês"; case .year: "Este ano"
+        }
+    }
+}
+
+extension SearchFilter.Length {
+    var title: String {
+        switch self {
+        case .any: "Qualquer duração"; case .short: "Menos de 4 min"; case .medium: "4 a 20 min"; case .long: "Mais de 20 min"
+        }
+    }
+}
