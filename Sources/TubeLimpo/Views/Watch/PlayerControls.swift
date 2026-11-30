@@ -23,7 +23,7 @@ struct PlayerOverlay: View {
             Color.black.opacity(0.001)
                 .contentShape(Rectangle())
                 .gesture(TapGesture(count: 2).onEnded { browser.toggleFullscreen() }
-                    .exclusively(before: TapGesture(count: 1).onEnded { browser.togglePlay(); ui.poke() }))
+                    .exclusively(before: TapGesture(count: 1).onEnded { browser.releaseTextFocus(); browser.togglePlay(); ui.poke() }))
                 .accessibilityElement()
                 .accessibilityLabel("Vídeo")
                 .accessibilityHint("Clica para reproduzir ou pausar")

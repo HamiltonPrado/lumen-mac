@@ -556,6 +556,25 @@ extension Browser {
                 fflush(stdout)
             }
         }
+        if env["TL_TEST_FOCUS"] == "1", [3, 6, 9].contains(i) {
+            // quem tem o teclado? (se for uma caixa de texto, os atalhos do leitor não funcionam)
+            let w = webView.window
+            let fr = w?.firstResponder
+            var desc = fr.map { String(describing: type(of: $0)) } ?? "nil"
+            if let tv = fr as? NSTextView { desc += " (a editar: '\(tv.string.prefix(20))', delegado=\(tv.delegate.map { String(describing: type(of: $0)) } ?? "-"))" }
+            print("FOCUS i=\(i) janela-chave=\(w?.isKeyWindow ?? false) primeiro=\(desc)"); fflush(stdout)
+        }
+        if env["TL_TEST_FOCUSFLOW"] == "1" {
+            // pesquisar (o campo fica com o teclado) e abrir um vídeo da pesquisa, como uma pessoa faria
+            if i == 2 { focusSearch = true; query = "rick astley" }
+            if i == 3 { print("FLOW a escrever na pesquisa: primeiro=\(String(describing: webView.window?.firstResponder.map { type(of: $0) }))"); search(query) }
+            if i == 6, let v = pages.videos.first { open(v) }
+            if [7, 9].contains(i) {
+                let fr = webView.window?.firstResponder
+                print("FLOW i=\(i) no vídeo: primeiro=\(fr.map { String(describing: type(of: $0)) } ?? "nil") → atalhos \(fr is NSTextView ? "BLOQUEADOS" : "ativos")")
+            }
+            fflush(stdout)
+        }
         if env["TL_TEST_PIP"] == "1", i == 5 {
             print("PIP pedido frame=\(playerFrame?.request.url?.host() ?? "nil")"); fflush(stdout)
             pictureInPicture()

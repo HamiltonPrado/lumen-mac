@@ -4,6 +4,14 @@ import WebKit
 
 /// Atalhos de teclado do leitor, gestos de voltar/avançar e eventos da janela.
 extension Browser {
+    /// Tira o teclado das caixas de texto (pesquisa, comentários) para os atalhos do leitor funcionarem.
+    /// Sem isto, depois de pesquisar e abrir um vídeo, o espaço ia para a pesquisa e não pausava.
+    func releaseTextFocus() {
+        if focusSearch { focusSearch = false }
+        guard let w = webView.window, w.firstResponder is NSTextView else { return }
+        w.makeFirstResponder(nil)
+    }
+
     /// Atalhos de teclado do leitor (só no ecrã de vídeo e fora do campo de pesquisa).
     func installPlayerKeys() {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in

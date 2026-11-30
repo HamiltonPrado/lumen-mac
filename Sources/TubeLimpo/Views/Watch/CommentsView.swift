@@ -250,7 +250,7 @@ private struct CommentComposer: View {
                     }
                     Spacer()
                     if state.sending { ProgressView().controlSize(.small) }
-                    Button("Cancelar") { state.text = ""; state.error = nil; onCancel() }
+                    Button("Cancelar") { state.text = ""; state.error = nil; browser.releaseTextFocus(); onCancel() }
                         .buttonStyle(.borderless)
                     Button(button) { submit() }
                         .buttonStyle(.borderedProminent)
@@ -274,6 +274,7 @@ private struct CommentComposer: View {
             state.sending = false
             if ok {
                 state.text = ""
+                browser.releaseTextFocus()   // o teclado volta para os atalhos do leitor
                 browser.showToast(button == "Comentar" ? "Comentário publicado" : "Resposta publicada")
             } else {
                 state.error = "Não foi possível publicar. O canal pode ter limitado os comentários."

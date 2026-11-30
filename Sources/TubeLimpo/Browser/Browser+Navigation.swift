@@ -120,6 +120,7 @@ extension Browser {
         endedWaitingForNext = false
         captionsApplied = false
         loadLightPlayer(v.id)   // sem list=: a app controla a ordem (o leitor do YouTube saltava para fora do Mix)
+        DispatchQueue.main.async { [weak self] in self?.releaseTextFocus() }   // atalhos ativos logo no vídeo
         if isCastingYouTube { castCurrentVideo() }
     }
 
