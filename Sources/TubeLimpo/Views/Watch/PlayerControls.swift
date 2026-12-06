@@ -294,6 +294,14 @@ private struct SettingsMenu: View {
         }
         menu.addItem(.separator())
         menu.addItem(ClosureItem("Só áudio", symbol: "headphones", checked: b.audioOnly) { b.toggleAudioOnly() })
+        do {   // temporizador para dormir
+            let sub = NSMenu()
+            let on = b.sleepTimerEnd != nil || b.sleepAtEndOfVideo
+            sub.addItem(ClosureItem("Desligado", checked: !on) { if on { b.cancelSleepTimer() } })
+            for m in [15, 30, 45, 60, 90] { sub.addItem(ClosureItem("\(m) minutos") { b.setSleepTimer(minutes: m) }) }
+            sub.addItem(ClosureItem("No fim do vídeo", checked: b.sleepAtEndOfVideo) { b.setSleepTimer(minutes: nil) })
+            menu.addItem(submenuItem("Temporizador", symbol: "moon.zzz", detail: b.sleepTimerLabel ?? "Desligado", sub))
+        }
         let autoplay = UserDefaults.standard.bool(forKey: Pref.autoplay)
         menu.addItem(ClosureItem("Reprodução automática", symbol: "play.square.stack", checked: autoplay) {
             UserDefaults.standard.set(!autoplay, forKey: Pref.autoplay)
@@ -598,7 +606,7 @@ private struct AudioOnlyCover: View {
 }
 
 /// Um fotograma da folha de miniaturas: a folha inteira, deslocada e recortada no fotograma certo.
-private final class SheetLoader: ObservableObject {
+final class SheetLoader: ObservableObject {
     @Published var image: NSImage?
     private var current: URL?
 
@@ -614,7 +622,7 @@ private final class SheetLoader: ObservableObject {
     }
 }
 
-private struct StoryboardFrame: View {
+struct StoryboardFrame: View {
     let storyboard: Storyboard
     let time: Double
     @StateObject private var loader = SheetLoader()

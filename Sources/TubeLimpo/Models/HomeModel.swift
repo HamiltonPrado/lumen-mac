@@ -83,6 +83,11 @@ final class HomeModel: ObservableObject {
                 next = page.next
             }
             self.chips = hm?.chips ?? []
+            if loggedIn, hm?.loggedOut == true {
+                // cookies existem mas o YouTube já não os aceita: pedir para iniciar sessão de novo
+                self.loggedIn = false
+                TestMode.log("HOME o YouTube deu a sessão como terminada")
+            }
 
             guard f != nil || s != nil else {
                 phase = .failed("Verifica a ligação à Internet e tenta novamente.")
@@ -119,6 +124,7 @@ final class HomeModel: ObservableObject {
             }
             self.lastLoad = Date()
             startTimer()
+            Self.returnFreedMemory()
             if let name = pendingChip, let store = pendingStore {   // só uma tentativa: se não houver, fica em "Todos"
                 pendingChip = nil
                 if let i = chips.firstIndex(where: { $0.title == name }) { selectChip(i, store: store) }
@@ -148,6 +154,12 @@ final class HomeModel: ObservableObject {
     }
 
     func stopTimer() { timer?.invalidate(); timer = nil }
+
+    /// Depois de ler as páginas do YouTube (vários MB de JSON) a memória fica livre mas presa ao processo;
+    /// isto devolve-a já ao sistema em vez de esperar que ele a peça.
+    static func returnFreedMemory() {
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 2) { malloc_zone_pressure_relief(nil, 0) }
+    }
 
     // MARK: - Filas do Início (escolhidas nas Definições)
 
@@ -184,6 +196,17 @@ final class HomeModel: ObservableObject {
         let new = Self.arrange(allRows)
         guard new.map(\.kind) != shelves.map(\.kind) else { return }   // as definições mudam por muitos motivos
         withAnimation(.smooth(duration: 0.25)) { shelves = new }
+    }
+
+    /// "Não tenho interesse": tira o vídeo do que está no ecrã
+    func remove(_ id: String) {
+        withAnimation(.smooth(duration: 0.25)) {
+            hero.removeAll { $0.id == id }
+            if heroIndex >= hero.count { heroIndex = 0 }
+            allRows = allRows.map { Shelf(kind: $0.kind, title: $0.title, videos: $0.videos.filter { $0.id != id }) }
+            shelves = Self.arrange(allRows)
+            chipVideos.removeAll { $0.id == id }
+        }
     }
 
     /// Depois de bloquear um canal: tira-o já do que está no ecrã

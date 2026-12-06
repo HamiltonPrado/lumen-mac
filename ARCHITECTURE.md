@@ -8,6 +8,7 @@ macOS 26, Swift 6.2 em modo de linguagem 5. Identificador `local.tubelimpo.mac` 
 ```bash
 ./build-app.sh            # build.noindex/Lumen.app      — release, sem código de teste
 ./build-app.sh --tests    # build.noindex/LumenTests.app — debug, com LUMEN_TESTS
+./build-app.sh --dmg      # também cria build.noindex/Lumen-<versão>.dmg (para as Releases do GitHub)
 ```
 
 Instalar: fechar o Lumen, mover `/Applications/Lumen.app` para o Lixo e copiar `build.noindex/Lumen.app`.
@@ -41,6 +42,8 @@ Um único `@MainActor final class Browser: ObservableObject`, dividido por fiche
 - `Browser+History.swift` — remover do histórico e pausar/retomar (tokens de "feedback" da página /feed/history).
 - `Browser+Cast.swift` — Ver na TV: AirPlay (`webkitShowPlaybackTargetPicker` no frame do vídeo) e YouTube na TV
   (`YouTube/YouTubeTV.swift`: descoberta DIAL/SSDP, código de TV e sessão "lounge" — API não oficial).
+- `Browser+Session.swift` — mantém a sessão viva (guarda os cookies devolvidos; abre o site escondido de 3 em 3 h) e `signIn()`.
+- `Browser+Timer.swift` — temporizador para dormir e velocidade por canal.
 - `Browser+Keyboard.swift` — atalhos (espaço, J/K/L, ←→, M, F, C, ⇧N/⇧P, Esc), gestos, eventos da janela.
 - `Browser+WebKit.swift` — leitor leve (`loadLightPlayer`), delegados de navegação, mensagens `tubelimpo` vindas dos scripts.
 

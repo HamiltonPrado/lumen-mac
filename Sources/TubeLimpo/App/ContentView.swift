@@ -1,3 +1,4 @@
+import CoreSpotlight
 import SwiftUI
 import WebKit
 
@@ -109,6 +110,10 @@ struct ContentView: View {
                 LoadingBar(progress: browser.progress, isLoading: browser.isLoading && !browser.nativeVisible && !light)
                     .padding(.top, geo.safeAreaInsets.top)
             }
+            .overlay(alignment: .top) {
+                UpdateBanner(checker: UpdateChecker.shared)
+                    .padding(.top, geo.safeAreaInsets.top + 12)
+            }
             .overlay(alignment: .bottom) {
                 if let s = browser.continueOffer, browser.showingHome, browser.lightVideo == nil {
                     ContinueBar(saved: s)
@@ -187,6 +192,12 @@ struct ContentView: View {
                     }
                 }
             }
+        }
+        .sheet(isPresented: $browser.showShortcuts) { ShortcutsView() }
+        .onContinueUserActivity(CSSearchableItemActionType) { activity in
+            // resultado do Spotlight: abre o vídeo
+            guard let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String else { return }
+            if let e = browser.library.entries[id] { browser.open(e.video) } else { browser.openWatch(id: id, playlistId: nil) }
         }
         .sheet(item: $browser.saveTarget) { v in
             SaveToPlaylistView(video: v).environmentObject(browser)
@@ -441,5 +452,33 @@ private struct ContinueBar: View {
         .background(.thickMaterial, in: .capsule)
         .overlay(Capsule().stroke(.primary.opacity(0.08)))
         .shadow(color: .black.opacity(0.35), radius: 20, y: 8)
+    }
+}
+
+/// "Lumen 3.2 disponível": aparece por cima, no Início, quando há versão nova no GitHub.
+private struct UpdateBanner: View {
+    @EnvironmentObject var browser: Browser
+    @ObservedObject var checker: UpdateChecker
+
+    var body: some View {
+        if let r = checker.available, browser.showingHome {
+            HStack(spacing: 12) {
+                Image(systemName: "arrow.down.app.fill").font(.system(size: 20)).foregroundStyle(Color.accentColor)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Lumen \(r.version) disponível").font(.system(size: 13, weight: .semibold))
+                    Text("Tens a \(checker.current)").font(.system(size: 11)).foregroundStyle(.secondary)
+                }
+                Button("Ver novidades") { checker.openRelease() }
+                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+                Button { checker.skip() } label: { Image(systemName: "xmark") }
+                    .buttonStyle(.borderless)
+                    .help("Ignorar esta versão")
+                    .accessibilityLabel("Ignorar esta versão")
+            }
+            .padding(10).padding(.horizontal, 6)
+            .background(.thickMaterial, in: .capsule)
+            .shadow(color: .black.opacity(0.25), radius: 14, y: 6)
+            .transition(.move(edge: .top).combined(with: .opacity))
+        }
     }
 }

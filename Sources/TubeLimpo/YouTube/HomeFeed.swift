@@ -14,6 +14,9 @@ struct Video: Identifiable, Hashable, Sendable {
     let avatar: URL?
     let progress: Double?   // 0...1 já visto
     var channelPath: String? = nil  // "/@canal" ou "/channel/UC…"
+    /// "Sem interesse" e "Não recomendar canal" do YouTube (só nas recomendações; dizem-lhe para não sugerir)
+    var notInterestedToken: String? = nil
+    var dontRecommendChannelToken: String? = nil
 
     var watchURL: URL {
         var s = "https://www.youtube.com/watch?v=\(id)"
@@ -100,16 +103,18 @@ enum HomeFeed {
     struct Chip: Sendable, Hashable { let title: String; let token: String? }
 
     /// Início: vídeos + categorias, numa só leitura
-    static func fetchHome(cookie: String) async throws -> (videos: [Video], chips: [Chip], next: String?) {
+    static func fetchHome(cookie: String) async throws -> (videos: [Video], chips: [Chip], next: String?, loggedOut: Bool) {
         let root = try await fetchRoot(path: "/", cookie: cookie)
         return await Task.detached(priority: .userInitiated) {
-            guard let root else { return ([], [], nil) }
+            guard let root else { return ([], [], nil, false) }
+            // o YouTube diz se aceitou a sessão (os cookies podem existir e já não valer)
+            let loggedOut = (J.first("mainAppWebResponseContext", in: root) as? [String: Any])?["loggedOut"] as? Bool ?? false
             let chips: [Chip] = J.all("chipCloudChipRenderer", in: root).compactMap { c in
                 guard let d = c as? [String: Any] else { return nil }
                 let title = J.runs(d["text"])
                 return title.isEmpty ? nil : Chip(title: title, token: J.first("token", in: d["navigationEndpoint"] ?? [:]) as? String)
             }
-            return (parse(root), chips, continuation(in: root))
+            return (parse(root), chips, continuation(in: root), loggedOut)
         }.value
     }
 
@@ -128,6 +133,19 @@ enum HomeFeed {
             guard let root = try? JSONSerialization.jsonObject(with: data) else { return ([], nil) }
             return (parse(root), continuation(in: root))
         }.value
+    }
+
+    /// Para onde vão os cookies que o YouTube devolve nos pedidos com sessão (o Browser liga isto
+    /// ao WKWebsiteDataStore). Sem isto, os cookies renovados perdiam-se e a sessão acabava por expirar.
+    nonisolated(unsafe) static var cookieSink: (@Sendable ([HTTPCookie]) -> Void)?
+
+    nonisolated static func absorbCookies(_ resp: URLResponse?) {
+        guard let http = resp as? HTTPURLResponse, let url = http.url, let sink = cookieSink else { return }
+        let headers = http.allHeaderFields.reduce(into: [String: String]()) { d, kv in
+            if let k = kv.key as? String, let v = kv.value as? String { d[k] = v }
+        }
+        let cookies = HTTPCookie.cookies(withResponseHeaderFields: headers, for: url)
+        if !cookies.isEmpty { sink(cookies) }
     }
 
     /// Página de uma categoria do Início: pedido à API interna, assinado com a sessão (para vir personalizado).
@@ -167,6 +185,7 @@ enum HomeFeed {
         full["context"] = ["client": ["clientName": "WEB", "clientVersion": clientVersion, "hl": "pt-PT", "gl": "PT"]]
         req.httpBody = try JSONSerialization.data(withJSONObject: full)
         let (data, resp) = try await URLSession.shared.data(for: req)
+        absorbCookies(resp)
         if let h = resp as? HTTPURLResponse, !(200..<300).contains(h.statusCode) {
             throw URLError(.badServerResponse, userInfo: ["status": h.statusCode])
         }
@@ -180,7 +199,8 @@ enum HomeFeed {
         if !cookie.isEmpty { req.setValue(cookie, forHTTPHeaderField: "Cookie") }
         req.httpShouldHandleCookies = false
         req.timeoutInterval = 20
-        let (data, _) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        if !cookie.isEmpty { absorbCookies(resp) }   // só com a sessão (os pedidos anónimos não mexem nela)
         return await Task.detached(priority: .userInitiated) {
             guard let html = String(data: data, encoding: .utf8) else { return nil }
             if let r = html.range(of: #""INNERTUBE_CONTEXT_CLIENT_VERSION":"([^"]+)""#, options: .regularExpression) {
@@ -277,6 +297,7 @@ enum HomeFeed {
 
     private static func fromLockup(_ any: Any) -> Video? {
         guard let l = any as? [String: Any] else { return nil }
+        if first(key: "feedAdMetadataViewModel", in: l["metadata"] ?? [:]) != nil { return nil }   // anúncio
         let type = l["contentType"] as? String ?? ""
         guard type.contains("VIDEO") || type.contains("PLAYLIST") else { return nil }
         guard let watch = first(key: "watchEndpoint", in: l) as? [String: Any],
@@ -298,7 +319,15 @@ enum HomeFeed {
             .compactMap { ($0 as? [String: Any])?["text"] as? String }
         let progress = (first(key: "thumbnailOverlayProgressBarViewModel", in: l["contentImage"] ?? [:]) as? [String: Any])?["startPercent"] as? Double
 
-        return Video(
+        // opções do menu ⋮ do YouTube: ícone HIDE = "Sem interesse", REMOVE = "Não recomendar canal"
+        var hideToken: String?, removeToken: String?
+        for case let it as [String: Any] in all(key: "listItemViewModel", in: l["metadata"] ?? [:]) {
+            guard let token = (first(key: "feedbackEndpoint", in: it) as? [String: Any])?["feedbackToken"] as? String else { continue }
+            let icons = all(key: "imageName", in: it["leadingImage"] ?? [:]).compactMap { $0 as? String }
+            if icons.contains("HIDE") { hideToken = token } else if icons.contains("REMOVE") { removeToken = token }
+        }
+
+        var video = Video(
             id: videoId,
             playlistId: type.contains("PLAYLIST") ? (watch["playlistId"] as? String) : nil,
             title: title,
@@ -310,6 +339,9 @@ enum HomeFeed {
             progress: progress.map { $0 / 100 },
             channelPath: channelPath(in: meta?["image"]) ?? channelPath(in: meta?["metadata"])
         )
+        video.notInterestedToken = hideToken
+        video.dontRecommendChannelToken = removeToken
+        return video
     }
 
     private static func fromRenderer(_ any: Any) -> Video? {

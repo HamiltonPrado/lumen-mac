@@ -86,7 +86,11 @@ final class PersonalLibrary {
         entries[v.id] = e
     }
 
+    /// Chamado depois de cada mudança guardada (o Spotlight atualiza-se)
+    var onChange: (() -> Void)?
+
     private func save() {
+        onChange?()
         if entries.count > 1500 {   // guarda só os mais relevantes
             let keep = entries.values.sorted { score($0, bonus: 0) > score($1, bonus: 0) }.prefix(1200)
             entries = Dictionary(uniqueKeysWithValues: keep.map { ($0.id, $0) })

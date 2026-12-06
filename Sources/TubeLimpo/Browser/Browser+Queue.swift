@@ -74,6 +74,11 @@ extension Browser {
 extension Browser {
     func blockChannel(of v: Video) {
         let name = v.channel
+        // também diz ao YouTube, para deixar de o recomendar no telemóvel e na TV
+        if let t = v.dontRecommendChannelToken {
+            let store = webView.configuration.websiteDataStore
+            Task { _ = await AccountAPI.sendFeedback(t, store: store) }
+        }
         ChannelBlocklist.shared.block(name: name, path: v.channelPath)
         home.applyBlocklist()
         pages.applyBlocklist(page: nativePage)
@@ -95,5 +100,21 @@ extension Browser {
     func dismissContinueOffer() {
         withAnimation(.smooth(duration: 0.25)) { continueOffer = nil }
         LastSession.clear()
+    }
+}
+
+// MARK: - Não tenho interesse
+
+extension Browser {
+    /// Diz ao YouTube "Sem interesse" (deixa de o recomendar aqui e noutros aparelhos) e tira-o do Início
+    func notInterested(_ v: Video) {
+        HomeRecommender.dismiss(v.id)
+        home.remove(v.id)
+        guard let t = v.notInterestedToken else { showToast("Não vais ver mais este vídeo no Início"); return }
+        let store = webView.configuration.websiteDataStore
+        Task {
+            let ok = await AccountAPI.sendFeedback(t, store: store)
+            showToast(ok ? "Obrigado. O YouTube vai recomendar menos vídeos assim" : "Escondido no Lumen (o YouTube não confirmou)")
+        }
     }
 }

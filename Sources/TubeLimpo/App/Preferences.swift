@@ -12,6 +12,8 @@ enum Pref {
     static let captionsDefault = "captionsDefault"   // "youtube" (como no YouTube) ou "off"
     static let miniPlayer = "miniPlayer"             // continuar num mini-leitor ao sair do vídeo
     static let menuBarPlayer = "menuBarPlayer"       // controlo próprio na barra de menus (desligado: o macOS já tem "A tocar")
+    static let spotlight = "spotlight"               // os vídeos desta pessoa na pesquisa do Spotlight
+    static let checkUpdates = "checkUpdates"         // ver no GitHub se há versão nova (uma vez por dia)
     static let homeShelves = "homeShelves"           // filas do Início por ordem; "-" à frente = escondida
     static let showLiveChat = "showLiveChat"         // chat na coluna da direita durante os diretos
     static let notifyNewVideos = "notifyNewVideos"   // avisos de vídeos novos das subscrições

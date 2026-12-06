@@ -29,7 +29,7 @@ struct HomeView: View {
                          : "Para veres recomendações, subscrições e o que estavas a ver.")
                 } actions: {
                     Button(home.loggedIn ? "Ver subscrições" : "Iniciar sessão") {
-                        browser.go(home.loggedIn ? .subscriptions : .you)
+                        if home.loggedIn { browser.go(.subscriptions) } else { browser.signIn() }
                     }
                     .buttonStyle(.borderedProminent)
                 }

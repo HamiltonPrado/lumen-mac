@@ -4,6 +4,8 @@
 #   ./build-app.sh --tests  → build.noindex/LumenTests.app  (debug, com LUMEN_TESTS e as variáveis TL_TEST_*)
 set -e
 cd "$(dirname "$0")"
+VERSION=3.1     # versão que aparece na app e que o aviso de atualizações compara com o GitHub
+BUILD=4
 if [ "$1" = "--tests" ]; then CONF=debug; APP=build.noindex/LumenTests.app
 else CONF=release; APP=build.noindex/Lumen.app; fi
 swift build -c $CONF
@@ -36,8 +38,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleExecutable</key><string>Lumen</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>3.0</string>
-  <key>CFBundleVersion</key><string>3</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$BUILD</string>
   <key>LSMinimumSystemVersion</key><string>26.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.video</string>
   <key>NSHighResolutionCapable</key><true/>
@@ -48,3 +50,15 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 PLIST
 codesign --force --deep --sign - "$APP" 2>/dev/null
 echo "Pronto: $APP"
+
+# ./build-app.sh --dmg → também cria build.noindex/Lumen-$VERSION.dmg (arrastar para Aplicações)
+if [ "$1" = "--dmg" ] || [ "$2" = "--dmg" ]; then
+  STAGE=build.noindex/dmg-stage
+  rm -rf "$STAGE" "build.noindex/Lumen-$VERSION.dmg"
+  mkdir -p "$STAGE"
+  cp -R "$APP" "$STAGE/"
+  ln -s /Applications "$STAGE/Aplicações"
+  hdiutil create -volname "Lumen $VERSION" -srcfolder "$STAGE" -ov -format UDZO "build.noindex/Lumen-$VERSION.dmg" >/dev/null
+  rm -rf "$STAGE"
+  echo "DMG: build.noindex/Lumen-$VERSION.dmg"
+fi

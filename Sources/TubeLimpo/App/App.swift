@@ -46,6 +46,10 @@ struct TubeLimpoApp: App {
                     .keyboardShortcut("c", modifiers: [.command, .shift])
                     .disabled(!browser.canCopyLink)
             }
+            CommandGroup(replacing: .help) {
+                Button("Atalhos de teclado") { browser.showShortcuts = true }
+                    .keyboardShortcut("/", modifiers: .command)
+            }
             CommandMenu("Vídeo") {
                 Button("Imagem em imagem") { browser.pictureInPicture() }
                     .keyboardShortcut("p", modifiers: [.command, .shift])

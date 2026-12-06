@@ -46,6 +46,9 @@ enum VideoMenu {
         if b.onHistoryPage, single {
             hide.append(Entry(title: "Remover do histórico", symbol: "clock.arrow.trianglehead.counterclockwise.rotate.90", destructive: true) { b.removeFromHistory(v) })
         }
+        if v.notInterestedToken != nil || b.showingHome, single, !isCurrent, !queued {
+            hide.append(Entry(title: "Não tenho interesse", symbol: "eye.slash") { b.notInterested(v) })
+        }
         if !v.channel.isEmpty, !isCurrent {
             hide.append(Entry(title: "Não mostrar este canal", symbol: "hand.raised", destructive: true) { b.blockChannel(of: v) })
         }

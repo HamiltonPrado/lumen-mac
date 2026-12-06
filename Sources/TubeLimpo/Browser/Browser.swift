@@ -72,6 +72,14 @@ final class Browser: NSObject, ObservableObject {
     var castPosition = 0.0                        // posição na TV quando se carregou em play/pausa/saltar
     var castClock = Date()
     var lastTVScan: Date?
+    /// WebView escondida que abre o site uns segundos para ele renovar a sessão (Browser+Session)
+    var sessionKeeperView: WKWebView?
+    /// Ecrã dos atalhos (⌘/)
+    @Published var showShortcuts = false
+    // MARK: Temporizador e velocidade por canal
+    @Published var sleepTimerEnd: Date?
+    @Published var sleepAtEndOfVideo = false
+    var channelRateApplied = false
     /// Só para testes: simula o rato por cima da barra de tempo nesta posição (0…1)
     @Published var testScrubHover: Double?
     /// Histórico do YouTube pausado? (nil = ainda não se sabe)
@@ -155,7 +163,8 @@ final class Browser: NSObject, ObservableObject {
         UserDefaults.standard.register(defaults: [Pref.hideShorts: true, Pref.lightPlayer: true, Pref.autoplay: true,
                                                   Pref.preferredQuality: "auto", Pref.captionsDefault: "youtube",
                                                   Pref.miniPlayer: true, Pref.sponsorBlock: true,
-                                                  Pref.notifyNewVideos: true, Pref.showLiveChat: true])
+                                                  Pref.notifyNewVideos: true, Pref.showLiveChat: true,
+                                                  Pref.checkUpdates: true, Pref.spotlight: true])
         UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues:
             SponsorBlock.Category.allCases.map { ($0.prefKey, $0.onByDefault) }))
 
@@ -211,6 +220,10 @@ final class Browser: NSObject, ObservableObject {
             forName: UserDefaults.didChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in Task { @MainActor in self?.applyPrefs(); Appearance.apply(); self?.home.applyShelfLayout() } }
         home.library = library
+        library.onChange = { [weak self] in if let l = self?.library { SpotlightIndex.scheduleUpdate(l) } }
+        SpotlightIndex.scheduleUpdate(library)
+        UpdateChecker.shared.checkIfDue()
+        installSessionKeeper()
         attach(webView)
         installPlayerKeys()
         if !TestMode.isOn || TestMode.flag("NOTIFY") { NewVideoNotifier.shared.start(self) }

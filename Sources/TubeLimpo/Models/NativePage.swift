@@ -138,6 +138,7 @@ final class PageModel: ObservableObject {
                 videos = v; shelves = rows; channel = info; phase = .loaded
             }
             cache[key] = (Date(), v, rows, info, channels)
+            HomeModel.returnFreedMemory()
         }
     }
 }

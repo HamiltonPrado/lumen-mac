@@ -336,25 +336,8 @@ struct DescriptionCard: View {
                     .font(.system(size: 13, weight: .semibold))
 
                 if !info.chapters.isEmpty {
-                    ScrollView(.horizontal) {
-                        HStack(spacing: 8) {
-                            ForEach(info.chapters, id: \.self) { c in
-                                Button { browser.seek(to: c.start); browser.playerCommand("play") } label: {
-                                    HStack(spacing: 6) {
-                                        Text(PlayerState.clock(c.start))
-                                            .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                                            .foregroundStyle(Color.accentColor)
-                                        Text(c.title).font(.system(size: 12)).lineLimit(1)
-                                    }
-                                    .padding(.horizontal, 12).padding(.vertical, 6)
-                                    .background(.primary.opacity(0.07), in: Capsule())
-                                }
-                                .buttonStyle(.plain)
-                                .help("Saltar para “\(c.title)”")
-                            }
-                        }
-                    }
-                    .scrollIndicators(.never) // nunca, mesmo com "Mostrar barras de deslocamento: Sempre"
+                    ChapterStrip(chapters: info.chapters, player: browser.player)
+                        .padding(.horizontal, -16)   // as setas encostam às margens do cartão
                 }
 
                 if !info.description.isEmpty {
@@ -391,3 +374,52 @@ struct DescriptionCard: View {
 }
 
 private final class DescState: ObservableObject { @Published var expanded = false }
+
+/// Capítulos com a imagem de cada um (das miniaturas da barra de tempo): clicar salta para lá.
+/// O capítulo a tocar fica realçado.
+private struct ChapterStrip: View {
+    @EnvironmentObject var browser: Browser
+    let chapters: [WatchInfo.Chapter]
+    @ObservedObject var player: PlayerState
+
+    var body: some View {
+        let current = player.chapter(at: player.time)
+        ArrowScrollRow(count: chapters.count, spacing: 12, horizontalPadding: 16, verticalPadding: 4, compact: true, arrowBottomPadding: 30) { i in
+            let c = chapters[i]
+            let isCurrent = current == c
+            Button { browser.seek(to: c.start); browser.playerCommand("play") } label: {
+                VStack(alignment: .leading, spacing: 6) {
+                    ZStack(alignment: .bottomLeading) {
+                        if let sb = player.storyboard {
+                            StoryboardFrame(storyboard: sb, time: min(c.start + 2, max(0, player.duration - 1)))
+                                .frame(width: CGFloat(sb.width), height: CGFloat(sb.height))
+                                .scaleEffect(144 / CGFloat(sb.width), anchor: .topLeading)
+                                .frame(width: 144, height: 81, alignment: .topLeading)
+                        } else {
+                            Color.primary.opacity(0.08).frame(width: 144, height: 81)
+                        }
+                        Text(PlayerState.clock(c.start))
+                            .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 5).padding(.vertical, 2)
+                            .background(.black.opacity(0.7), in: .rect(cornerRadius: 4))
+                            .padding(5)
+                    }
+                    .frame(width: 144, height: 81)
+                    .clipShape(.rect(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.accentColor, lineWidth: isCurrent ? 2 : 0))
+                    Text(c.title)
+                        .font(.system(size: 12, weight: isCurrent ? .semibold : .regular))
+                        .foregroundStyle(isCurrent ? Color.accentColor : .primary)
+                        .lineLimit(2, reservesSpace: true)
+                        .frame(width: 144, alignment: .leading)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(CardPressStyle())
+            .help("Saltar para “\(c.title)”")
+            .accessibilityLabel("\(c.title), \(PlayerState.spoken(c.start))")
+            .accessibilityAddTraits(isCurrent ? .isSelected : [])
+        }
+    }
+}

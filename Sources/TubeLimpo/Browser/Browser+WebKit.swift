@@ -124,6 +124,8 @@ extension Browser: WKScriptMessageHandler {
             if isCastingYouTube, !player.paused { playerCommand("pause") }   // a ver na TV: o Mac fica calado
             if player.live, let id = lightVideo?.id, liveVideoId != id { liveVideoId = id }
             skipSegmentIfNeeded()
+            checkSleepTimer()
+            applyChannelRateIfNeeded()
             if let v = lightVideo, !player.live, player.duration > 0 {
                 if pendingResume == nil, let f = pendingResumeFraction {   // progresso do YouTube → segundos
                     pendingResumeFraction = nil

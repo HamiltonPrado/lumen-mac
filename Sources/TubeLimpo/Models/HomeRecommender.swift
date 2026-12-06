@@ -60,6 +60,20 @@ enum HomeRecommender {
         defaults.set(impressions, forKey: key)
     }
 
+    // MARK: "Não tenho interesse"
+
+    private static let dismissedKey = "homeDismissed"
+    private static var dismissed: [String: Double] = defaults.dictionary(forKey: dismissedKey) as? [String: Double] ?? [:]
+
+    static func dismiss(_ id: String) {
+        let now = Date().timeIntervalSince1970
+        dismissed[id] = now
+        dismissed = dismissed.filter { now - $0.value < 60 * 86_400 }
+        defaults.set(dismissed, forKey: dismissedKey)
+    }
+
+    static func isDismissed(_ id: String) -> Bool { dismissed[id] != nil }
+
     // MARK: Escolha
 
     /// - Parameters:
@@ -68,7 +82,7 @@ enum HomeRecommender {
     /// - Returns: o destaque (5, canais diferentes) e "Para ti"
     static func pick(_ candidates: [Video], watched: Set<String>, library: PersonalLibrary) -> (hero: [Video], forYou: [Video]) {
         var seenIds = Set<String>()
-        let unique = candidates.filter { seenIds.insert($0.id).inserted }
+        let unique = candidates.filter { !isDismissed($0.id) && seenIds.insert($0.id).inserted }
         var rng = SystemRandomNumberGenerator()
 
         let scored: [(Video, Double)] = unique.enumerated().compactMap { i, v in

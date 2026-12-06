@@ -60,7 +60,7 @@ extension Browser {
         playerCommand("volume", v)
     }
     func toggleMute() { player.muted ? playerCommand("unmute") : playerCommand("mute"); player.muted.toggle() }
-    func setRate(_ r: Double) { player.rate = r; playerCommand("rate", r) }
+    func setRate(_ r: Double) { player.rate = r; playerCommand("rate", r); rememberRate(r) }
     func setQuality(_ q: String) { player.quality = q; playerCommand("quality", nil, q) }
 
     func toggleFullscreen() {
@@ -79,6 +79,7 @@ extension Browser {
     /// Fim do vídeo: no mini-leitor toca o seguinte; no ecrã do vídeo mostra o cartão "A seguir".
     /// Se ainda não há nada para sugerir (a página do vídeo não chegou), tenta de novo quando chegar.
     func handleEndedWithNext() {
+        if sleepStopsAtEnd() { return }   // temporizador "no fim do vídeo"
         guard nextVideo != nil else { endedWaitingForNext = true; return }
         endedWaitingForNext = false
         if miniPlayer {

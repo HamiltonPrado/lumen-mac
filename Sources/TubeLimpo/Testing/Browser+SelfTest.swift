@@ -596,6 +596,8 @@ extension Browser {
             let fy = home.shelves.first { $0.kind == .forYou }?.videos ?? []
             print("PICK para-ti(\(fy.count)) 8 primeiros: " + fy.prefix(8).map(\.id).joined(separator: " "))
             var per: [String: Int] = [:]; fy.forEach { per[$0.channel, default: 0] += 1 }
+            let all = home.hero + fy
+            print("PICK com 'Sem interesse': \(all.filter { $0.notInterestedToken != nil }.count) de \(all.count) · com 'Não recomendar canal': \(all.filter { $0.dontRecommendChannelToken != nil }.count)")
             print("PICK canal mais repetido em Para ti: \(per.values.max() ?? 0)× · canais no destaque: \(Set(home.hero.map(\.channel)).count) de \(home.hero.count)")
             fflush(stdout)
         }

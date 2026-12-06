@@ -17,6 +17,9 @@ private struct GeneralSettings: View {
     @AppStorage(Pref.appearance) private var appearance = Appearance.system.rawValue
     @AppStorage(Pref.notifyNewVideos) private var notify = true
     @AppStorage(Pref.menuBarPlayer) private var menuBarPlayer = false
+    @AppStorage(Pref.checkUpdates) private var checkUpdates = true
+    @AppStorage(Pref.spotlight) private var spotlight = true
+    @ObservedObject private var updates = UpdateChecker.shared
 
     var body: some View {
         Form {
@@ -30,6 +33,25 @@ private struct GeneralSettings: View {
                     .font(.system(size: 12)).foregroundStyle(.secondary)
             }
             HomeShelvesSettings()
+            Section {
+                Toggle("Os meus vídeos na pesquisa do Spotlight", isOn: $spotlight)
+                    .onChange(of: spotlight) { if !spotlight { SpotlightIndex.clear() } }
+            } footer: {
+                Text("Histórico, gostos, Ver mais tarde e o que viste no Lumen aparecem no Spotlight (⌘ espaço); escolher um abre o vídeo. Fica só neste Mac.")
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
+            }
+            Section {
+                Toggle("Avisar quando houver uma versão nova", isOn: $checkUpdates)
+                HStack {
+                    Text("Versão \(updates.current)").foregroundStyle(.secondary)
+                    Spacer()
+                    if updates.checking { ProgressView().controlSize(.small) }
+                    Button("Procurar atualizações") { updates.check(manual: true) }
+                }
+            } footer: {
+                Text("Uma vez por dia, o Lumen vê no GitHub se há uma versão nova e avisa no Início. Não envia nada sobre ti.")
+                    .font(.system(size: 12)).foregroundStyle(.secondary)
+            }
             Section {
                 Toggle("Controlo do Lumen na barra de menus", isOn: $menuBarPlayer)
             } footer: {
