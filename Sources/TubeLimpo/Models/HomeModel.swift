@@ -90,7 +90,7 @@ final class HomeModel: ObservableObject {
             }
 
             guard f != nil || s != nil else {
-                phase = .failed("Verifica a ligação à Internet e tenta novamente.")
+                phase = .failed(L("Verifica a ligação à Internet e tenta novamente."))
                 pendingChip = nil   // não escolher "Música" mais tarde, de surpresa
                 return
             }
@@ -107,10 +107,10 @@ final class HomeModel: ObservableObject {
             let inProgress = ((h ?? []) + (w ?? [])).filter { ($0.progress ?? 0) > 0.03 && ($0.progress ?? 1) < 0.95 }
             var seen = Set<String>()
             let resume = inProgress.filter { seen.insert($0.id).inserted }
-            if !resume.isEmpty { rows.append(Shelf(kind: .continueWatching, title: "Continuar a ver", videos: Array(resume.prefix(20)))) }
-            if !recommended.isEmpty { rows.append(Shelf(kind: .forYou, title: "Para ti", videos: recommended)) }
-            if let s, !s.isEmpty { rows.append(Shelf(kind: .subscriptions, title: "Novidades das subscrições", videos: Array(s.prefix(24)))) }
-            if let w, !w.isEmpty { rows.append(Shelf(kind: .watchLater, title: "Ver mais tarde", videos: Array(w.prefix(24)))) }
+            if !resume.isEmpty { rows.append(Shelf(kind: .continueWatching, title: L("Continuar a ver"), videos: Array(resume.prefix(20)))) }
+            if !recommended.isEmpty { rows.append(Shelf(kind: .forYou, title: L("Para ti"), videos: recommended)) }
+            if let s, !s.isEmpty { rows.append(Shelf(kind: .subscriptions, title: L("Novidades das subscrições"), videos: Array(s.prefix(24)))) }
+            if let w, !w.isEmpty { rows.append(Shelf(kind: .watchLater, title: L("Ver mais tarde"), videos: Array(w.prefix(24)))) }
 
             self.allRows = rows
             withAnimation(.easeOut(duration: 0.3)) {
@@ -168,8 +168,8 @@ final class HomeModel: ObservableObject {
 
     /// As filas que se podem escolher, com o nome que aparece nas Definições
     static let shelfChoices: [(kind: Shelf.Kind, title: String)] = [
-        (.continueWatching, "Continuar a ver"), (.forYou, "Para ti"),
-        (.subscriptions, "Novidades das subscrições"), (.watchLater, "Ver mais tarde"),
+        (.continueWatching, L("Continuar a ver")), (.forYou, L("Para ti")),
+        (.subscriptions, L("Novidades das subscrições")), (.watchLater, L("Ver mais tarde")),
     ]
 
     /// Ordem e visibilidade guardadas: "forYou,-watchLater,…" ("-" = escondida). As que faltam vão no fim.
@@ -196,6 +196,12 @@ final class HomeModel: ObservableObject {
         let new = Self.arrange(allRows)
         guard new.map(\.kind) != shelves.map(\.kind) else { return }   // as definições mudam por muitos motivos
         withAnimation(.smooth(duration: 0.25)) { shelves = new }
+    }
+
+    /// Mudou de conta: o Início volta a carregar do zero
+    func reset() {
+        hero = []; shelves = []; allRows = []; chips = []; chipIndex = 0; chipVideos = []; chipCache = [:]
+        heroIndex = 0; phase = .idle; lastLoad = nil; loggedIn = true
     }
 
     /// "Não tenho interesse": tira o vídeo do que está no ecrã

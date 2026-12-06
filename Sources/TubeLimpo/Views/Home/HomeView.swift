@@ -44,17 +44,18 @@ struct HomeView: View {
     private var feed: some View {
         // o destaque acompanha a altura da janela: numa janela pequena não tapa o resto do Início
         GeometryReader { geo in
+        ScrollViewReader { proxy in
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 40) {
                 if home.phase == .loading {
                     HeroPlaceholder(height: HeroCarousel.height(for: geo.size.height + geo.safeAreaInsets.top, card: false))
                     ForEach(0..<2, id: \.self) { _ in ShelfPlaceholder() }
                 } else {
-                    if !home.hero.isEmpty { HeroCarousel(home: home, windowHeight: geo.size.height + geo.safeAreaInsets.top) }
+                    if !home.hero.isEmpty { HeroCarousel(home: home, windowHeight: geo.size.height + geo.safeAreaInsets.top).id("topo") }
                     if home.chips.count > 1 { ChipBar(home: home) }
                     if home.chipIndex == 0 {
                         ForEach(home.shelves) { shelf in
-                            ShelfRow(shelf: shelf)
+                            ShelfRow(shelf: shelf).id("fila-" + shelf.kind.rawValue)
                         }
                     } else {
                         ChipGrid(home: home)
@@ -65,6 +66,14 @@ struct HomeView: View {
         }
         .scrollIndicators(.automatic)
         .ignoresSafeArea(.container, edges: .top) // o destaque passa por baixo da barra de vidro
+        .onChange(of: browser.keySelection) {
+            guard let id = browser.keySelection else { return }
+            if home.hero.contains(where: { $0.id == id }) { withAnimation(.smooth) { proxy.scrollTo("topo", anchor: .top) } }
+            else if let s = home.shelves.first(where: { $0.videos.contains { $0.id == id } }) {
+                withAnimation(.smooth) { proxy.scrollTo("fila-" + s.kind.rawValue, anchor: .center) }
+            }
+        }
+        }
         }
     }
 }
@@ -175,6 +184,11 @@ private struct HeroCarousel: View {
         }
         .frame(height: heroHeight)
         .animation(.smooth(duration: 0.2), value: compact)
+        .overlay {
+            if home.hero.contains(where: { $0.id == browser.keySelection }) {
+                RoundedRectangle(cornerRadius: card ? 20 : 0).stroke(Color.accentColor, lineWidth: 4)
+            }
+        }
         .clipShape(.rect(cornerRadius: card ? 20 : 0))
         .shadow(color: .black.opacity(card ? 0.18 : 0), radius: 24, y: 12)
         .padding(.horizontal, card ? 24 : 0)
@@ -232,7 +246,8 @@ struct ShelfRow: View {
             }
             .padding(.horizontal, 40)
 
-            ArrowScrollRow(count: shelf.videos.count, arrowBottomPadding: 64) { i in
+            ArrowScrollRow(count: shelf.videos.count, arrowBottomPadding: 64,
+                           selected: shelf.videos.firstIndex { $0.id == browser.keySelection }) { i in
                 VideoCard(video: shelf.videos[i], width: cardWidth)
             }
         }
@@ -304,7 +319,7 @@ struct VideoCard: View {
             }
             .overlay(alignment: .bottomTrailing) {
                 if let badge = video.badge {
-                    Text(badge)
+                    Text(badge == "EM DIRETO" ? L("EM DIRETO") : badge)
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 8)
@@ -328,9 +343,14 @@ struct VideoCard: View {
                 }
             }
             .clipShape(.rect(cornerRadius: 12))
-            .shadow(color: .black.opacity(hover.on ? 0.55 : 0), radius: 20, y: 12)
-            .scaleEffect(hover.on ? 1.04 : 1, anchor: .center)
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.accentColor, lineWidth: keySelected ? 3 : 0))
+            .shadow(color: .black.opacity(hover.on || keySelected ? 0.55 : 0), radius: 20, y: 12)
+            .scaleEffect(hover.on || keySelected ? 1.04 : 1, anchor: .center)
+            .animation(.smooth(duration: 0.15), value: keySelected)
     }
+
+    /// Escolhido com as setas do teclado
+    private var keySelected: Bool { browser.keySelection == video.id }
 }
 
 struct CardPressStyle: ButtonStyle {

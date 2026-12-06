@@ -272,48 +272,48 @@ private struct SettingsMenu: View {
 
         if !p.captionTracks.isEmpty {
             let sub = NSMenu()
-            sub.addItem(ClosureItem("Desligadas", checked: p.caption.isEmpty) { b.setCaptions("") })
+            sub.addItem(ClosureItem(L("Desligadas"), checked: p.caption.isEmpty) { b.setCaptions("") })
             for t in p.captionTracks {
                 sub.addItem(ClosureItem(t.name, checked: p.caption == t.code) { b.setCaptions(t.code) })
             }
-            menu.addItem(submenuItem("Legendas", symbol: "captions.bubble", detail: p.captionTracks.first { $0.code == p.caption }?.name ?? "Desligadas", sub))
+            menu.addItem(submenuItem(L("Legendas"), symbol: "captions.bubble", detail: p.captionTracks.first { $0.code == p.caption }?.name ?? "Desligadas", sub))
         }
         if !p.live {
             let sub = NSMenu()
             for r in [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0] {
                 sub.addItem(ClosureItem(r == 1 ? "Normal" : "\(r.formatted())×", checked: p.rate == r) { b.setRate(r) })
             }
-            menu.addItem(submenuItem("Velocidade", symbol: "gauge.with.dots.needle.50percent", detail: p.rate == 1 ? "Normal" : "\(p.rate.formatted())×", sub))
+            menu.addItem(submenuItem(L("Velocidade"), symbol: "gauge.with.dots.needle.50percent", detail: p.rate == 1 ? "Normal" : "\(p.rate.formatted())×", sub))
         }
         if !p.qualities.isEmpty {
             let sub = NSMenu()
             for q in p.qualities {
                 sub.addItem(ClosureItem(PlayerState.label(q), checked: p.quality == q) { b.setQuality(q) })
             }
-            menu.addItem(submenuItem("Qualidade", symbol: "sparkles.tv", detail: PlayerState.label(p.quality), sub))
+            menu.addItem(submenuItem(L("Qualidade"), symbol: "sparkles.tv", detail: PlayerState.label(p.quality), sub))
         }
         menu.addItem(.separator())
-        menu.addItem(ClosureItem("Só áudio", symbol: "headphones", checked: b.audioOnly) { b.toggleAudioOnly() })
+        menu.addItem(ClosureItem(L("Só áudio"), symbol: "headphones", checked: b.audioOnly) { b.toggleAudioOnly() })
         do {   // temporizador para dormir
             let sub = NSMenu()
             let on = b.sleepTimerEnd != nil || b.sleepAtEndOfVideo
-            sub.addItem(ClosureItem("Desligado", checked: !on) { if on { b.cancelSleepTimer() } })
-            for m in [15, 30, 45, 60, 90] { sub.addItem(ClosureItem("\(m) minutos") { b.setSleepTimer(minutes: m) }) }
-            sub.addItem(ClosureItem("No fim do vídeo", checked: b.sleepAtEndOfVideo) { b.setSleepTimer(minutes: nil) })
-            menu.addItem(submenuItem("Temporizador", symbol: "moon.zzz", detail: b.sleepTimerLabel ?? "Desligado", sub))
+            sub.addItem(ClosureItem(L("Desligado"), checked: !on) { if on { b.cancelSleepTimer() } })
+            for m in [15, 30, 45, 60, 90] { sub.addItem(ClosureItem(L("%@ minutos", String(describing: m))) { b.setSleepTimer(minutes: m) }) }
+            sub.addItem(ClosureItem(L("No fim do vídeo"), checked: b.sleepAtEndOfVideo) { b.setSleepTimer(minutes: nil) })
+            menu.addItem(submenuItem(L("Temporizador"), symbol: "moon.zzz", detail: b.sleepTimerLabel ?? "Desligado", sub))
         }
         let autoplay = UserDefaults.standard.bool(forKey: Pref.autoplay)
-        menu.addItem(ClosureItem("Reprodução automática", symbol: "play.square.stack", checked: autoplay) {
+        menu.addItem(ClosureItem(L("Reprodução automática"), symbol: "play.square.stack", checked: autoplay) {
             UserDefaults.standard.set(!autoplay, forKey: Pref.autoplay)
         })
         if !p.live {
-            menu.addItem(ClosureItem("Repetir vídeo", symbol: "repeat", checked: p.loop) { p.loop.toggle() })
+            menu.addItem(ClosureItem(L("Repetir vídeo"), symbol: "repeat", checked: p.loop) { p.loop.toggle() })
             menu.addItem(.separator())
-            menu.addItem(ClosureItem("Copiar link neste momento", symbol: "link.badge.plus") { b.copyLinkAtTime() })
+            menu.addItem(ClosureItem(L("Copiar link neste momento"), symbol: "link.badge.plus") { b.copyLinkAtTime() })
         }
         menu.addItem(.separator())
         let open = openSettings
-        menu.addItem(ClosureItem("Mais definições…", symbol: "gearshape") { open() })
+        menu.addItem(ClosureItem(L("Mais definições…"), symbol: "gearshape") { open() })
 
         // a barra fica visível enquanto o menu estiver aberto (popUp só regressa quando fecha)
         ui.menuOpen = true

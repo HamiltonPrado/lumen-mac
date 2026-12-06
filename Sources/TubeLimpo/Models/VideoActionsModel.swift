@@ -10,6 +10,8 @@ final class VideoActionsModel: ObservableObject {
     /// Vídeo cujo estado se pediu por último (respostas de vídeos anteriores são ignoradas)
     private var requested = ""
 
+    func reset() { state = nil; requested = "" }
+
     func load(videoId: String, store: WKWebsiteDataStore) {
         guard state?.videoId != videoId || requested != videoId else { return }
         requested = videoId

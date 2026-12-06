@@ -17,6 +17,8 @@ struct Video: Identifiable, Hashable, Sendable {
     /// "Sem interesse" e "Não recomendar canal" do YouTube (só nas recomendações; dizem-lhe para não sugerir)
     var notInterestedToken: String? = nil
     var dontRecommendChannelToken: String? = nil
+    /// Posição na playlist (só em páginas de playlist; serve para mover/tirar vídeos)
+    var setVideoId: String? = nil
 
     var watchURL: URL {
         var s = "https://www.youtube.com/watch?v=\(id)"
@@ -182,7 +184,7 @@ enum HomeFeed {
         }
         req.httpShouldHandleCookies = false
         var full = body
-        full["context"] = ["client": ["clientName": "WEB", "clientVersion": clientVersion, "hl": "pt-PT", "gl": "PT"]]
+        full["context"] = ["client": ["clientName": "WEB", "clientVersion": clientVersion, "hl": youtubeLanguage.hl, "gl": youtubeLanguage.gl]]
         req.httpBody = try JSONSerialization.data(withJSONObject: full)
         let (data, resp) = try await URLSession.shared.data(for: req)
         absorbCookies(resp)
@@ -195,7 +197,7 @@ enum HomeFeed {
     static func fetchRoot(path: String, cookie: String) async throws -> Any? {
         var req = URLRequest(url: URL(string: "https://www.youtube.com" + path)!)
         req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
-        req.setValue("pt-PT,pt;q=0.9,en;q=0.6", forHTTPHeaderField: "Accept-Language")
+        req.setValue(youtubeLanguage.accept, forHTTPHeaderField: "Accept-Language")
         if !cookie.isEmpty { req.setValue(cookie, forHTTPHeaderField: "Cookie") }
         req.httpShouldHandleCookies = false
         req.timeoutInterval = 20
@@ -333,7 +335,7 @@ enum HomeFeed {
             title: title,
             channel: lockupChannel(parts),
             meta: lockupStats(parts),
-            badge: badges.first,
+            badge: badges.first.map(normalizeBadge),
             thumbnail: bestImage(in: l["contentImage"] ?? [:]) ?? Video.fallbackThumb(videoId),
             avatar: bestImage(in: (meta?["image"]) ?? [:], smallest: true),
             progress: progress.map { $0 / 100 },
@@ -358,21 +360,37 @@ enum HomeFeed {
         let pct = (first(key: "thumbnailOverlayResumePlaybackRenderer", in: r) as? [String: Any])?["percentDurationWatched"] as? Double
         let thumbs = ((r["thumbnail"] as? [String: Any])?["thumbnails"] as? [[String: Any]]) ?? []
         let avatar = (first(key: "channelThumbnailWithLinkRenderer", in: r)).flatMap { bestImage(in: $0, smallest: true) }
-        return Video(
+        var v = Video(
             id: videoId, playlistId: nil, title: title, channel: channel, meta: meta,
             badge: badge.isEmpty ? nil : badge,
             thumbnail: largest(thumbs) ?? Video.fallbackThumb(videoId), avatar: avatar,
             progress: pct.map { $0 / 100 },
             channelPath: channelPath(in: r["ownerText"] ?? r["shortBylineText"] ?? r["longBylineText"])
         )
+        v.setVideoId = r["setVideoId"] as? String
+        return v
     }
 
     // MARK: - Partes dos metadados (cada uma reconhecida pelo aspeto, não pela posição:
     //         nos resultados de pesquisa o YouTube não põe o canal em primeiro)
 
+    /// A etiqueta de direto vem na língua pedida ("EM DIRETO", "LIVE", "AO VIVO"): fica sempre "EM DIRETO"
+    /// (é assim que a app a reconhece; no ecrã aparece traduzida com L("EM DIRETO"))
+    static func normalizeBadge(_ b: String) -> String {
+        ["LIVE", "AO VIVO", "EN DIRECTO", "EN VIVO", "DIRECT"].contains(b.uppercased()) ? "EM DIRETO" : b
+    }
+
+    /// Língua e país pedidos ao YouTube: os da app (português de Portugal, ou inglês noutras línguas)
+    static var youtubeLanguage: (hl: String, gl: String, accept: String) {
+        if (Bundle.main.preferredLocalizations.first ?? "pt").hasPrefix("pt") { return ("pt-PT", "PT", "pt-PT,pt;q=0.9,en;q=0.6") }
+        let region = Locale.current.region?.identifier ?? "US"
+        return ("en", region, "en-\(region),en;q=0.9")
+    }
+
     /// "873 mil", "1,3 M", "2 mM visualizações", "há 3 dias", "Transmitido há 2 h", "1,2 mil a ver"
     private static func isStat(_ s: String) -> Bool {
-        s.range(of: #"^\d[\d.,\s]*(mil|M|mM|K|B)?(\s|$)|visualiza|^há |^Transmitid|a ver$|^\d{1,2}/\d{1,2}/\d{2,4}$"#,
+        // (português e inglês: "1.2M views", "3 days ago", "Streamed 2 hours ago", "1.2K watching")
+        s.range(of: #"^\d[\d.,\s]*(mil|M|mM|K|B)?(\s|$)|visualiza|views?$|^há |ago$|^Transmitid|^Streamed|a ver$|watching$|^\d{1,2}/\d{1,2}/\d{2,4}$"#,
                 options: [.regularExpression, .caseInsensitive]) != nil
     }
 

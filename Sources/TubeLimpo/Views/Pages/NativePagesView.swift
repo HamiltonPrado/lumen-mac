@@ -9,6 +9,7 @@ struct NativePageView: View {
     private let columns = [GridItem(.adaptive(minimum: 260, maximum: 400), spacing: 24, alignment: .top)]
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 24) {
                 if case .channel = page {
@@ -21,6 +22,22 @@ struct NativePageView: View {
                         .padding(.horizontal, 40)
                     if case .search = page { SearchFilterBar(filter: model.filter).padding(.horizontal, 40) }
                     if case .list(_, "/feed/history") = page { HistoryBar().padding(.horizontal, 40) }
+                    if page.playlistId != nil, !model.videos.isEmpty {
+                        HStack(spacing: 10) {
+                            Button { browser.playList(model.videos, title: page.title, listId: page.playlistId, shuffle: false) } label: {
+                                Label("Reproduzir tudo", systemImage: "play.fill")
+                            }
+                            .buttonStyle(.borderedProminent)
+                            Button { browser.playList(model.videos, title: page.title, listId: page.playlistId, shuffle: true) } label: {
+                                Label("Baralhar", systemImage: "shuffle")
+                            }
+                            .buttonStyle(.bordered)
+                            Text("\(model.videos.count) vídeos").font(.system(size: 13)).foregroundStyle(.secondary)
+                        }
+                        .controlSize(.large)
+                        .buttonBorderShape(.capsule)
+                        .padding(.horizontal, 40)
+                    }
                 }
 
                 switch model.phase {
@@ -62,7 +79,7 @@ struct NativePageView: View {
                             }
                         }
                         LazyVGrid(columns: columns, alignment: .leading, spacing: 32) {
-                            ForEach(model.videos) { VideoCard(video: $0, width: nil) }
+                            ForEach(model.videos) { VideoCard(video: $0, width: nil).id($0.id) }
                         }
                         .padding(.horizontal, 40)
                     }
@@ -82,6 +99,13 @@ struct NativePageView: View {
             .padding(.top, 16)
             .padding(.bottom, 40)
         }
+        .onChange(of: browser.keySelection) {
+            guard let id = browser.keySelection, model.videos.contains(where: { $0.id == id }) else { return }
+            withAnimation(.smooth) { proxy.scrollTo(id, anchor: .center) }
+        }
+        // quantas colunas cabem (mínimo 260 + espaço 24, margens 40+40): para ↑ ↓ saltarem uma linha
+        .onGeometryChange(for: Int.self) { g in max(1, Int((g.size.width - 80 + 24) / (260 + 24))) } action: { browser.gridColumns = $0 }
+        }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.appBackground)
     }
@@ -96,11 +120,11 @@ struct NativePageView: View {
     private var emptyTitle: String {
         if signedOut { return "Inicia sessão no YouTube" }
         switch page {
-        case .search(let q): return "Sem resultados para “\(q)”"
-        case .subscriptions: return "Sem vídeos novos"
-        case .library: return "A tua biblioteca está vazia"
-        case .list(let t, _): return "\(t) está vazio"
-        case .channel: return "Este canal ainda não tem vídeos"
+        case .search(let q): return L("Sem resultados para “%@”", String(describing: q))
+        case .subscriptions: return L("Sem vídeos novos")
+        case .library: return L("A tua biblioteca está vazia")
+        case .list(let t, _): return L("%@ está vazio", String(describing: t))
+        case .channel: return L("Este canal ainda não tem vídeos")
         }
     }
     private var emptySymbol: String {
@@ -109,16 +133,16 @@ struct NativePageView: View {
     }
     private var emptyText: String {
         if signedOut {
-            return "Para veres as tuas subscrições, histórico e listas. Usa o botão Biblioteca e depois Iniciar sessão."
+            return L("Para veres as tuas subscrições, histórico e listas. Usa o botão Biblioteca e depois Iniciar sessão.")
         }
         switch page {
-        case .search: return "Experimenta outras palavras."
-        case .subscriptions: return "Os vídeos dos canais que segues aparecem aqui."
-        case .library: return "O que vires, guardares ou marcares com Gosto aparece aqui."
-        case .list(_, let p) where p.contains("WL"): return "Os vídeos que guardares para ver depois aparecem aqui."
-        case .list(_, let p) where p.contains("LL"): return "Os vídeos em que carregares em Gosto aparecem aqui."
-        case .list: return "Os vídeos que vires aparecem aqui."
-        case .channel: return "Abre a página completa para veres o resto do canal."
+        case .search: return L("Experimenta outras palavras.")
+        case .subscriptions: return L("Os vídeos dos canais que segues aparecem aqui.")
+        case .library: return L("O que vires, guardares ou marcares com Gosto aparece aqui.")
+        case .list(_, let p) where p.contains("WL"): return L("Os vídeos que guardares para ver depois aparecem aqui.")
+        case .list(_, let p) where p.contains("LL"): return L("Os vídeos em que carregares em Gosto aparecem aqui.")
+        case .list: return L("Os vídeos que vires aparecem aqui.")
+        case .channel: return L("Abre a página completa para veres o resto do canal.")
         }
     }
 }
@@ -300,11 +324,32 @@ private struct SearchFilterBar: View {
     }
 }
 
-/// Página Histórico: estado do histórico do YouTube e botão para pausar/retomar.
+/// Página Histórico: pesquisa, estado do histórico do YouTube e botão para pausar/retomar.
+@MainActor
+private final class HistorySearchState: ObservableObject { @Published var text = "" }
+
 private struct HistoryBar: View {
     @EnvironmentObject var browser: Browser
+    @StateObject private var search = HistorySearchState()
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField("Pesquisar no histórico", text: $search.text)
+                .textFieldStyle(.plain)
+                .onSubmit { browser.pages.searchHistory(search.text, store: browser.webView.configuration.websiteDataStore) }
+            if !search.text.isEmpty || !browser.pages.historyQuery.isEmpty {
+                Button { search.text = ""; browser.pages.searchHistory("", store: browser.webView.configuration.websiteDataStore) } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Limpar a pesquisa")
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .background(.primary.opacity(0.06), in: .rect(cornerRadius: 10))
+        .frame(maxWidth: 420)
         HStack(spacing: 12) {
             if let paused = browser.historyPaused {
                 Label(paused ? "O histórico está pausado: o YouTube não guarda o que vês" : "Clica com o botão direito num vídeo para o remover do histórico",
@@ -316,6 +361,7 @@ private struct HistoryBar: View {
                     .buttonStyle(.bordered)
             }
         }
-        .onAppear { browser.refreshHistoryState() }
+        }
+        .onAppear { browser.refreshHistoryState(); search.text = browser.pages.historyQuery }
     }
 }

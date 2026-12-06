@@ -16,6 +16,8 @@ struct ArrowScrollRow<Content: View>: View {
     var compact = false
     /// Distância das setas ao fundo (para ficarem ao meio das miniaturas e não do texto)
     var arrowBottomPadding: CGFloat = 0
+    /// Item escolhido com o teclado (a fila desliza até ele)
+    var selected: Int? = nil
     @ViewBuilder let item: (Int) -> Content
     @StateObject private var visible = VisibleItems()
 
@@ -34,6 +36,10 @@ struct ArrowScrollRow<Content: View>: View {
             .onScrollTargetVisibilityChange(idType: Int.self) { visible.ids = $0 }
             .overlay(alignment: .leading) { arrow(proxy, forward: false) }
             .overlay(alignment: .trailing) { arrow(proxy, forward: true) }
+            .onChange(of: selected) {
+                guard let s = selected, !visible.ids.contains(s) || s == visible.ids.max() || s == visible.ids.min() else { return }
+                withAnimation(.smooth(duration: 0.3)) { proxy.scrollTo(s, anchor: .center) }
+            }
         }
     }
 

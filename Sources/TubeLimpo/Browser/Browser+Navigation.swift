@@ -54,6 +54,7 @@ extension Browser {
 
     /// Mostra uma página nativa e liberta a página do YouTube da memória.
     func show(_ p: NativePage, force: Bool = false) {
+        keySelection = nil
         let keepVideo = enterMiniIfWatching()
         withAnimation(.easeInOut(duration: 0.2)) {
             showingHome = false; nativePage = p
@@ -71,6 +72,7 @@ extension Browser {
 
     /// - Parameter keepPlace: com o mini-leitor ativo, troca o vídeo sem sair da página onde se está
     func open(_ v: Video, keepPlace: Bool = false) {
+        if openPlaylistPage(v) { return }
         if let cur = lightVideo, cur.id != v.id, !goingBack {
             playedStack.append(cur)
             if playedStack.count > 50 { playedStack.removeFirst() }
@@ -201,6 +203,7 @@ extension Browser {
 
     /// Mostra o Início nativo e descarrega a página do YouTube (liberta a maior parte da RAM).
     func showHome(forceRefresh: Bool = false) {
+        keySelection = nil
         let keepVideo = enterMiniIfWatching()
         withAnimation(.easeInOut(duration: 0.2)) {
             showingHome = true; nativePage = nil

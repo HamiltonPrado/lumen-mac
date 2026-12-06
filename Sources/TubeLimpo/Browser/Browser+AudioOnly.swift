@@ -11,13 +11,13 @@ extension Browser {
         if audioOnly {
             qualityBeforeAudio = player.quality
             if let low = lowestQuality { setQuality(low) }
-            showToast("Só áudio: imagem desligada")
+            showToast(L("Só áudio: imagem desligada"))
         } else {
             let pref = UserDefaults.standard.string(forKey: Pref.preferredQuality) ?? "auto"
             if let q = qualityBeforeAudio, !q.isEmpty, q != lowestQuality, player.qualities.contains(q) { setQuality(q) }
             else if let best = player.qualities.first(where: { pref == "auto" || $0 == pref }) ?? player.qualities.first { setQuality(best) }
             qualityBeforeAudio = nil
-            showToast("Imagem ligada")
+            showToast(L("Imagem ligada"))
         }
     }
 }

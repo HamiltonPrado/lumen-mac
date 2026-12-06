@@ -76,13 +76,13 @@ struct LightInfo: View {
                     // botão normal que abre um menu nativo: mesma altura dos vizinhos (um Menu desenha-se mais baixo)
                     Button {
                         let menu = NSMenu()
-                        menu.addItem(ClosureItem("Copiar link no momento atual", symbol: "clock") { browser.copyLinkAtTime() })
+                        menu.addItem(ClosureItem(L("Copiar link no momento atual"), symbol: "clock") { browser.copyLinkAtTime() })
                         if browser.home.loggedIn {
-                            menu.addItem(ClosureItem("Guardar em playlist…", symbol: "folder.badge.plus") { browser.saveToPlaylist(video) })
+                            menu.addItem(ClosureItem(L("Guardar em playlist…"), symbol: "folder.badge.plus") { browser.saveToPlaylist(video) })
                         }
-                        menu.addItem(ClosureItem("Abrir no navegador", symbol: "safari") { NSWorkspace.shared.open(video.watchURL) })
+                        menu.addItem(ClosureItem(L("Abrir no navegador"), symbol: "safari") { NSWorkspace.shared.open(video.watchURL) })
                         menu.addItem(.separator())
-                        menu.addItem(ClosureItem("Página completa do YouTube", symbol: "arrow.up.right.square") { browser.openFullPage() })
+                        menu.addItem(ClosureItem(L("Página completa do YouTube"), symbol: "arrow.up.right.square") { browser.openFullPage() })
                         menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
                     } label: {
                         Image(systemName: "ellipsis").frame(height: 20)   // o símbolo "…" é baixo: o botão encolhia
@@ -198,7 +198,7 @@ private struct ChannelChip: View {
 /// Coluna "A seguir" (janelas largas): lista vertical compacta, como na app TV.
 struct UpNextColumn: View {
     let videos: [Video]
-    var title = "A seguir"
+    var title = L("A seguir")
     var subtitle = ""
     /// Num Mix: a música a tocar (destacada, e a lista desliza até ela)
     var currentID: String? = nil
@@ -281,7 +281,7 @@ private struct UpNextRow: View {
                     .overlay { RemoteImage(urls: [video.thumbnail ?? Video.fallbackThumb(video.id)], maxPixel: 288) }
                     .overlay(alignment: .bottomTrailing) {
                         if let b = video.badge {
-                            Text(b)
+                            Text(b == "EM DIRETO" ? L("EM DIRETO") : b)
                                 .font(.system(size: 11, weight: .semibold))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 4).padding(.vertical, 2)

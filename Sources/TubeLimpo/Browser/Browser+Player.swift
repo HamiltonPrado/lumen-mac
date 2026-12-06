@@ -31,7 +31,7 @@ extension Browser {
         let t = Int(player.time)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(v.watchURL.absoluteString + "&t=\(t)s", forType: .string)
-        showToast("Link copiado em \(PlayerState.clock(Double(t)))")
+        showToast(L("Link copiado em %@", PlayerState.clock(Double(t))))
     }
 
     func playerCommand(_ op: String, _ value: Double? = nil, _ text: String? = nil) {
@@ -177,7 +177,7 @@ extension Browser {
         guard let u = lightVideo?.watchURL.absoluteString ?? webView.url?.absoluteString else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(u, forType: .string)
-        showToast("Link copiado")
+        showToast(L("Link copiado"))
     }
 
     func pictureInPicture() {

@@ -74,6 +74,7 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
            url.query() == nil {
             decisionHandler(.cancel)
             showHome(forceRefresh: true)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { [weak self] in self?.refreshActiveAccountInfo() }
             return
         }
         // Troca de identidade ao entrar/sair das páginas de login da Google

@@ -32,6 +32,7 @@ private struct GeneralSettings: View {
                 Text("Automático segue o tema do macOS. Nas páginas completas do YouTube, a opção “Aspeto” da tua conta tem de estar em “Usar tema do dispositivo”.")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
             }
+            AccountsSettings()
             HomeShelvesSettings()
             Section {
                 Toggle("Os meus vídeos na pesquisa do Spotlight", isOn: $spotlight)
@@ -237,5 +238,43 @@ private struct HomeShelvesSettings: View {
         guard state.layout.indices.contains(j) else { return }
         withAnimation(.snappy) { state.layout.swapAt(i, j) }
         state.save()
+    }
+}
+
+/// Contas do YouTube neste Mac: qual está em uso, juntar outra e remover.
+private struct AccountsSettings: View {
+    @EnvironmentObject var browser: Browser
+
+    var body: some View {
+        Section {
+            ForEach(browser.accounts) { a in
+                HStack(spacing: 10) {
+                    Group {
+                        if let p = a.photo, let u = URL(string: p) { RemoteImage(urls: [u], maxPixel: 64) }
+                        else { Circle().fill(.primary.opacity(0.1)).overlay(Image(systemName: "person.fill").foregroundStyle(.secondary)) }
+                    }
+                    .frame(width: 28, height: 28).clipShape(Circle())
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(a.name)
+                        if !a.handle.isEmpty { Text(a.handle).font(.system(size: 11)).foregroundStyle(.secondary) }
+                    }
+                    Spacer()
+                    if a.id == browser.activeAccountId {
+                        Text("Em uso").font(.system(size: 12)).foregroundStyle(.secondary)
+                    } else {
+                        Button("Usar") { browser.switchAccount(to: a.id) }
+                    }
+                    if a.id != Accounts.defaultId {
+                        Button("Remover", role: .destructive) { browser.removeAccount(a) }
+                    }
+                }
+            }
+            Button("Juntar outra conta…") { browser.addAccount() }
+        } header: {
+            Text("Contas do YouTube")
+        } footer: {
+            Text("Cada conta tem a sua sessão: mudar de conta não termina nenhuma. Também podes mudar no menu ⋯ da barra.")
+                .font(.system(size: 12)).foregroundStyle(.secondary)
+        }
     }
 }

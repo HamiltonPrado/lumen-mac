@@ -10,13 +10,18 @@ import WebKit
 extension Browser {
     private static let lastRefreshKey = "sessionLastRefresh"
 
-    func installSessionKeeper() {
+    /// Os cookies devolvidos vão para o cofre da conta em uso
+    func bindCookieSink() {
         let store = webView.configuration.websiteDataStore
         HomeFeed.cookieSink = { cookies in
             Task { @MainActor in
                 for c in cookies { await store.httpCookieStore.setCookie(c) }
             }
         }
+    }
+
+    func installSessionKeeper() {
+        bindCookieSink()
         refreshSessionIfDue()
         // e depois a cada 3 horas enquanto a app estiver aberta
         Timer.scheduledTimer(withTimeInterval: 3 * 3600, repeats: true) { [weak self] _ in
@@ -58,5 +63,33 @@ extension Browser {
         c.queryItems = [URLQueryItem(name: "service", value: "youtube"), URLQueryItem(name: "passive", value: "true"),
                         URLQueryItem(name: "continue", value: next)]
         if let u = c.url { webView.load(URLRequest(url: u)) }
+    }
+}
+
+// MARK: - Contas
+
+extension Browser {
+    /// Junta uma conta: cofre novo (sem sessão) e abre o início de sessão da Google
+    func addAccount() {
+        let a = Accounts.add()
+        accounts = Accounts.list
+        switchAccount(to: a.id)
+        signIn()
+    }
+
+    func removeAccount(_ a: YTAccount) {
+        guard a.id != Accounts.defaultId else { return }
+        if a.id == activeAccountId { switchAccount(to: Accounts.defaultId) }
+        Task {
+            await Accounts.remove(a.id)
+            accounts = Accounts.list
+            showToast(L("Conta removida deste Mac"))
+        }
+    }
+
+    /// Lê o nome e a foto da conta em uso (depois de iniciar sessão, e uma vez por arranque)
+    func refreshActiveAccountInfo() {
+        let id = activeAccountId, store = webView.configuration.websiteDataStore
+        Task { if let l = await Accounts.refreshInfo(id: id, store: store) { accounts = l } }
     }
 }

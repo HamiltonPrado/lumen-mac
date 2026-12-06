@@ -37,7 +37,7 @@ struct CastPanel: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { browser.showAirPlayPicker() }
             } label: {
                 row(symbol: "airplay.video", title: player.airplayActive ? "AirPlay (ligado)" : "AirPlay",
-                    detail: "Apple TV e televisões com AirPlay · o Mac envia o vídeo")
+                    detail: L("Apple TV e televisões com AirPlay · o Mac envia o vídeo"))
             }
             .buttonStyle(.plain)
             .disabled(!player.airplayAvailable && !player.airplayActive)
@@ -120,7 +120,7 @@ struct CastPanel: View {
         Task {
             let ok = await browser.pairTV(code: pair.code)
             pair.busy = false
-            if ok { pair.code = ""; browser.showToast("TV associada") }
+            if ok { pair.code = ""; browser.showToast(L("TV associada")) }
             else { pair.error = "Código errado ou expirado. Confirma os 12 números na TV." }
         }
     }

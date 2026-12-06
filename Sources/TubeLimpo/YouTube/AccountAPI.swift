@@ -113,6 +113,17 @@ enum AccountAPI {
         return s.contains("STATUS_SUCCEEDED")
     }
 
+    /// Muda a ordem: põe o vídeo (setVideoId) logo a seguir a `after` (nil = para o topo)
+    @MainActor
+    static func moveInPlaylist(_ playlistId: String, setVideoId: String, after: String?, store: WKWebsiteDataStore) async -> Bool {
+        var action: [String: Any] = ["action": "ACTION_MOVE_VIDEO_AFTER", "setVideoId": setVideoId]
+        if let after { action["movedSetVideoIdPredecessor"] = after }
+        guard let data = try? await HomeFeed.signedPOST("browse/edit_playlist",
+                                                        body: ["playlistId": playlistId, "actions": [action]], store: store),
+              let s = String(data: data, encoding: .utf8) else { return false }
+        return s.contains("STATUS_SUCCEEDED")
+    }
+
     /// Cria uma playlist já com o vídeo. Devolve o id novo.
     @MainActor
     static func createPlaylist(title: String, privacy: String, videoId: String, store: WKWebsiteDataStore) async -> String? {

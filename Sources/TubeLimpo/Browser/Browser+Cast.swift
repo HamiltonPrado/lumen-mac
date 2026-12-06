@@ -8,7 +8,7 @@ extension Browser {
     func showAirPlayPicker() {
         let js = "document.querySelector('video')?.webkitShowPlaybackTargetPicker()"
         if let frame = playerFrame { webView.evaluateJavaScript(js, in: frame, in: .page) }
-        else { showToast("Abre um vídeo para o ver na TV") }
+        else { showToast(L("Abre um vídeo para o ver na TV")) }
     }
 }
 
@@ -34,12 +34,12 @@ extension Browser {
     /// Mudar o nome de uma TV guardada (o código dá nomes genéricos, como "YouTube on TV")
     func renameTV(_ s: CastScreen) {
         let alert = NSAlert()
-        alert.messageText = "Nome da TV"
+        alert.messageText = L("Nome da TV")
         let field = NSTextField(string: s.name)
         field.frame = NSRect(x: 0, y: 0, width: 240, height: 24)
         alert.accessoryView = field
-        alert.addButton(withTitle: "Guardar")
-        alert.addButton(withTitle: "Cancelar")
+        alert.addButton(withTitle: L("Guardar"))
+        alert.addButton(withTitle: L("Cancelar"))
         alert.window.initialFirstResponder = field
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let name = field.stringValue.trimmingCharacters(in: .whitespaces)
@@ -86,7 +86,7 @@ extension Browser {
 
     /// Manda o vídeo atual para a TV e passa a comandá-la daqui
     func castTo(_ target: CastScreen) {
-        guard let v = lightVideo else { showToast("Abre um vídeo para o ver na TV"); return }
+        guard let v = lightVideo else { showToast(L("Abre um vídeo para o ver na TV")); return }
         castConnecting = target.id
         Task {
             defer { castConnecting = nil }
@@ -101,23 +101,23 @@ extension Browser {
             }
             guard let id = screen.screenId else {
                 TVLog.write("enviar: \(screen.name) sem screenId depois de abrir a app")
-                showToast("A TV não respondeu. Abre a app do YouTube na TV e tenta de novo."); return
+                showToast(L("A TV não respondeu. Abre a app do YouTube na TV e tenta de novo.")); return
             }
             var token = castTokens[id]
             if token == nil { token = await LoungeAPI.loungeToken(screenId: id); castTokens[id] = token }
-            guard let token else { showToast("O YouTube não deu acesso a esta TV. Tenta associar com o código."); return }
+            guard let token else { showToast(L("O YouTube não deu acesso a esta TV. Tenta associar com o código.")); return }
             await castSession?.disconnect()
             let session = LoungeSession(screen: screen, token: token)
             let start = player.time > 3 && !player.ended ? player.time : 0
-            guard await session.connect() else { showToast("\(screen.name) não aceitou a ligação. Confirma que a app do YouTube está aberta."); return }
-            guard await session.play(videoId: v.id, at: start) else { showToast("Ligado a \(screen.name), mas o vídeo não foi aceite"); return }
+            guard await session.connect() else { showToast(L("%@ não aceitou a ligação. Confirma que a app do YouTube está aberta.", String(describing: screen.name))); return }
+            guard await session.play(videoId: v.id, at: start) else { showToast(L("Ligado a %@, mas o vídeo não foi aceite", String(describing: screen.name))); return }
             TVLog.write("enviar: \(screen.name) a tocar \(v.id) desde \(Int(start)) s")
             castSession = session
             remember(screen)
             playerCommand("pause")
             castPosition = start; castClock = Date(); castPaused = false
             withAnimation(.smooth(duration: 0.3)) { castingTo = screen; showCastPanel = false }
-            showToast("A ver em \(screen.name)")
+            showToast(L("A ver em %@", String(describing: screen.name)))
         }
     }
 

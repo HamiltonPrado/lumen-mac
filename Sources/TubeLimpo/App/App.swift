@@ -69,6 +69,7 @@ struct TubeLimpoApp: App {
 
         Settings {
             SettingsView()
+                .environmentObject(browser)
                 .onAppear { Appearance.apply() }
         }
     }
@@ -94,17 +95,17 @@ enum Destination: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .home: "Início"
-        case .subscriptions: "Subscrições"
-        case .you: "Biblioteca"
-        case .history: "Histórico"
-        case .watchLater: "Ver mais tarde"
-        case .liked: "Vídeos de que gostei"
-        case .playlists: "Playlists"
-        case .music: "Música"
-        case .gaming: "Jogos"
-        case .news: "Notícias"
-        case .sports: "Desporto"
+        case .home: L("Início")
+        case .subscriptions: L("Subscrições")
+        case .you: L("Biblioteca")
+        case .history: L("Histórico")
+        case .watchLater: L("Ver mais tarde")
+        case .liked: L("Vídeos de que gostei")
+        case .playlists: L("Playlists")
+        case .music: L("Música")
+        case .gaming: L("Jogos")
+        case .news: L("Notícias")
+        case .sports: L("Desporto")
         }
     }
 

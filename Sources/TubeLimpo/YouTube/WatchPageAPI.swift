@@ -65,7 +65,7 @@ enum CommentsAPI {
     static func watchPage(videoId: String, playlistId: String? = nil) async throws -> (panel: Panel?, info: WatchInfo) {
         var req = URLRequest(url: URL(string: "https://www.youtube.com/watch?v=\(videoId)" + (playlistId.map { "&list=\($0)" } ?? ""))!)
         req.setValue(HomeFeed.userAgent, forHTTPHeaderField: "User-Agent")
-        req.setValue("pt-PT,pt;q=0.9", forHTTPHeaderField: "Accept-Language")
+        req.setValue(HomeFeed.youtubeLanguage.accept, forHTTPHeaderField: "Accept-Language")
         req.setValue("SOCS=CAI", forHTTPHeaderField: "Cookie") // aviso de cookies já respondido (só o essencial)
         req.httpShouldHandleCookies = false
         let (data, _) = try await URLSession.shared.data(for: req)
@@ -189,7 +189,7 @@ enum CommentsAPI {
         req.setValue("SOCS=CAI", forHTTPHeaderField: "Cookie")
         req.httpShouldHandleCookies = false
         let body: [String: Any] = [
-            "context": ["client": ["clientName": "WEB", "clientVersion": clientVersion, "hl": "pt", "gl": "PT"]],
+            "context": ["client": ["clientName": "WEB", "clientVersion": clientVersion, "hl": HomeFeed.youtubeLanguage.hl, "gl": HomeFeed.youtubeLanguage.gl]],
             "continuation": token,
         ]
         req.httpBody = try JSONSerialization.data(withJSONObject: body)

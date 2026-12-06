@@ -17,24 +17,24 @@ enum SponsorBlock {
 
         var title: String {
             switch self {
-            case .sponsor: "Patrocínios"
-            case .selfpromo: "Autopromoção (produtos, Patreon, outros canais)"
-            case .interaction: "Pedidos para gostar ou subscrever"
-            case .intro: "Introduções e animações de abertura"
-            case .outro: "Créditos e ecrãs finais"
-            case .music_offtopic: "Partes sem música em vídeos de música"
+            case .sponsor: L("Patrocínios")
+            case .selfpromo: L("Autopromoção (produtos, Patreon, outros canais)")
+            case .interaction: L("Pedidos para gostar ou subscrever")
+            case .intro: L("Introduções e animações de abertura")
+            case .outro: L("Créditos e ecrãs finais")
+            case .music_offtopic: L("Partes sem música em vídeos de música")
             }
         }
 
         /// Nome curto para o aviso "… saltado"
         var short: String {
             switch self {
-            case .sponsor: "Patrocínio"
-            case .selfpromo: "Autopromoção"
-            case .interaction: "Pedido para subscrever"
-            case .intro: "Introdução"
-            case .outro: "Final"
-            case .music_offtopic: "Parte sem música"
+            case .sponsor: L("Patrocínio")
+            case .selfpromo: L("Autopromoção")
+            case .interaction: L("Pedido para subscrever")
+            case .intro: L("Introdução")
+            case .outro: L("Final")
+            case .music_offtopic: L("Parte sem música")
             }
         }
 

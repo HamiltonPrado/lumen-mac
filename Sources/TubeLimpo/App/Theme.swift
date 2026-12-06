@@ -9,9 +9,9 @@ enum Appearance: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .system: "Automático"
-        case .light: "Claro"
-        case .dark: "Escuro"
+        case .system: L("Automático")
+        case .light: L("Claro")
+        case .dark: L("Escuro")
         }
     }
 

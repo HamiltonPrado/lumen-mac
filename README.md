@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  macOS 26 · SwiftUI + WebKit · Swift 6.2
+  macOS 26 · SwiftUI + WebKit · Swift 6.2 · <a href="README.en.md">English</a>
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
 
 ---
 
-O Lumen junta ecrãs nativos (Início, Subscrições, Biblioteca, pesquisa, canais) a um leitor leve que mostra só o vídeo, com controlos próprios em Liquid Glass. A página completa do YouTube só abre quando é mesmo precisa. Por isso a app gasta bastante menos memória do que o site num navegador.
+O Lumen junta ecrãs nativos (Início, Subscrições, Biblioteca, pesquisa, canais) a um leitor leve que mostra só o vídeo, com controlos próprios em Liquid Glass. A página completa do YouTube só abre quando é mesmo precisa. Por isso a app gasta bastante menos memória do que o site num navegador. A app segue a língua do Mac (português ou inglês).
 
 <p align="center">
   <img src="docs/video.jpg" width="800" alt="Ecrã do vídeo: leitor (em modo só áudio), título, canal, descrição e a coluna A seguir">
@@ -49,9 +49,11 @@ O Lumen junta ecrãs nativos (Início, Subscrições, Biblioteca, pesquisa, cana
 
 **Organizar**
 - Fila: "Tocar a seguir" e "Adicionar à fila" em qualquer vídeo (botão ⋮ ou clique direito); os Mix tocam pela ordem
+- Páginas de playlist nativas: reproduzir tudo, baralhar, mudar a ordem e tirar vídeos
+- Várias contas do YouTube, cada uma com a sua sessão
 - Gostar, Subscrever, Ver mais tarde e "Guardar em playlist…", incluindo criar playlists
 - Pesquisa com sugestões do teu histórico e filtros (tipo, data, duração)
-- Histórico: remover vídeos e pausar/retomar o histórico do YouTube
+- Histórico: pesquisar, remover vídeos e pausar/retomar o histórico do YouTube
 
 **Comunidade**
 - Ler e escrever comentários e respostas
@@ -64,9 +66,10 @@ O Lumen junta ecrãs nativos (Início, Subscrições, Biblioteca, pesquisa, cana
 
 **Mac**
 - Tema claro, escuro ou automático
-- Atalhos de teclado: espaço, J/K/L, ←/→, M, F, C, A, ⇧N/⇧P
+- Atalhos de teclado (⌘/ mostra todos) e setas para andar entre os vídeos
 - Controlo opcional na barra de menus
 - Em Baixo consumo: no máximo 720p, imagens mais leves e menos animação
+- Avisa quando há versão nova e atualiza com um clique
 
 ## Instalar
 
@@ -92,6 +95,7 @@ A app é assinada só localmente (ad-hoc). Se a copiares para outro Mac, abre-a 
 |---|---|
 | `./build-app.sh` | Compila a app normal, sem código de teste |
 | `./build-app.sh --tests` | Compila a `LumenTests.app`, com os testes automáticos (`TL_TEST_*`) |
+| `./build-app.sh --dmg` | Também cria o instalador `.dmg` para as Releases |
 
 A organização do código, as regras a ter em conta e a lista de testes estão em [ARCHITECTURE.md](ARCHITECTURE.md).
 

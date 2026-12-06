@@ -81,8 +81,8 @@ final class PlayerState: ObservableObject {
 
     static func label(_ q: String) -> String {
         switch q {
-        case "highres": "4K+"
-        case "hd2160": "2160p (4K)"
+        case "highres": L("4K+")
+        case "hd2160": L("2160p (4K)")
         case "hd1440": "1440p"
         case "hd1080": "1080p"
         case "hd720": "720p"
@@ -96,7 +96,7 @@ final class PlayerState: ObservableObject {
 
     static func short(_ q: String) -> String {
         switch q {
-        case "highres", "hd2160": "4K"
+        case "highres", "hd2160": L("4K")
         case "hd1440", "hd1080", "hd720": "HD"
         default: "SD"
         }

@@ -13,13 +13,13 @@ extension Browser {
             userQueue.removeAll { $0.id == v.id }
             userQueue.insert(v, at: 0)
         }
-        showToast("Vai tocar a seguir")
+        showToast(L("Vai tocar a seguir"))
     }
 
     /// Junta o vídeo ao fim da fila (sem vídeo a tocar, abre-o já).
     func addToQueue(_ v: Video) {
         guard lightVideo != nil else { open(v); return }
-        guard v.id != lightVideo?.id, !userQueue.contains(where: { $0.id == v.id }) else { showToast("Já está na fila"); return }
+        guard v.id != lightVideo?.id, !userQueue.contains(where: { $0.id == v.id }) else { showToast(L("Já está na fila")); return }
         withAnimation(.smooth(duration: 0.25)) { userQueue.append(v) }
         showToast(userQueue.count == 1 ? "Adicionado à fila" : "Adicionado à fila (\(userQueue.count))")
     }
@@ -41,7 +41,7 @@ extension Browser {
             if await actions.toggleLike(store: store) {
                 showToast(wasLiked ? "Gosto removido" : "Adicionado a Vídeos de que gostei")
             } else {
-                showToast("Não foi possível guardar o gosto")
+                showToast(L("Não foi possível guardar o gosto"))
             }
         }
     }
@@ -53,8 +53,8 @@ extension Browser {
             // como no YouTube: cancelar pede confirmação
             let alert = NSAlert()
             alert.messageText = channel.isEmpty ? "Cancelar a subscrição?" : "Cancelar a subscrição de \(channel)?"
-            alert.addButton(withTitle: "Cancelar subscrição")
-            alert.addButton(withTitle: "Manter")
+            alert.addButton(withTitle: L("Cancelar subscrição"))
+            alert.addButton(withTitle: L("Manter"))
             guard alert.runModal() == .alertFirstButtonReturn else { return }
         }
         let store = webView.configuration.websiteDataStore
@@ -63,7 +63,7 @@ extension Browser {
                 showToast(s.subscribed ? "Subscrição cancelada" : "Subscrito")
                 pages.invalidate(.subscriptions)
             } else {
-                showToast("Não foi possível mudar a subscrição")
+                showToast(L("Não foi possível mudar a subscrição"))
             }
         }
     }
@@ -110,7 +110,7 @@ extension Browser {
     func notInterested(_ v: Video) {
         HomeRecommender.dismiss(v.id)
         home.remove(v.id)
-        guard let t = v.notInterestedToken else { showToast("Não vais ver mais este vídeo no Início"); return }
+        guard let t = v.notInterestedToken else { showToast(L("Não vais ver mais este vídeo no Início")); return }
         let store = webView.configuration.websiteDataStore
         Task {
             let ok = await AccountAPI.sendFeedback(t, store: store)

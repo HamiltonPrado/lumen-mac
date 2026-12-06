@@ -13,10 +13,16 @@ enum NativePage: Hashable {
         path.hasPrefix("/@") || path.hasPrefix("/channel/") || path.hasPrefix("/c/") || path.hasPrefix("/user/") || path == "/gaming"
     }
 
+    /// Id da playlist, se esta página for uma playlist ("/playlist?list=…")
+    var playlistId: String? {
+        guard case .list(_, let p) = self, let c = URLComponents(string: p), c.path == "/playlist" else { return nil }
+        return c.queryItems?.first { $0.name == "list" }?.value
+    }
+
     var title: String {
         switch self {
-        case .subscriptions: "Subscrições"
-        case .library: "Biblioteca"
+        case .subscriptions: L("Subscrições")
+        case .library: L("Biblioteca")
         case .list(let t, _): t
         case .search(let q): "“\(q)”"
         case .channel(_, let name): name.isEmpty ? "Canal" : name
@@ -47,10 +53,10 @@ enum NativePage: Hashable {
         switch path {
         case "/feed/subscriptions": return .subscriptions
         case "/feed/you", "/feed/library": return .library
-        case "/feed/history": return .list(title: "Histórico", path: path)
-        case "/playlist?list=WL": return .list(title: "Ver mais tarde", path: path)
-        case "/playlist?list=LL": return .list(title: "Vídeos de que gostei", path: path)
-        case "/feed/playlists": return .list(title: "Playlists", path: path)
+        case "/feed/history": return .list(title: L("Histórico"), path: path)
+        case "/playlist?list=WL": return .list(title: L("Ver mais tarde"), path: path)
+        case "/playlist?list=LL": return .list(title: L("Vídeos de que gostei"), path: path)
+        case "/feed/playlists": return .list(title: L("Playlists"), path: path)
         default: break
         }
         let base = path.split(separator: "?").first.map(String.init) ?? path
@@ -79,6 +85,29 @@ final class PageModel: ObservableObject {
         guard case .search? = page else { return }
         withAnimation(.smooth(duration: 0.25)) { videos = ChannelBlocklist.shared.filter(videos) }
         cache = cache.filter { !$0.key.hasPrefix("search:") }   // (os canais encontrados ficam: bloquear é só para vídeos)
+    }
+
+    /// Pesquisa no histórico do YouTube (a mesma caixa do site). Texto vazio volta ao histórico normal.
+    @Published var historyQuery = ""
+    func searchHistory(_ q: String, store: WKWebsiteDataStore) {
+        let text = q.trimmingCharacters(in: .whitespaces)
+        historyQuery = text
+        let page = NativePage.list(title: L("Histórico"), path: "/feed/history")
+        guard !text.isEmpty else { load(page, store: store, force: true); return }
+        current = "history-search:" + text
+        let key = current
+        phase = .loading; videos = []
+        Task {
+            let data = try? await HomeFeed.signedPOST("browse", body: ["browseId": "FEhistory", "query": text], store: store)
+            let found = await Task.detached { (data.flatMap { try? JSONSerialization.jsonObject(with: $0) }).map(HomeFeed.parse) ?? [] }.value
+            guard current == key else { return }
+            withAnimation(.easeOut(duration: 0.2)) { videos = found; phase = data == nil ? .failed(L("Não foi possível pesquisar o histórico.")) : .loaded }
+        }
+    }
+
+    /// Mudou de conta: esquece tudo
+    func clearAll() {
+        cache = [:]; videos = []; shelves = []; channel = nil; channels = []; phase = .idle; current = ""; historyQuery = ""
     }
 
     /// Esquece a cópia guardada (ex.: depois de subscrever, as Subscrições mudam)
@@ -127,13 +156,13 @@ final class PageModel: ObservableObject {
                 let (hist, later, liked) = await (h, w, l)
                 ok = hist != nil || later != nil || liked != nil
                 let resume = (hist ?? []).filter { ($0.progress ?? 0) > 0.03 && ($0.progress ?? 1) < 0.95 }
-                if !resume.isEmpty { rows.append(Shelf(kind: .continueWatching, title: "Continuar a ver", videos: Array(resume.prefix(20)))) }
-                if let hist, !hist.isEmpty { rows.append(Shelf(kind: .history, title: "Histórico", videos: Array(hist.prefix(24)))) }
-                if let later, !later.isEmpty { rows.append(Shelf(kind: .watchLater, title: "Ver mais tarde", videos: Array(later.prefix(24)))) }
-                if let liked, !liked.isEmpty { rows.append(Shelf(kind: .liked, title: "Vídeos de que gostei", videos: Array(liked.prefix(24)))) }
+                if !resume.isEmpty { rows.append(Shelf(kind: .continueWatching, title: L("Continuar a ver"), videos: Array(resume.prefix(20)))) }
+                if let hist, !hist.isEmpty { rows.append(Shelf(kind: .history, title: L("Histórico"), videos: Array(hist.prefix(24)))) }
+                if let later, !later.isEmpty { rows.append(Shelf(kind: .watchLater, title: L("Ver mais tarde"), videos: Array(later.prefix(24)))) }
+                if let liked, !liked.isEmpty { rows.append(Shelf(kind: .liked, title: L("Vídeos de que gostei"), videos: Array(liked.prefix(24)))) }
             }
             guard current == key else { return }
-            if !ok { phase = .failed("Verifica a ligação à Internet e tenta novamente."); return }
+            if !ok { phase = .failed(L("Verifica a ligação à Internet e tenta novamente.")); return }
             withAnimation(.easeOut(duration: 0.25)) {
                 videos = v; shelves = rows; channel = info; phase = .loaded
             }

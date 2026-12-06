@@ -69,7 +69,7 @@ struct ContentView: View {
                     } else if light && layout.wide && !fs && browser.inMix {
                         // Mix: todas as músicas, a atual destacada
                         UpNextColumn(videos: browser.queue, title: browser.queueTitle.isEmpty ? "Mix" : browser.queueTitle,
-                                     subtitle: "\(browser.queue.count) músicas · tocam por ordem",
+                                     subtitle: L("%lld músicas · tocam por ordem", browser.queue.count),
                                      currentID: browser.lightVideo?.id, queued: browser.userQueue)
                             .padding(.top, 16)
                             .transition(.opacity)
@@ -295,6 +295,15 @@ private struct Toolbar: ToolbarContent {
             }
 
             Menu {
+                Section("Conta") {
+                    ForEach(browser.accounts) { a in
+                        Toggle(isOn: Binding(get: { a.id == browser.activeAccountId },
+                                             set: { if $0 { browser.switchAccount(to: a.id) } })) {
+                            Text(a.handle.isEmpty ? a.name : "\(a.name) · \(a.handle)")
+                        }
+                    }
+                    Button("Juntar outra conta…", systemImage: "person.badge.plus") { browser.addAccount() }
+                }
                 Section("Biblioteca") {
                     ForEach(Destination.allCases.filter { $0.group == .library && $0 != .you }) { d in
                         Button(d.title, systemImage: d.symbol) { browser.go(d) }
@@ -468,8 +477,16 @@ private struct UpdateBanner: View {
                     Text("Lumen \(r.version) disponível").font(.system(size: 13, weight: .semibold))
                     Text("Tens a \(checker.current)").font(.system(size: 11)).foregroundStyle(.secondary)
                 }
-                Button("Ver novidades") { checker.openRelease() }
-                    .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+                if let step = checker.installing {
+                    ProgressView().controlSize(.small)
+                    Text(step).font(.system(size: 12)).foregroundStyle(.secondary)
+                } else {
+                    Button("Novidades") { NSWorkspace.shared.open(r.url) }
+                        .buttonStyle(.bordered).buttonBorderShape(.capsule)
+                    Button(r.dmg == nil ? "Descarregar" : "Atualizar") { checker.install() }
+                        .buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
+                        .help("Descarrega a versão nova, troca a app e reabre-a")
+                }
                 Button { checker.skip() } label: { Image(systemName: "xmark") }
                     .buttonStyle(.borderless)
                     .help("Ignorar esta versão")

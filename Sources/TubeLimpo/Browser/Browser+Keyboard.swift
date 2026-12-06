@@ -15,6 +15,10 @@ extension Browser {
     /// Atalhos de teclado do leitor (só no ecrã de vídeo e fora do campo de pesquisa).
     func installPlayerKeys() {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
+            // fora do ecrã do vídeo: setas/Enter/Esc andam pelos cartões
+            if let self, !(NSApp.keyWindow?.firstResponder is NSTextView),
+               e.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
+               self.handleNavigationKey(e) { return nil }
             guard let self, self.lightVideo != nil,
                   !(NSApp.keyWindow?.firstResponder is NSTextView),
                   e.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return e }

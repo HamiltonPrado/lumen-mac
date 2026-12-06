@@ -16,7 +16,7 @@ enum SearchAPI {
     static func suggestions(_ q: String) async -> [String] {
         var c = URLComponents(string: "https://suggestqueries-clients6.youtube.com/complete/search")!
         c.queryItems = [.init(name: "client", value: "youtube"), .init(name: "ds", value: "yt"),
-                        .init(name: "hl", value: "pt-PT"), .init(name: "gl", value: "PT"), .init(name: "q", value: q),
+                        .init(name: "hl", value: HomeFeed.youtubeLanguage.hl), .init(name: "gl", value: HomeFeed.youtubeLanguage.gl), .init(name: "q", value: q),
                         .init(name: "oe", value: "utf-8")]
         // às vezes a resposta vem em Latin-1 (acentos partidos em UTF-8): aceita os dois
         guard let url = c.url, let (data, _) = try? await URLSession.shared.data(from: url),
@@ -37,7 +37,7 @@ enum SearchAPI {
         req.setValue("SOCS=CAI", forHTTPHeaderField: "Cookie")
         req.httpShouldHandleCookies = false
         let body: [String: Any] = [
-            "context": ["client": ["clientName": "WEB", "clientVersion": HomeFeed.clientVersion, "hl": "pt-PT", "gl": "PT"]],
+            "context": ["client": ["clientName": "WEB", "clientVersion": HomeFeed.clientVersion, "hl": HomeFeed.youtubeLanguage.hl, "gl": HomeFeed.youtubeLanguage.gl]],
             "query": q,
         ]
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
@@ -57,7 +57,7 @@ enum SearchAPI {
         req.setValue("SOCS=CAI", forHTTPHeaderField: "Cookie")
         req.httpShouldHandleCookies = false
         let body: [String: Any] = [
-            "context": ["client": ["clientName": "WEB", "clientVersion": HomeFeed.clientVersion, "hl": "pt-PT", "gl": "PT"]],
+            "context": ["client": ["clientName": "WEB", "clientVersion": HomeFeed.clientVersion, "hl": HomeFeed.youtubeLanguage.hl, "gl": HomeFeed.youtubeLanguage.gl]],
             "query": q,
             "params": "EgIQAg==",   // filtro: só canais
         ]

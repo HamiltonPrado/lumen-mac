@@ -4,8 +4,8 @@
 #   ./build-app.sh --tests  → build.noindex/LumenTests.app  (debug, com LUMEN_TESTS e as variáveis TL_TEST_*)
 set -e
 cd "$(dirname "$0")"
-VERSION=3.1     # versão que aparece na app e que o aviso de atualizações compara com o GitHub
-BUILD=4
+VERSION=3.2     # versão que aparece na app e que o aviso de atualizações compara com o GitHub
+BUILD=5
 if [ "$1" = "--tests" ]; then CONF=debug; APP=build.noindex/LumenTests.app
 else CONF=release; APP=build.noindex/Lumen.app; fi
 swift build -c $CONF
@@ -24,6 +24,9 @@ if [ ! -f build.noindex/AppIcon.icns ] || [ tools/icon.swift -nt build.noindex/A
   iconutil -c icns $ICONSET -o build.noindex/AppIcon.icns
 fi
 cp build.noindex/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+# traduções (português é a língua base; inglês em Localization/en.lproj)
+cp -R Localization/*.lproj "$APP/Contents/Resources/"
+mkdir -p "$APP/Contents/Resources/pt-PT.lproj"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -31,7 +34,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <plist version="1.0"><dict>
   <key>CFBundleName</key><string>Lumen</string>
   <key>CFBundleDevelopmentRegion</key><string>pt-PT</string>
-  <key>CFBundleLocalizations</key><array><string>pt-PT</string><string>pt</string></array>
+  <key>CFBundleLocalizations</key><array><string>pt-PT</string><string>pt</string><string>en</string></array>
   <key>CFBundleAllowMixedLocalizations</key><true/>
   <key>CFBundleDisplayName</key><string>Lumen</string>
   <key>CFBundleIdentifier</key><string>local.tubelimpo.mac</string>
@@ -73,7 +76,8 @@ if [ "$1" = "--dmg" ] || [ "$2" = "--dmg" ]; then
   hdiutil create -volname "$VOL" -srcfolder "$STAGE" -fs HFS+ -format UDRW -ov "$TMP" >/dev/null
   hdiutil attach "$TMP" -readwrite -noverify -noautoopen >/dev/null
   SetFile -a C "/Volumes/$VOL" 2>/dev/null || true          # usar o .VolumeIcon.icns
-  osascript <<APPLESCRIPT
+  # o Finder às vezes ainda não "vê" o disco: tenta até 3 vezes
+  arrange() { osascript <<APPLESCRIPT
 tell application "Finder"
   tell disk "$VOL"
     open
@@ -100,6 +104,8 @@ tell application "Finder"
   end tell
 end tell
 APPLESCRIPT
+  }
+  for i in 1 2 3; do arrange && break; echo "  (o Finder não respondeu, nova tentativa $i)"; sleep 3; done
   sync
   hdiutil detach "/Volumes/$VOL" >/dev/null
   hdiutil convert "$TMP" -format UDZO -imagekey zlib-level=9 -o "$DMG" >/dev/null

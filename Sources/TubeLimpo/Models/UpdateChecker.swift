@@ -8,9 +8,11 @@ final class UpdateChecker: ObservableObject {
     static let shared = UpdateChecker()
     static let repo = "HamiltonPrado/lumen-mac"
 
-    struct Release: Equatable { let version: String; let url: URL; let notes: String }
+    struct Release: Equatable { let version: String; let url: URL; let notes: String; let dmg: URL? }
     @Published var available: Release?
     @Published var checking = false
+    /// A instalar: texto do passo atual ("A descarregar…"); nil = parado
+    @Published var installing: String?
 
     private let lastKey = "updateLastCheck", skipKey = "updateSkipVersion"
 
@@ -40,15 +42,18 @@ final class UpdateChecker: ObservableObject {
                   (resp as? HTTPURLResponse)?.statusCode == 200,
                   let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let tag = o["tag_name"] as? String, let page = (o["html_url"] as? String).flatMap(URL.init(string:)) else {
-                if manual { alert("Não foi possível verificar", "Tenta mais tarde.") }
+                if manual { alert(L("Não foi possível verificar"), L("Tenta mais tarde.")) }
                 return
             }
             let version = tag.trimmingCharacters(in: CharacterSet(charactersIn: "vV"))
             let skipped = UserDefaults.standard.string(forKey: skipKey)
             if Self.isNewer(version, than: current), manual || skipped != version {
-                available = Release(version: version, url: page, notes: o["body"] as? String ?? "")
+                let dmg = (o["assets"] as? [[String: Any]] ?? [])
+                    .first { ($0["name"] as? String)?.hasSuffix(".dmg") == true }
+                    .flatMap { ($0["browser_download_url"] as? String).flatMap(URL.init(string:)) }
+                available = Release(version: version, url: page, notes: o["body"] as? String ?? "", dmg: dmg)
             } else if manual {
-                alert("O Lumen está atualizado", "Tens a versão \(current), a mais recente.")
+                alert(L("O Lumen está atualizado"), L("Tens a versão %@, a mais recente.", String(describing: current)))
             }
         }
     }
@@ -61,6 +66,91 @@ final class UpdateChecker: ObservableObject {
     func openRelease() {
         if let u = available?.url { NSWorkspace.shared.open(u) }
         available = nil
+    }
+
+    // MARK: - Atualizar com um clique
+
+    /// Descarrega o .dmg, confirma que é o Lumen certo, troca a app e reabre-a.
+    /// (A app descarregada pela própria app não fica em "quarentena": não volta a pedir "Abrir na mesma".)
+    func install() {
+        guard let r = available, let dmg = r.dmg, installing == nil else { if let r = available { NSWorkspace.shared.open(r.url) }; return }
+        installing = "A descarregar…"
+        Task {
+            do {
+                let staged = try await Self.download(dmg, expecting: r.version) { step in
+                    Task { @MainActor in self.installing = step }
+                }
+                installing = "A instalar…"
+                try Self.relaunch(replacing: Bundle.main.bundleURL, with: staged)
+                NSApp.terminate(nil)
+            } catch {
+                installing = nil
+                alert(L("Não foi possível atualizar"), L("%@\n\nPodes descarregar a versão nova na página do GitHub.", String(describing: error.localizedDescription)))
+                NSWorkspace.shared.open(r.url)
+            }
+        }
+    }
+
+    struct UpdateError: LocalizedError {
+        let message: String
+        var errorDescription: String? { message }
+    }
+
+    /// Descarrega e prepara a app nova numa pasta temporária. Devolve o caminho do Lumen.app novo.
+    nonisolated static func download(_ url: URL, expecting version: String,
+                                     step: @escaping @Sendable (String) -> Void) async throws -> URL {
+        let (file, resp) = try await URLSession.shared.download(from: url)
+        guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw UpdateError(message: L("O GitHub não deu o ficheiro.")) }
+        step("A verificar…")
+        let work = FileManager.default.temporaryDirectory.appendingPathComponent("LumenUpdate-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        let mount = work.appendingPathComponent("disco")
+        try run("/usr/bin/hdiutil", ["attach", file.path, "-nobrowse", "-noautoopen", "-readonly", "-mountpoint", mount.path])
+        defer { try? run("/usr/bin/hdiutil", ["detach", mount.path, "-force"]) }
+        let app = mount.appendingPathComponent("Lumen.app")
+        guard let info = NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist")),
+              info["CFBundleIdentifier"] as? String == Bundle.main.bundleIdentifier else {
+            throw UpdateError(message: L("O ficheiro descarregado não é o Lumen."))
+        }
+        guard info["CFBundleShortVersionString"] as? String == version else {
+            throw UpdateError(message: L("A versão descarregada não é a %@.", String(describing: version)))
+        }
+        try run("/usr/bin/codesign", ["--verify", "--deep", app.path])   // inteiro, sem alterações
+        let staged = work.appendingPathComponent("Lumen.app")
+        try run("/usr/bin/ditto", [app.path, staged.path])
+        return staged
+    }
+
+    /// Um pequeno script espera que esta app feche, troca-a pela nova e abre-a.
+    nonisolated static func relaunch(replacing current: URL, with staged: URL) throws {
+        let pid = ProcessInfo.processInfo.processIdentifier
+        let dest = current.path, old = current.path + ".antiga"
+        let script = """
+        while kill -0 \(pid) 2>/dev/null; do sleep 0.3; done
+        rm -rf "\(old)"
+        mv "\(dest)" "\(old)" && mv "\(staged.path)" "\(dest)" || { mv "\(old)" "\(dest)"; exit 1; }
+        xattr -dr com.apple.quarantine "\(dest)" 2>/dev/null
+        rm -rf "\(old)"
+        open "\(dest)"
+        """
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        p.arguments = ["-c", script]
+        try p.run()
+    }
+
+    @discardableResult
+    nonisolated static func run(_ tool: String, _ args: [String]) throws -> String {
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: tool)
+        p.arguments = args
+        let out = Pipe()
+        p.standardOutput = out; p.standardError = out
+        try p.run()
+        p.waitUntilExit()
+        let text = String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        guard p.terminationStatus == 0 else { throw UpdateError(message: L("%@ falhou: %@", String(describing: (tool as NSString).lastPathComponent), String(describing: text.prefix(200)))) }
+        return text
     }
 
     /// "3.10" > "3.9": compara número a número

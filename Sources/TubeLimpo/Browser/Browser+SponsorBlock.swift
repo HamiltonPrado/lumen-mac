@@ -22,7 +22,7 @@ extension Browser {
         }) else { return }
         skippedSegments.insert(s.id)
         seek(to: min(s.end, player.duration))
-        showToast("\(s.category.short) saltado")
+        showToast(L("%@ saltado", String(describing: s.category.short)))
         TestMode.log("SB saltei \(s.category.rawValue) \(Int(s.start))→\(Int(s.end))")
     }
 }

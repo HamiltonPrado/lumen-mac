@@ -73,13 +73,13 @@ final class NewVideoNotifier: NSObject, UNUserNotificationCenterDelegate {
     static func isRecent(_ v: Video) -> Bool {
         if v.badge == "EM DIRETO" { return true }
         let m = PersonalLibrary.normalize(v.meta)
-        return ["segundo", "minuto", "hora"].contains { m.contains($0) }
+        return ["segundo", "minuto", "hora", "second", "minute", "hour"].contains { m.contains($0) }
     }
 
     private func post(_ v: Video) async {
         let c = UNMutableNotificationContent()
         c.title = v.channel.isEmpty ? "Vídeo novo" : v.channel
-        c.subtitle = v.badge == "EM DIRETO" ? "Em direto agora" : ""
+        c.subtitle = v.badge == "EM DIRETO" ? L("Em direto agora") : ""
         c.body = v.title
         c.sound = .default
         c.threadIdentifier = "lumen.subs"

@@ -12,15 +12,15 @@ extension Browser {
         let store = webView.configuration.websiteDataStore
         Task {
             guard let c = await AccountAPI.historyControls(store: store), let token = c.removeTokens[v.id] else {
-                showToast("Não foi possível encontrar este vídeo no histórico"); return
+                showToast(L("Não foi possível encontrar este vídeo no histórico")); return
             }
             if await AccountAPI.sendFeedback(token, store: store) {
                 withAnimation(.smooth(duration: 0.25)) { pages.videos.removeAll { $0.id == v.id } }
-                pages.invalidate(.list(title: "Histórico", path: "/feed/history"))
+                pages.invalidate(.list(title: L("Histórico"), path: "/feed/history"))
                 pages.invalidate(.library)
-                showToast("Removido do histórico")
+                showToast(L("Removido do histórico"))
             } else {
-                showToast("Não foi possível remover do histórico")
+                showToast(L("Não foi possível remover do histórico"))
             }
         }
     }
@@ -35,21 +35,21 @@ extension Browser {
         guard let paused = historyPaused else { return }
         let alert = NSAlert()
         if paused {
-            alert.messageText = "Retomar o histórico de visualizações?"
-            alert.informativeText = "O YouTube volta a guardar o que vês e a usá-lo nas recomendações."
-            alert.addButton(withTitle: "Retomar")
+            alert.messageText = L("Retomar o histórico de visualizações?")
+            alert.informativeText = L("O YouTube volta a guardar o que vês e a usá-lo nas recomendações.")
+            alert.addButton(withTitle: L("Retomar"))
         } else {
-            alert.messageText = "Pausar o histórico de visualizações?"
-            alert.informativeText = "O YouTube deixa de guardar o que vês. As recomendações e «Continuar a ver» ficam menos úteis. Podes retomar quando quiseres."
-            alert.addButton(withTitle: "Pausar")
+            alert.messageText = L("Pausar o histórico de visualizações?")
+            alert.informativeText = L("O YouTube deixa de guardar o que vês. As recomendações e «Continuar a ver» ficam menos úteis. Podes retomar quando quiseres.")
+            alert.addButton(withTitle: L("Pausar"))
         }
-        alert.addButton(withTitle: "Cancelar")
+        alert.addButton(withTitle: L("Cancelar"))
         guard alert.runModal() == .alertFirstButtonReturn else { return }
         let store = webView.configuration.websiteDataStore
         Task {
             guard let c = await AccountAPI.historyControls(store: store), !c.toggleToken.isEmpty,
                   await AccountAPI.sendFeedback(c.toggleToken, store: store) else {
-                showToast("Não foi possível mudar o histórico"); return
+                showToast(L("Não foi possível mudar o histórico")); return
             }
             withAnimation(.smooth(duration: 0.2)) { historyPaused = !c.paused }
             showToast(c.paused ? "Histórico retomado" : "Histórico pausado")

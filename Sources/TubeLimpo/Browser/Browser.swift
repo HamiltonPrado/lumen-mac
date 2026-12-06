@@ -15,7 +15,9 @@ final class Browser: NSObject, ObservableObject {
     /// Pode ser trocada por uma nova (ver `releaseWebMemory`), por isso é publicada.
     @Published private(set) var webView: WKWebView
     @Published private(set) var webGeneration = 0
-    private let config: WKWebViewConfiguration
+    private(set) var config: WKWebViewConfiguration
+    /// Regras de bloqueio compiladas (juntam-se a cada configuração nova, ao mudar de conta)
+    var ruleList: WKContentRuleList?
 
     @Published var title = "Lumen"
     @Published var url: URL?
@@ -74,6 +76,13 @@ final class Browser: NSObject, ObservableObject {
     var lastTVScan: Date?
     /// WebView escondida que abre o site uns segundos para ele renovar a sessão (Browser+Session)
     var sessionKeeperView: WKWebView?
+    /// Contas do YouTube no Lumen e a que está em uso
+    @Published var accounts: [YTAccount] = Accounts.list
+    @Published var activeAccountId: String = Accounts.activeId
+    /// Cartão escolhido com as setas do teclado (nil = nenhum)
+    @Published var keySelection: String?
+    /// Colunas da grelha no ecrã (as páginas dizem quantas cabem), para ↑ ↓ saltarem uma linha
+    var gridColumns = 4
     /// Ecrã dos atalhos (⌘/)
     @Published var showShortcuts = false
     // MARK: Temporizador e velocidade por canal
@@ -168,9 +177,61 @@ final class Browser: NSObject, ObservableObject {
         UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues:
             SponsorBlock.Category.allCases.map { ($0.prefKey, $0.onByDefault) }))
 
+        let config = Self.makeConfiguration(store: Accounts.initialStore())
+        self.config = config
+        webView = WKWebView(frame: .zero, configuration: config)
+
+        super.init()
+
+        config.userContentController.add(WeakHandler(self), contentWorld: .defaultClient, name: "tubelimpo")
+        prefsObserver = NotificationCenter.default.addObserver(
+            forName: UserDefaults.didChangeNotification, object: nil, queue: .main
+        ) { [weak self] _ in Task { @MainActor in self?.applyPrefs(); Appearance.apply(); self?.home.applyShelfLayout() } }
+        home.library = library
+        library.onChange = { [weak self] in if let l = self?.library { SpotlightIndex.scheduleUpdate(l) } }
+        SpotlightIndex.scheduleUpdate(library)
+        UpdateChecker.shared.checkIfDue()
+        installSessionKeeper()
+        if !TestMode.isOn { DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.refreshActiveAccountInfo() } }
+        attach(webView)
+        installPlayerKeys()
+        if !TestMode.isOn || TestMode.flag("NOTIFY") { NewVideoNotifier.shared.start(self) }
+        comments.$info
+            .receive(on: RunLoop.main)
+            .sink { [weak self] info in self?.enrich(with: info) }
+            .store(in: &cancellables)
+        comments.$info
+            .map(\.chapters)
+            .receive(on: RunLoop.main)
+            .sink { [weak self] ch in self?.player.chapters = ch }
+            .store(in: &cancellables)
+        comments.$info
+            .receive(on: RunLoop.main)
+            .sink { [weak self] info in
+                guard let self, info.videoId == self.lightVideo?.id else { return }
+                if self.player.storyboard != info.storyboard { self.player.storyboard = info.storyboard }
+            }
+            .store(in: &cancellables)
+
+        // Compila as regras de bloqueio de rede antes de carregar a primeira página
+        WKContentRuleListStore.default().compileContentRuleList(
+            forIdentifier: "tubelimpo-rules", encodedContentRuleList: AdBlock.networkRules
+        ) { [weak self] list, error in
+            guard let self else { return }
+            if let list, !TestMode.flag("NORULES") { self.ruleList = list; self.config.userContentController.add(list) }
+            if let error { NSLog("Lumen: regras falharam: \(error)") }
+            #if LUMEN_TESTS
+            if let test = TestMode.value("URL") { self.startSelfTest(test); return }
+            #endif
+            self.showHome()
+        }
+    }
+
+    /// A "receita" da WebView: definições, scripts de limpeza e a sessão (o cofre da conta escolhida).
+    /// Usada no arranque e ao mudar de conta.
+    static func makeConfiguration(store: WKWebsiteDataStore) -> WKWebViewConfiguration {
         let config = WKWebViewConfiguration()
-        // sessão persistente (login fica guardado); o modo de teste usa uma sessão temporária
-        config.websiteDataStore = !TestMode.isOn || TestMode.flag("PERSIST") ? .default() : .nonPersistent()
+        config.websiteDataStore = store
         config.preferences.isElementFullscreenEnabled = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.allowsAirPlayForMediaPlayback = true
@@ -210,52 +271,32 @@ final class Browser: NSObject, ObservableObject {
         if TestMode.isOn { Self.installTestScripts(ucc) }
         #endif
 
-        self.config = config
-        webView = WKWebView(frame: .zero, configuration: config)
+        return config
+    }
 
-        super.init()
-
-        ucc.add(WeakHandler(self), contentWorld: .defaultClient, name: "tubelimpo")
-        prefsObserver = NotificationCenter.default.addObserver(
-            forName: UserDefaults.didChangeNotification, object: nil, queue: .main
-        ) { [weak self] _ in Task { @MainActor in self?.applyPrefs(); Appearance.apply(); self?.home.applyShelfLayout() } }
-        home.library = library
-        library.onChange = { [weak self] in if let l = self?.library { SpotlightIndex.scheduleUpdate(l) } }
-        SpotlightIndex.scheduleUpdate(library)
-        UpdateChecker.shared.checkIfDue()
-        installSessionKeeper()
-        attach(webView)
-        installPlayerKeys()
-        if !TestMode.isOn || TestMode.flag("NOTIFY") { NewVideoNotifier.shared.start(self) }
-        comments.$info
-            .receive(on: RunLoop.main)
-            .sink { [weak self] info in self?.enrich(with: info) }
-            .store(in: &cancellables)
-        comments.$info
-            .map(\.chapters)
-            .receive(on: RunLoop.main)
-            .sink { [weak self] ch in self?.player.chapters = ch }
-            .store(in: &cancellables)
-        comments.$info
-            .receive(on: RunLoop.main)
-            .sink { [weak self] info in
-                guard let self, info.videoId == self.lightVideo?.id else { return }
-                if self.player.storyboard != info.storyboard { self.player.storyboard = info.storyboard }
-            }
-            .store(in: &cancellables)
-
-        // Compila as regras de bloqueio de rede antes de carregar a primeira página
-        WKContentRuleListStore.default().compileContentRuleList(
-            forIdentifier: "tubelimpo-rules", encodedContentRuleList: AdBlock.networkRules
-        ) { [weak self] list, error in
-            guard let self else { return }
-            if let list, !TestMode.flag("NORULES") { self.config.userContentController.add(list) }
-            if let error { NSLog("Lumen: regras falharam: \(error)") }
-            #if LUMEN_TESTS
-            if let test = TestMode.value("URL") { self.startSelfTest(test); return }
-            #endif
-            self.showHome()
-        }
+    /// Troca a WebView e a sessão pelas da conta escolhida, e volta ao Início dessa conta.
+    func switchAccount(to id: String) {
+        guard id != Accounts.activeId || TestMode.isOn else { return }
+        // pára o que estiver a tocar e esquece o que era da outra conta
+        lightVideo = nil; miniPlayer = false; queue = []; userQueue = []; castSession = nil; castingTo = nil
+        webView.load(URLRequest(url: URL(string: "about:blank")!))
+        Accounts.setActive(id)
+        let cfg = Self.makeConfiguration(store: Accounts.store(for: id))
+        if let ruleList { cfg.userContentController.add(ruleList) }
+        cfg.userContentController.add(WeakHandler(self), contentWorld: .defaultClient, name: "tubelimpo")
+        config = cfg
+        let fresh = WKWebView(frame: .zero, configuration: cfg)
+        attach(fresh)
+        webView = fresh
+        webGeneration += 1
+        bindCookieSink()
+        castTokens = [:]
+        actions.reset()
+        pages.clearAll()
+        home.reset()
+        activeAccountId = id
+        showHome(forceRefresh: true)
+        if let a = accounts.first(where: { $0.id == id }) { showToast(L("Conta: %@", String(describing: a.name))) }
     }
 
     /// Configura uma WKWebView (nova ou inicial): identidade, gestos, delegados e observadores.
@@ -326,8 +367,8 @@ final class Browser: NSObject, ObservableObject {
     /// "Nenhum anúncio bloqueado" / "1 anúncio bloqueado" / "24 anúncios bloqueados"
     static func adsText(_ n: Int) -> String {
         switch n {
-        case 0: "Nenhum anúncio bloqueado"
-        case 1: "1 anúncio bloqueado"
+        case 0: L("Nenhum anúncio bloqueado")
+        case 1: L("1 anúncio bloqueado")
         default: "\(n.formatted()) anúncios bloqueados"
         }
     }

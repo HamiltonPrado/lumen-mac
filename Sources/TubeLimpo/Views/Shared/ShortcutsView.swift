@@ -48,7 +48,7 @@ struct ShortcutsView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     ForEach(groups, id: \.0) { g in
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(g.0).font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary)
+                            Text(L(g.0)).font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary)
                             ForEach(g.1, id: \.0) { k in
                                 HStack(alignment: .firstTextBaseline, spacing: 16) {
                                     Text(k.0)
@@ -56,7 +56,7 @@ struct ShortcutsView: View {
                                         .padding(.horizontal, 8).padding(.vertical, 3)
                                         .background(.primary.opacity(0.08), in: .rect(cornerRadius: 6))
                                         .frame(width: 190, alignment: .leading)
-                                    Text(k.1).font(.system(size: 13))
+                                    Text(L(k.1)).font(.system(size: 13))
                                 }
                                 .accessibilityElement(children: .combine)
                             }

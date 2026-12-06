@@ -8,16 +8,16 @@ extension Browser {
     func setSleepTimer(minutes: Int?) {
         if let minutes {
             sleepTimerEnd = Date().addingTimeInterval(Double(minutes * 60)); sleepAtEndOfVideo = false
-            showToast("O vídeo pára daqui a \(minutes) min")
+            showToast(L("O vídeo pára daqui a %@ min", String(describing: minutes)))
         } else {
             sleepTimerEnd = nil; sleepAtEndOfVideo = true
-            showToast("O vídeo pára no fim")
+            showToast(L("O vídeo pára no fim"))
         }
     }
 
     func cancelSleepTimer() {
         sleepTimerEnd = nil; sleepAtEndOfVideo = false
-        showToast("Temporizador desligado")
+        showToast(L("Temporizador desligado"))
     }
 
     /// Texto curto para o menu ("23 min", "fim do vídeo")
@@ -32,14 +32,14 @@ extension Browser {
         guard let end = sleepTimerEnd, Date() >= end else { return }
         sleepTimerEnd = nil
         if isCastingYouTube { castTogglePlay() } else if !player.paused { playerCommand("pause") }
-        showToast("Temporizador: vídeo em pausa. Boa noite")
+        showToast(L("Temporizador: vídeo em pausa. Boa noite"))
     }
 
     /// No fim do vídeo com "parar no fim": não passa ao seguinte
     func sleepStopsAtEnd() -> Bool {
         guard sleepAtEndOfVideo else { return false }
         sleepAtEndOfVideo = false
-        showToast("Temporizador: fim do vídeo. Boa noite")
+        showToast(L("Temporizador: fim do vídeo. Boa noite"))
         return true
     }
 
@@ -66,6 +66,6 @@ extension Browser {
         guard let r = (UserDefaults.standard.dictionary(forKey: Self.ratesKey) as? [String: Double])?[k], r != player.rate else { return }
         player.rate = r
         playerCommand("rate", r)
-        showToast("Velocidade \(r.formatted())× (a deste canal)")
+        showToast(L("Velocidade %@× (a deste canal)", String(describing: r.formatted())))
     }
 }

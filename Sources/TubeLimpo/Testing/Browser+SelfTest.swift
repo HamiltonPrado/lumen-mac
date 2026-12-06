@@ -601,6 +601,69 @@ extension Browser {
             print("PICK canal mais repetido em Para ti: \(per.values.max() ?? 0)× · canais no destaque: \(Set(home.hero.map(\.channel)).count) de \(home.hero.count)")
             fflush(stdout)
         }
+        if env["TL_TEST_UPDATEDL"] == "1", i == 2 {
+            // descarrega e prepara a 3.1 do GitHub, como na atualização (sem trocar a app instalada)
+            Task {
+                let u = URL(string: "https://github.com/HamiltonPrado/lumen-mac/releases/download/v3.1/Lumen-3.1.dmg")!
+                do {
+                    let staged = try await UpdateChecker.download(u, expecting: "3.1") { print("UPDATE passo: \($0)") }
+                    let v = NSDictionary(contentsOf: staged.appendingPathComponent("Contents/Info.plist"))?["CFBundleShortVersionString"] ?? "?"
+                    let q = (try? UpdateChecker.run("/usr/bin/xattr", ["-p", "com.apple.quarantine", staged.path])) ?? "sem quarentena"
+                    print("UPDATE preparada: \(staged.lastPathComponent) versão \(v) · \(q.isEmpty ? "sem quarentena" : q)")
+                    try? FileManager.default.removeItem(at: staged.deletingLastPathComponent())
+                } catch { print("UPDATE falhou: \(error.localizedDescription)") }
+                fflush(stdout)
+            }
+        }
+        if let q = env["TL_TEST_HISTSEARCH"] {
+            if i == 4 { print("HIST antes: \(pages.videos.count) vídeos"); pages.searchHistory(q, store: webView.configuration.websiteDataStore) }
+            if i == 7 { print("HIST '\(q)': \(pages.videos.count) vídeos · " + pages.videos.prefix(4).map { String($0.title.prefix(30)) }.joined(separator: " | ")) }
+            fflush(stdout)
+        }
+        if env["TL_TEST_PLAYLIST"] == "1" {
+            // abre a 1.ª das tuas playlists (só leitura) e vê a página nativa
+            if i == 4, let p = pages.videos.first(where: { $0.playlistId?.hasPrefix("PL") == true }) { print("PLAYLIST a abrir '\(p.title)'"); open(p) }
+            if i == 7 {
+                print("PLAYLIST página='\(nativePage?.title ?? "-")' id=\(nativePage?.playlistId ?? "-") vídeos=\(pages.videos.count) com posição=\(pages.videos.filter { $0.setVideoId != nil }.count) a tocar=\(lightVideo != nil)")
+                playList(pages.videos, title: nativePage?.title ?? "", listId: nativePage?.playlistId, shuffle: true)
+            }
+            if i == 10 { print("PLAYLIST baralhada: a tocar '\(lightVideo?.title.prefix(30) ?? "-")' fila=\(queue.count) '\(queueTitle)' seguinte='\(nextVideo?.title.prefix(25) ?? "-")'") }
+            fflush(stdout)
+        }
+        if env["TL_TEST_KEYNAV"] == "1" {
+            func key(_ code: UInt16) {
+                if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,
+                                            context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: code) {
+                    _ = handleNavigationKey(e)
+                }
+            }
+            if i == 4 {
+                for (n, k) in [(125, "↓"), (125, "↓"), (124, "→"), (124, "→"), (124, "→")] {
+                    key(UInt16(n))
+                    let rows = navigationRows()
+                    print("KEYNAV \(k) → \(keySelection.flatMap { rows.position(of: $0) }.map { "\($0.row),\($0.col)" } ?? "-")")
+                }
+            }
+            if i == 5 {
+                let rows = navigationRows()
+                print("KEYNAV linhas=\(rows.map(\.count)) escolhido=\(keySelection ?? "-") posição=\(keySelection.flatMap { rows.position(of: $0) }.map { "\($0.row),\($0.col)" } ?? "-")")
+            }
+            fflush(stdout)
+        }
+        if env["TL_TEST_ACCOUNTS"] == "1" {
+            // junta uma conta de teste (cofre vazio), muda para ela, volta à principal e apaga-a
+            if i == 2 { refreshActiveAccountInfo() }
+            if i == 4 {
+                print("CONTAS antes: " + accounts.map { "\($0.name)\($0.id == activeAccountId ? "*" : "")" }.joined(separator: ", "))
+                let a = Accounts.add(); accounts = Accounts.list; switchAccount(to: a.id)
+            }
+            if i == 8 { print("CONTAS na nova: sessão=\(home.loggedIn) destaque=\(home.hero.count) fase=\(home.phase)"); switchAccount(to: Accounts.defaultId) }
+            if i == 12 {
+                print("CONTAS de volta à principal: sessão=\(home.loggedIn) destaque=\(home.hero.count)")
+                for a in accounts where a.id != Accounts.defaultId { Task { await Accounts.remove(a.id); print("CONTAS conta de teste apagada"); fflush(stdout) } }
+            }
+            fflush(stdout)
+        }
         if env["TL_TEST_PIP"] == "1", i == 5 {
             print("PIP pedido frame=\(playerFrame?.request.url?.host() ?? "nil")"); fflush(stdout)
             pictureInPicture()

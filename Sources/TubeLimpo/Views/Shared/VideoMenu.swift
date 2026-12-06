@@ -18,10 +18,10 @@ enum VideoMenu {
         var play: [Entry] = []
         if !isCurrent { play.append(Entry(title: queued ? "Tocar agora" : "Ver", symbol: "play") { b.open(v) }) }
         if queued {
-            play.append(Entry(title: "Remover da fila", symbol: "minus.circle") { b.removeFromQueue(v) })
+            play.append(Entry(title: L("Remover da fila"), symbol: "minus.circle") { b.removeFromQueue(v) })
         } else if single, !isCurrent {
-            play.append(Entry(title: "Tocar a seguir", symbol: "text.line.first.and.arrowtriangle.forward") { b.playNextInQueue(v) })
-            play.append(Entry(title: "Adicionar à fila", symbol: "text.badge.plus") { b.addToQueue(v) })
+            play.append(Entry(title: L("Tocar a seguir"), symbol: "text.line.first.and.arrowtriangle.forward") { b.playNextInQueue(v) })
+            play.append(Entry(title: L("Adicionar à fila"), symbol: "text.badge.plus") { b.addToQueue(v) })
         }
 
         var save: [Entry] = []
@@ -29,28 +29,37 @@ enum VideoMenu {
             let later = b.isInWatchLater(v.id)
             save.append(Entry(title: later ? "Remover de Ver mais tarde" : "Guardar em Ver mais tarde",
                               symbol: later ? "clock.badge.xmark" : "clock.badge.plus") { b.toggleWatchLater(v) })
-            save.append(Entry(title: "Guardar em playlist…", symbol: "folder.badge.plus") { b.saveToPlaylist(v) })
+            save.append(Entry(title: L("Guardar em playlist…"), symbol: "folder.badge.plus") { b.saveToPlaylist(v) })
         }
 
-        var share: [Entry] = [Entry(title: "Copiar link", symbol: "link") {
+        var share: [Entry] = [Entry(title: L("Copiar link"), symbol: "link") {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(v.watchURL.absoluteString, forType: .string)
-            b.showToast("Link copiado")
+            b.showToast(L("Link copiado"))
         }]
         if let cp = v.channelPath {
-            share.append(Entry(title: "Ir para o canal", symbol: "person.crop.square") { b.openChannel(cp, name: v.channel) })
+            share.append(Entry(title: L("Ir para o canal"), symbol: "person.crop.square") { b.openChannel(cp, name: v.channel) })
         }
-        share.append(Entry(title: "Abrir no navegador", symbol: "safari") { NSWorkspace.shared.open(v.watchURL) })
+        share.append(Entry(title: L("Abrir no navegador"), symbol: "safari") { NSWorkspace.shared.open(v.watchURL) })
 
         var hide: [Entry] = []
+        if let page = b.nativePage, page.playlistId != nil, single, b.pages.videos.contains(where: { $0.id == v.id }) {
+            var edit: [Entry] = []
+            if v.setVideoId != nil {
+                edit.append(Entry(title: L("Mover para cima"), symbol: "arrow.up") { b.moveInCurrentPlaylist(v, by: -1) })
+                edit.append(Entry(title: L("Mover para baixo"), symbol: "arrow.down") { b.moveInCurrentPlaylist(v, by: 1) })
+            }
+            edit.append(Entry(title: L("Tirar desta playlist"), symbol: "minus.circle", destructive: true) { b.removeFromCurrentPlaylist(v) })
+            hide = edit
+        }
         if b.onHistoryPage, single {
-            hide.append(Entry(title: "Remover do histórico", symbol: "clock.arrow.trianglehead.counterclockwise.rotate.90", destructive: true) { b.removeFromHistory(v) })
+            hide.append(Entry(title: L("Remover do histórico"), symbol: "clock.arrow.trianglehead.counterclockwise.rotate.90", destructive: true) { b.removeFromHistory(v) })
         }
         if v.notInterestedToken != nil || b.showingHome, single, !isCurrent, !queued {
-            hide.append(Entry(title: "Não tenho interesse", symbol: "eye.slash") { b.notInterested(v) })
+            hide.append(Entry(title: L("Não tenho interesse"), symbol: "eye.slash") { b.notInterested(v) })
         }
         if !v.channel.isEmpty, !isCurrent {
-            hide.append(Entry(title: "Não mostrar este canal", symbol: "hand.raised", destructive: true) { b.blockChannel(of: v) })
+            hide.append(Entry(title: L("Não mostrar este canal"), symbol: "hand.raised", destructive: true) { b.blockChannel(of: v) })
         }
         return [play, save, share, hide].filter { !$0.isEmpty }
     }

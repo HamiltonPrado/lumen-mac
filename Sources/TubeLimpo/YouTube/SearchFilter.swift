@@ -38,15 +38,15 @@ struct SearchFilter: Equatable, Sendable {
 
 extension SearchFilter.Kind {
     var title: String {
-        switch self { case .all: "Tudo"; case .videos: "Só vídeos"; case .channels: "Só canais" }
+        switch self { case .all: L("Tudo"); case .videos: L("Só vídeos"); case .channels: "Só canais" }
     }
 }
 
 extension SearchFilter.Upload {
     var title: String {
         switch self {
-        case .any: "Qualquer data"; case .hour: "Última hora"; case .today: "Hoje"
-        case .week: "Esta semana"; case .month: "Este mês"; case .year: "Este ano"
+        case .any: L("Qualquer data"); case .hour: L("Última hora"); case .today: L("Hoje")
+        case .week: L("Esta semana"); case .month: L("Este mês"); case .year: L("Este ano")
         }
     }
 }
@@ -54,7 +54,7 @@ extension SearchFilter.Upload {
 extension SearchFilter.Length {
     var title: String {
         switch self {
-        case .any: "Qualquer duração"; case .short: "Menos de 4 min"; case .medium: "4 a 20 min"; case .long: "Mais de 20 min"
+        case .any: L("Qualquer duração"); case .short: L("Menos de 4 min"); case .medium: L("4 a 20 min"); case .long: L("Mais de 20 min")
         }
     }
 }
