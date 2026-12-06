@@ -57,11 +57,6 @@ struct ProfilePickerView: View {
                 .padding(.top, 44)
                 .opacity(focus.appeared ? 1 : 0)
 
-                Text("← → para escolher · Enter para abrir · Esc para continuar")
-                    .font(.system(size: 12))
-                    .foregroundStyle(.tertiary)
-                    .padding(.top, 18)
-                    .opacity(focus.appeared ? 1 : 0)
             }
             .padding(.vertical, 40)
         }
