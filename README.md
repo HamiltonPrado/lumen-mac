@@ -12,6 +12,11 @@
   macOS 26 · SwiftUI + WebKit · Swift 6.2
 </p>
 
+<p align="center">
+  <a href="https://github.com/HamiltonPrado/lumen-mac/actions/workflows/build.yml"><img src="https://github.com/HamiltonPrado/lumen-mac/actions/workflows/build.yml/badge.svg" alt="Compilar"></a>
+  <a href="https://github.com/HamiltonPrado/lumen-mac/releases/latest"><img src="https://img.shields.io/github/v/release/HamiltonPrado/lumen-mac?label=vers%C3%A3o" alt="Última versão"></a>
+</p>
+
 ---
 
 O Lumen junta ecrãs nativos (Início, Subscrições, Biblioteca, pesquisa, canais) a um leitor leve que mostra só o vídeo, com controlos próprios em Liquid Glass. A página completa do YouTube só abre quando é mesmo precisa. Por isso a app gasta bastante menos memória do que o site num navegador.

@@ -1,0 +1,40 @@
+# Compila o Lumen em cada alteração enviada (e em cada pull request) num Mac do GitHub.
+# Se algo deixar de compilar, o GitHub avisa. A app compilada fica disponível no separador "Actions".
+name: Compilar
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versões
+        run: sw_vers && swift --version
+
+      - name: App normal (release)
+        run: ./build-app.sh
+
+      - name: Versão de testes (debug, com LUMEN_TESTS)
+        run: ./build-app.sh --tests
+
+      - name: Confirmar que a app normal não leva código de teste
+        run: |
+          n=$(strings build.noindex/Lumen.app/Contents/MacOS/Lumen | grep -c TL_TEST || true)
+          echo "referências de teste na app normal: $n"
+          test "$n" -eq 0
+
+      - name: Empacotar
+        run: ditto -c -k --keepParent build.noindex/Lumen.app Lumen.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Lumen-${{ github.sha }}
+          path: Lumen.zip
+          retention-days: 14
