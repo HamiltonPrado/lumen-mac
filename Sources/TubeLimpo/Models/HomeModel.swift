@@ -11,6 +11,8 @@ final class HomeModel: ObservableObject {
     @Published var heroIndex = 0
     @Published var shelves: [Shelf] = []
     @Published var loggedIn = true
+    /// O que esta pessoa vê no Lumen (para não recomendar de novo o que já viu muitas vezes)
+    var library: PersonalLibrary?
     @Published var heroPaused = false      // rato por cima do destaque
     /// Categorias do Início (do próprio YouTube) e a escolhida (0 = Todos)
     @Published var chips: [HomeFeed.Chip] = []
@@ -71,7 +73,15 @@ final class HomeModel: ObservableObject {
             async let history = loggedIn ? (try? HomeFeed.fetch(path: "/feed/history", cookie: cookie)) : nil
             async let later = loggedIn ? (try? HomeFeed.fetch(path: "/playlist?list=WL", cookie: cookie)) : nil
             let (hm, s, h, w) = await (homeReq, subs, history, later)
-            let f = hm?.videos
+            // mais escolha: a 1.ª página traz ~25 vídeos; vão-se buscar mais duas (com a sessão)
+            var f = hm?.videos
+            var next = hm?.next
+            for _ in 0..<2 {
+                guard loggedIn, let t = next else { break }
+                let page = await HomeFeed.homePage(token: t, store: store)
+                f = (f ?? []) + page.videos
+                next = page.next
+            }
             self.chips = hm?.chips ?? []
 
             guard f != nil || s != nil else {
@@ -79,17 +89,21 @@ final class HomeModel: ObservableObject {
                 pendingChip = nil   // não escolher "Música" mais tarde, de surpresa
                 return
             }
-            var recommended = ChannelBlocklist.shared.filter(f ?? [])
-            // destaque: os primeiros vídeos "a sério" (não mixes) com imagem
-            let heroPick = Array(recommended.filter { $0.playlistId == nil }.prefix(5))
-            recommended.removeAll { v in heroPick.contains { $0.id == v.id } }
+            // escolha e ordem: sem repetidos, sem o que já se viu, canais variados (HomeRecommender)
+            let watched = Set((h ?? []).filter { ($0.progress ?? 1) > 0.5 }.map(\.id))
+            let picked = HomeRecommender.pick(ChannelBlocklist.shared.filter(f ?? []), watched: watched, library: library ?? PersonalLibrary())
+            let heroPick = picked.hero
+            let recommended = picked.forYou
+            HomeRecommender.recordShown(heroPick + recommended.prefix(8))
+            HomeRecommender.recordHero(heroPick)
+            TestMode.log("HOME candidatos=\(f?.count ?? 0) destaque=\(heroPick.count) para-ti=\(recommended.count) vistos=\(watched.count)")
 
             var rows: [Shelf] = []
             let inProgress = ((h ?? []) + (w ?? [])).filter { ($0.progress ?? 0) > 0.03 && ($0.progress ?? 1) < 0.95 }
             var seen = Set<String>()
             let resume = inProgress.filter { seen.insert($0.id).inserted }
             if !resume.isEmpty { rows.append(Shelf(kind: .continueWatching, title: "Continuar a ver", videos: Array(resume.prefix(20)))) }
-            if !recommended.isEmpty { rows.append(Shelf(kind: .forYou, title: "Para ti", videos: Array(recommended.prefix(24)))) }
+            if !recommended.isEmpty { rows.append(Shelf(kind: .forYou, title: "Para ti", videos: recommended)) }
             if let s, !s.isEmpty { rows.append(Shelf(kind: .subscriptions, title: "Novidades das subscrições", videos: Array(s.prefix(24)))) }
             if let w, !w.isEmpty { rows.append(Shelf(kind: .watchLater, title: "Ver mais tarde", videos: Array(w.prefix(24)))) }
 

@@ -76,7 +76,8 @@ extension Browser {
             if playedStack.count > 50 { playedStack.removeFirst() }
         }
         goingBack = false
-        if continueOffer != nil { continueOffer = nil }   // abriu outro vídeo: já não faz sentido oferecer
+        if continueOffer != nil { continueOffer = nil }
+        HomeRecommender.opened(v.id)   // abriu: deixa de contar como "apareceu e não foi aberto"   // abriu outro vídeo: já não faz sentido oferecer
         if let cur = lightVideo, cur.id != v.id {
             let s = upNextAfterQueue(excluding: cur.id)
             if !s.isEmpty { previousSuggestions = s }

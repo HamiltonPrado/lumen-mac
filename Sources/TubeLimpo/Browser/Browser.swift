@@ -210,6 +210,7 @@ final class Browser: NSObject, ObservableObject {
         prefsObserver = NotificationCenter.default.addObserver(
             forName: UserDefaults.didChangeNotification, object: nil, queue: .main
         ) { [weak self] _ in Task { @MainActor in self?.applyPrefs(); Appearance.apply(); self?.home.applyShelfLayout() } }
+        home.library = library
         attach(webView)
         installPlayerKeys()
         if !TestMode.isOn || TestMode.flag("NOTIFY") { NewVideoNotifier.shared.start(self) }

@@ -591,6 +591,14 @@ extension Browser {
                 fflush(stdout)
             }
         }
+        if env["TL_TEST_HOMEPICK"] == "1", i == 6 {
+            print("PICK destaque: " + home.hero.map { "\($0.id)" }.joined(separator: " "))
+            let fy = home.shelves.first { $0.kind == .forYou }?.videos ?? []
+            print("PICK para-ti(\(fy.count)) 8 primeiros: " + fy.prefix(8).map(\.id).joined(separator: " "))
+            var per: [String: Int] = [:]; fy.forEach { per[$0.channel, default: 0] += 1 }
+            print("PICK canal mais repetido em Para ti: \(per.values.max() ?? 0)× · canais no destaque: \(Set(home.hero.map(\.channel)).count) de \(home.hero.count)")
+            fflush(stdout)
+        }
         if env["TL_TEST_PIP"] == "1", i == 5 {
             print("PIP pedido frame=\(playerFrame?.request.url?.host() ?? "nil")"); fflush(stdout)
             pictureInPicture()

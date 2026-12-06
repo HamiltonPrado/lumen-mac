@@ -100,16 +100,33 @@ enum HomeFeed {
     struct Chip: Sendable, Hashable { let title: String; let token: String? }
 
     /// Início: vídeos + categorias, numa só leitura
-    static func fetchHome(cookie: String) async throws -> (videos: [Video], chips: [Chip]) {
+    static func fetchHome(cookie: String) async throws -> (videos: [Video], chips: [Chip], next: String?) {
         let root = try await fetchRoot(path: "/", cookie: cookie)
         return await Task.detached(priority: .userInitiated) {
-            guard let root else { return ([], []) }
+            guard let root else { return ([], [], nil) }
             let chips: [Chip] = J.all("chipCloudChipRenderer", in: root).compactMap { c in
                 guard let d = c as? [String: Any] else { return nil }
                 let title = J.runs(d["text"])
                 return title.isEmpty ? nil : Chip(title: title, token: J.first("token", in: d["navigationEndpoint"] ?? [:]) as? String)
             }
-            return (parse(root), chips)
+            return (parse(root), chips, continuation(in: root))
+        }.value
+    }
+
+    /// Token da página seguinte de uma lista (o "carregar mais" do fundo; não os das categorias)
+    nonisolated static func continuation(in root: Any) -> String? {
+        J.all("continuationItemRenderer", in: root).compactMap { c in
+            J.first("token", in: (c as? [String: Any])?["continuationEndpoint"] ?? c) as? String
+        }.last
+    }
+
+    /// Mais uma página do Início (e o token da seguinte), assinada com a sessão
+    @MainActor
+    static func homePage(token: String, store: WKWebsiteDataStore) async -> (videos: [Video], next: String?) {
+        guard let data = try? await signedPOST("browse", body: ["continuation": token], store: store) else { return ([], nil) }
+        return await Task.detached(priority: .userInitiated) { () -> ([Video], String?) in
+            guard let root = try? JSONSerialization.jsonObject(with: data) else { return ([], nil) }
+            return (parse(root), continuation(in: root))
         }.value
     }
 
