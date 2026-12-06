@@ -6,6 +6,14 @@ import WebKit
 /// Cenários de teste — Ecrãs e navegação: destinos, cartões, setas, atualização.
 extension Browser {
     func uiTestSteps(_ i: Int, _ env: [String: String]) {
+        if env["TL_TEST_PROFILES"] == "1", i == 1 {
+            // só em memória: perfis de exemplo para ver o ecrã "Quem está a ver?"
+            if accounts.count < 3 {
+                accounts += [YTAccount(id: "test-a", name: "Marta", handle: "@marta"),
+                             YTAccount(id: "test-b", name: "Miúdos")]
+            }
+            showProfiles = true
+        }
         if env["TL_TEST_DESTS"] == "1" {
             // percorre todos os destinos da barra/menus e diz o que apareceu
             let all = Destination.allCases
