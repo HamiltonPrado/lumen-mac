@@ -270,6 +270,11 @@ private struct AccountsSettings: View {
                 }
             }
             Button("Juntar outra conta…") { browser.addAccount() }
+            if browser.accounts.count >= 2 {
+                Toggle("Perguntar «Quem está a ver?» ao abrir", isOn: Binding(
+                    get: { UserDefaults.standard.bool(forKey: Pref.askProfile) },
+                    set: { UserDefaults.standard.set($0, forKey: Pref.askProfile) }))
+            }
         } header: {
             Text("Contas do YouTube")
         } footer: {

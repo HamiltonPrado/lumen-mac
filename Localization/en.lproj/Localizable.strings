@@ -343,3 +343,8 @@
 "%@\n\nPodes descarregar a versão nova na página do GitHub." = "%@\n\nYou can download the new version from the GitHub page.";
 "Em direto agora" = "Live now";
 "%lld músicas · tocam por ordem" = "%lld songs · play in order";
+"Quem está a ver?" = "Who’s watching?";
+"Juntar conta" = "Add account";
+"Gerir contas…" = "Manage accounts…";
+"Mudar de perfil…" = "Switch profile…";
+"Perguntar «Quem está a ver?» ao abrir" = "Ask “Who’s watching?” on launch";

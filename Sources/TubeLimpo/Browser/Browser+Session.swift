@@ -93,3 +93,11 @@ extension Browser {
         Task { if let l = await Accounts.refreshInfo(id: id, store: store) { accounts = l } }
     }
 }
+
+extension Browser {
+    /// Escolheu um perfil no "Quem está a ver?"
+    func chooseProfile(_ a: YTAccount) {
+        withAnimation(.smooth(duration: 0.3)) { showProfiles = false }
+        if a.id != activeAccountId { switchAccount(to: a.id) }
+    }
+}

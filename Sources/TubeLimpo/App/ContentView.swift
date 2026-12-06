@@ -193,6 +193,12 @@ struct ContentView: View {
                 }
             }
         }
+        .overlay {
+            if browser.showProfiles {
+                ProfilePickerView().transition(.opacity)
+            }
+        }
+        .toolbar(browser.showProfiles ? .hidden : .visible, for: .windowToolbar)
         .sheet(isPresented: $browser.showShortcuts) { ShortcutsView() }
         .onContinueUserActivity(CSSearchableItemActionType) { activity in
             // resultado do Spotlight: abre o vídeo
@@ -301,6 +307,9 @@ private struct Toolbar: ToolbarContent {
                                              set: { if $0 { browser.switchAccount(to: a.id) } })) {
                             Text(a.handle.isEmpty ? a.name : "\(a.name) · \(a.handle)")
                         }
+                    }
+                    if browser.accounts.count >= 2 {
+                        Button("Mudar de perfil…", systemImage: "person.2") { withAnimation { browser.showProfiles = true } }
                     }
                     Button("Juntar outra conta…", systemImage: "person.badge.plus") { browser.addAccount() }
                 }

@@ -79,6 +79,8 @@ final class Browser: NSObject, ObservableObject {
     /// Contas do YouTube no Lumen e a que está em uso
     @Published var accounts: [YTAccount] = Accounts.list
     @Published var activeAccountId: String = Accounts.activeId
+    /// "Quem está a ver?" no ecrã
+    @Published var showProfiles = false
     /// Cartão escolhido com as setas do teclado (nil = nenhum)
     @Published var keySelection: String?
     /// Colunas da grelha no ecrã (as páginas dizem quantas cabem), para ↑ ↓ saltarem uma linha
@@ -173,7 +175,7 @@ final class Browser: NSObject, ObservableObject {
                                                   Pref.preferredQuality: "auto", Pref.captionsDefault: "youtube",
                                                   Pref.miniPlayer: true, Pref.sponsorBlock: true,
                                                   Pref.notifyNewVideos: true, Pref.showLiveChat: true,
-                                                  Pref.checkUpdates: true, Pref.spotlight: true])
+                                                  Pref.checkUpdates: true, Pref.spotlight: true, Pref.askProfile: true])
         UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues:
             SponsorBlock.Category.allCases.map { ($0.prefKey, $0.onByDefault) }))
 
@@ -191,6 +193,10 @@ final class Browser: NSObject, ObservableObject {
         library.onChange = { [weak self] in if let l = self?.library { SpotlightIndex.scheduleUpdate(l) } }
         SpotlightIndex.scheduleUpdate(library)
         UpdateChecker.shared.checkIfDue()
+        // várias contas: pergunta quem está a ver (em testes só com TL_TEST_PROFILES)
+        if accounts.count >= 2, UserDefaults.standard.bool(forKey: Pref.askProfile), !TestMode.isOn || TestMode.flag("PROFILES") {
+            showProfiles = true
+        }
         installSessionKeeper()
         if !TestMode.isOn { DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.refreshActiveAccountInfo() } }
         attach(webView)
