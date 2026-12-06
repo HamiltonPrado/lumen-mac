@@ -1,5 +1,7 @@
 import SwiftUI
 
+// MARK: - Só áudio
+
 /// Modo só áudio: a imagem fica tapada pela capa do vídeo e o YouTube manda a qualidade mais baixa,
 /// para gastar menos rede e bateria a ouvir música ou podcasts.
 extension Browser {

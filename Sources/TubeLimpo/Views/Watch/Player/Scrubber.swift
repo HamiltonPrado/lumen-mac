@@ -1,0 +1,164 @@
+import AppKit
+import SwiftUI
+
+// MARK: - Barra de tempo
+
+struct Scrubber: View {
+    @ObservedObject var player: PlayerState
+    @ObservedObject var ui: OverlayUI
+    let onSeek: (Double) -> Void
+    @StateObject private var drag = DragState()
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = max(1, geo.size.width)
+            let d = max(player.duration, 0.01)
+            let progress = min(1, (drag.value ?? player.time) / d)
+            let buffered = min(1, player.buffered / d)
+            let active = drag.value != nil || ui.scrubHover != nil
+
+            let barH: CGFloat = active ? 6 : 4
+            // Só a barra define o tamanho; a bolinha e a pré-visualização ficam em overlays.
+            // (Antes estavam no mesmo ZStack: a pré-visualização alta fazia as cápsulas crescer
+            // e a barra branca tapava os controlos.)
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.2)).frame(height: barH)
+                Capsule().fill(.white.opacity(0.35)).frame(width: w * buffered, height: barH)
+                Capsule().fill(.white).frame(width: w * progress, height: barH)
+                // partes do SponsorBlock (patrocínios, etc.), nas cores habituais
+                ForEach(player.segments.filter { $0.category.enabled }) { s in
+                    Rectangle()
+                        .fill(s.category.color.opacity(0.85))
+                        .frame(width: max(2, w * (min(s.end, d) - s.start) / d), height: barH)
+                        .offset(x: w * min(1, s.start / d))
+                }
+                // divisões entre capítulos
+                ForEach(player.chapters.dropFirst(), id: \.self) { c in
+                    Rectangle()
+                        .fill(.black.opacity(0.7))
+                        .frame(width: 2, height: barH)
+                        .offset(x: w * min(1, c.start / d) - 1)
+                }
+            }
+            .frame(width: w, height: barH, alignment: .leading)
+            .overlay(alignment: .leading) {
+                Circle()
+                    .fill(.white)
+                    .frame(width: 14, height: 14)
+                    .offset(x: w * progress - 7)
+                    .opacity(active ? 1 : 0)
+                    .allowsHitTesting(false)
+            }
+            .overlay(alignment: .leading) {
+                    if let h = ui.scrubHover ?? drag.value.map({ $0 / d }) {
+                        let t = h * d
+                        let seg = player.segments.first { t >= $0.start && t < $0.end && $0.category.enabled }
+                        let title = seg.map { $0.category.short } ?? player.chapter(at: t)?.title ?? ""
+                        let label = Text(title.isEmpty ? PlayerState.clock(t) : "\(PlayerState.clock(t)) · \(title)")
+                            .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                            .padding(.horizontal, 6).padding(.vertical, 2)
+                            .background(.black.opacity(0.75), in: Capsule())
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .fixedSize()
+                        if let sb = player.storyboard, !player.live {
+                            // pré-visualização do sítio para onde se vai saltar (como no YouTube)
+                            let fw = CGFloat(sb.width), fh = CGFloat(sb.height)
+                            VStack(spacing: 6) {
+                                StoryboardFrame(storyboard: sb, time: t)
+                                    .frame(width: fw, height: fh)
+                                    .clipShape(.rect(cornerRadius: 8))
+                                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(.white.opacity(0.85), lineWidth: 1.5))
+                                    .shadow(color: .black.opacity(0.5), radius: 10, y: 4)
+                                label
+                            }
+                            .frame(width: max(fw, 220))
+                            .offset(x: min(max(0, w * h - max(fw, 220) / 2), max(0, w - max(fw, 220))), y: -(fh + 34))
+                            .allowsHitTesting(false)
+                        } else {
+                            label.offset(x: min(max(0, w * h - 20), max(0, w - 220)), y: -20)
+                        }
+                    }
+            }
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .onContinuousHover { phase in
+                if case .active(let p) = phase { ui.scrubHover = min(1, max(0, p.x / w)) } else { ui.scrubHover = nil }
+            }
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { g in
+                    player.scrubbing = true
+                    drag.value = min(1, max(0, g.location.x / w)) * d
+                }
+                .onEnded { g in
+                    let t = min(1, max(0, g.location.x / w)) * d
+                    drag.value = nil
+                    onSeek(t)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { player.scrubbing = false }
+                })
+            .animation(.smooth(duration: 0.15), value: active)
+        }
+        .frame(height: 16)
+        .help("Arrasta para mudar de posição (←/→ 5 s)")
+        // VoiceOver: controlo ajustável com o tempo atual
+        .accessibilityElement()
+        .accessibilityLabel("Posição no vídeo")
+        .accessibilityValue("\(PlayerState.spoken(player.time)) de \(PlayerState.spoken(player.duration))")
+        .accessibilityAdjustableAction { dir in
+            switch dir {
+            case .increment: onSeek(player.time + 10)
+            case .decrement: onSeek(player.time - 10)
+            @unknown default: break
+            }
+        }
+    }
+}
+
+final class DragState: ObservableObject { @Published var value: Double? }
+
+/// Um fotograma da folha de miniaturas: a folha inteira, deslocada e recortada no fotograma certo.
+final class SheetLoader: ObservableObject {
+    @Published var image: NSImage?
+    private var current: URL?
+
+    @MainActor
+    func load(_ url: URL) {
+        guard url != current else { return }
+        current = url
+        if let img = ImageLoader.shared.cached(url, maxPixel: 2000) { image = img; return }
+        Task { @MainActor in
+            let img = await ImageLoader.shared.image(url, maxPixel: 2000)
+            if current == url, let img { image = img }   // mantém a folha anterior até a nova chegar
+        }
+    }
+}
+
+struct StoryboardFrame: View {
+    let storyboard: Storyboard
+    let time: Double
+    @StateObject private var loader = SheetLoader()
+
+    var body: some View {
+        let f = storyboard.frame(at: time)
+        let w = CGFloat(storyboard.width), h = CGFloat(storyboard.height)
+        ZStack(alignment: .topLeading) {
+            Color.black
+            if let img = loader.image, let f, img.size.width > 0 {
+                // a largura da folha é sempre "colunas × largura"; a altura segue a proporção real
+                // (a última folha de cada vídeo tem menos linhas e não pode ser esticada)
+                let sheetW = w * CGFloat(storyboard.cols)
+                let sheetH = sheetW * img.size.height / img.size.width
+                Image(nsImage: img)
+                    .resizable()
+                    .interpolation(.medium)
+                    .frame(width: sheetW, height: sheetH)
+                    .offset(x: -w * CGFloat(f.col), y: -h * CGFloat(f.row))
+            }
+        }
+        .frame(width: w, height: h, alignment: .topLeading)
+        .clipped()
+        .onAppear { if let f { loader.load(f.url) } }
+        .onChange(of: f?.url) { if let u = f?.url { loader.load(u) } }
+        .accessibilityHidden(true)
+    }
+}

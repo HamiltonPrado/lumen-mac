@@ -1,6 +1,49 @@
+import AppKit
 import SwiftUI
 
-/// "Ver mais tarde": guardar e tirar vídeos da lista do YouTube.
+/// O que a pessoa faz a um vídeo na sua conta: gosto, subscrição, "Ver mais tarde" e playlists.
+/// Os pedidos vão por `AccountAPI`; o estado do vídeo aberto vive em `VideoActionsModel`.
+
+// MARK: - Gosto e subscrição
+
+extension Browser {
+    func toggleLike() {
+        let store = webView.configuration.websiteDataStore
+        Task {
+            let wasLiked = actions.state?.liked == true
+            if await actions.toggleLike(store: store) {
+                showToast(wasLiked ? "Gosto removido" : "Adicionado a Vídeos de que gostei")
+            } else {
+                showToast(L("Não foi possível guardar o gosto"))
+            }
+        }
+    }
+
+    func toggleSubscribe() {
+        guard let s = actions.state else { return }
+        let channel = lightVideo?.channel ?? ""
+        if s.subscribed {
+            // como no YouTube: cancelar pede confirmação
+            let alert = NSAlert()
+            alert.messageText = channel.isEmpty ? "Cancelar a subscrição?" : "Cancelar a subscrição de \(channel)?"
+            alert.addButton(withTitle: L("Cancelar subscrição"))
+            alert.addButton(withTitle: L("Manter"))
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        let store = webView.configuration.websiteDataStore
+        Task {
+            if await actions.setSubscribed(!s.subscribed, store: store) {
+                showToast(s.subscribed ? "Subscrição cancelada" : "Subscrito")
+                pages.invalidate(.subscriptions)
+            } else {
+                showToast(L("Não foi possível mudar a subscrição"))
+            }
+        }
+    }
+}
+
+// MARK: - Ver mais tarde
+
 extension Browser {
     func isInWatchLater(_ id: String) -> Bool {
         _ = watchLaterVersion   // as vistas voltam a desenhar quando a lista muda

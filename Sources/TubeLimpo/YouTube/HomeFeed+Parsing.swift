@@ -1,0 +1,243 @@
+import Foundation
+
+/// Extração: do HTML/JSON do YouTube para `Video` e `ChannelInfo`.
+/// O YouTube muda os formatos com frequência; cada formato tem a sua função.
+extension HomeFeed {
+    static func parseChannel(_ root: Any) -> ChannelInfo? {
+        let meta = first(key: "channelMetadataRenderer", in: root) as? [String: Any]
+        let header = first(key: "pageHeaderViewModel", in: root)
+        let c4 = first(key: "c4TabbedHeaderRenderer", in: root) as? [String: Any]
+        var title = (meta?["title"] as? String) ?? ""
+        if title.isEmpty, let c4 { title = c4["title"] as? String ?? "" }
+        if title.isEmpty, let h = header as? [String: Any] {
+            title = ((first(key: "dynamicTextViewModel", in: h["title"] ?? [:]) as? [String: Any]).flatMap {
+                ($0["text"] as? [String: Any])?["content"] as? String
+            }) ?? ""
+        }
+        guard !title.isEmpty else { return nil }
+        let avatar = bestImage(in: meta?["avatar"] ?? c4?["avatar"] ?? [:], smallest: false)
+        var banner: URL?
+        if let header, let b = first(key: "imageBannerViewModel", in: header) { banner = bestImage(in: b) }
+        if banner == nil, let c4 { banner = bestImage(in: c4["banner"] ?? [:]) }
+        var parts: [String] = []
+        if let header, let cm = first(key: "contentMetadataViewModel", in: header) as? [String: Any],
+           let rows = cm["metadataRows"] as? [[String: Any]] {
+            for r in rows {
+                parts += (r["metadataParts"] as? [[String: Any]] ?? []).compactMap {
+                    ($0["text"] as? [String: Any])?["content"] as? String
+                }
+            }
+        }
+        if parts.isEmpty, let c4 { parts = [text(c4["subscriberCountText"])].filter { !$0.isEmpty } }
+        return ChannelInfo(title: title, avatar: avatar, banner: banner,
+                           subtitle: parts.filter { !$0.isEmpty }.joined(separator: " · "),
+                           about: (meta?["description"] as? String) ?? "")
+    }
+
+    /// Caminho do canal a partir de um browseEndpoint
+    private static func channelPath(in node: Any?) -> String? {
+        guard let node, let be = first(key: "browseEndpoint", in: node) as? [String: Any] else { return nil }
+        if let c = be["canonicalBaseUrl"] as? String, c.hasPrefix("/") { return c }
+        if let id = be["browseId"] as? String, id.hasPrefix("UC") { return "/channel/" + id }
+        return nil
+    }
+
+    // MARK: - Extração
+
+    static func extractInitialData(_ html: String) -> Any? {
+        for marker in ["var ytInitialData = ", "window[\"ytInitialData\"] = ", "ytInitialData = "] {
+            guard let start = html.range(of: marker) else { continue }
+            let rest = html[start.upperBound...]
+            guard let end = rest.range(of: ";</script>") else { continue }
+            let jsonText = rest[..<end.lowerBound]
+            if let d = jsonText.data(using: .utf8),
+               let obj = try? JSONSerialization.jsonObject(with: d) { return obj }
+        }
+        return nil
+    }
+
+    /// Percorre a árvore e recolhe vídeos de todos os formatos que o YouTube usa.
+    /// Não entra em anúncios nem em Shorts.
+    static func parse(_ root: Any) -> [Video] {
+        var out: [Video] = []
+        var seen = Set<String>()
+        let skip: Set<String> = ["adSlotRenderer", "reelItemRenderer", "shortsLockupViewModel",
+                                 "reelShelfRenderer", "promotedSparklesWebRenderer", "statementBannerRenderer",
+                                 "frameworkUpdates", "topbar", "header"]
+
+        func walk(_ node: Any) {
+            if let arr = node as? [Any] { arr.forEach(walk); return }
+            guard let dict = node as? [String: Any] else { return }
+            for (key, value) in dict {
+                if skip.contains(key) { continue }
+                var v: Video?
+                switch key {
+                case "lockupViewModel": v = fromLockup(value)
+                case "videoRenderer", "gridVideoRenderer", "compactVideoRenderer", "playlistVideoRenderer",
+                     "playlistPanelVideoRenderer":   // músicas de um Mix / playlist na página do vídeo
+                    v = fromRenderer(value)
+                default: walk(value); continue
+                }
+                if let v, !seen.contains(v.id) { seen.insert(v.id); out.append(v) }
+            }
+        }
+        walk(root)
+        return out
+    }
+
+    // MARK: - Formatos
+
+    private static func fromLockup(_ any: Any) -> Video? {
+        guard let l = any as? [String: Any] else { return nil }
+        if first(key: "feedAdMetadataViewModel", in: l["metadata"] ?? [:]) != nil { return nil }   // anúncio
+        let type = l["contentType"] as? String ?? ""
+        guard type.contains("VIDEO") || type.contains("PLAYLIST") else { return nil }
+        guard let watch = first(key: "watchEndpoint", in: l) as? [String: Any],
+              let videoId = watch["videoId"] as? String else { return nil }
+        let meta = (l["metadata"] as? [String: Any])?["lockupMetadataViewModel"] as? [String: Any]
+        let title = ((meta?["title"] as? [String: Any])?["content"] as? String) ?? ""
+        guard !title.isEmpty else { return nil }
+
+        var parts: [String] = []
+        if let cm = first(key: "contentMetadataViewModel", in: meta ?? [:]) as? [String: Any],
+           let mrows = cm["metadataRows"] as? [[String: Any]] {
+            for r in mrows {
+                parts += (r["metadataParts"] as? [[String: Any]] ?? []).compactMap {
+                    ($0["text"] as? [String: Any])?["content"] as? String
+                }.filter { !$0.isEmpty }
+            }
+        }
+        let badges = all(key: "thumbnailBadgeViewModel", in: l["contentImage"] ?? [:])
+            .compactMap { ($0 as? [String: Any])?["text"] as? String }
+        let progress = (first(key: "thumbnailOverlayProgressBarViewModel", in: l["contentImage"] ?? [:]) as? [String: Any])?["startPercent"] as? Double
+
+        // opções do menu ⋮ do YouTube: ícone HIDE = "Sem interesse", REMOVE = "Não recomendar canal"
+        var hideToken: String?, removeToken: String?
+        for case let it as [String: Any] in all(key: "listItemViewModel", in: l["metadata"] ?? [:]) {
+            guard let token = (first(key: "feedbackEndpoint", in: it) as? [String: Any])?["feedbackToken"] as? String else { continue }
+            let icons = all(key: "imageName", in: it["leadingImage"] ?? [:]).compactMap { $0 as? String }
+            if icons.contains("HIDE") { hideToken = token } else if icons.contains("REMOVE") { removeToken = token }
+        }
+
+        var video = Video(
+            id: videoId,
+            playlistId: type.contains("PLAYLIST") ? (watch["playlistId"] as? String) : nil,
+            title: title,
+            channel: lockupChannel(parts),
+            meta: lockupStats(parts),
+            badge: badges.first.map(normalizeBadge),
+            thumbnail: bestImage(in: l["contentImage"] ?? [:]) ?? Video.fallbackThumb(videoId),
+            avatar: bestImage(in: (meta?["image"]) ?? [:], smallest: true),
+            progress: progress.map { $0 / 100 },
+            channelPath: channelPath(in: meta?["image"]) ?? channelPath(in: meta?["metadata"])
+        )
+        video.notInterestedToken = hideToken
+        video.dontRecommendChannelToken = removeToken
+        return video
+    }
+
+    private static func fromRenderer(_ any: Any) -> Video? {
+        guard let r = any as? [String: Any], let videoId = r["videoId"] as? String else { return nil }
+        let title = text(r["title"])
+        guard !title.isEmpty else { return nil }
+        let channel = text(r["ownerText"] ?? r["shortBylineText"] ?? r["longBylineText"])
+        let meta = [text(r["shortViewCountText"] ?? r["viewCountText"]), text(r["publishedTimeText"])]
+            .filter { !$0.isEmpty }.joined(separator: " · ")
+        var badge = text(r["lengthText"])
+        if badge.isEmpty, all(key: "thumbnailOverlayTimeStatusRenderer", in: r).contains(where: {
+            (($0 as? [String: Any])?["style"] as? String) == "LIVE"
+        }) { badge = "EM DIRETO" }
+        let pct = (first(key: "thumbnailOverlayResumePlaybackRenderer", in: r) as? [String: Any])?["percentDurationWatched"] as? Double
+        let thumbs = ((r["thumbnail"] as? [String: Any])?["thumbnails"] as? [[String: Any]]) ?? []
+        let avatar = (first(key: "channelThumbnailWithLinkRenderer", in: r)).flatMap { bestImage(in: $0, smallest: true) }
+        var v = Video(
+            id: videoId, playlistId: nil, title: title, channel: channel, meta: meta,
+            badge: badge.isEmpty ? nil : badge,
+            thumbnail: largest(thumbs) ?? Video.fallbackThumb(videoId), avatar: avatar,
+            progress: pct.map { $0 / 100 },
+            channelPath: channelPath(in: r["ownerText"] ?? r["shortBylineText"] ?? r["longBylineText"])
+        )
+        v.setVideoId = r["setVideoId"] as? String
+        return v
+    }
+
+    // MARK: - Partes dos metadados (cada uma reconhecida pelo aspeto, não pela posição:
+    //         nos resultados de pesquisa o YouTube não põe o canal em primeiro)
+
+    /// A etiqueta de direto vem na língua pedida ("EM DIRETO", "LIVE", "AO VIVO"): fica sempre "EM DIRETO"
+    /// (é assim que a app a reconhece; no ecrã aparece traduzida com L("EM DIRETO"))
+    static func normalizeBadge(_ b: String) -> String {
+        ["LIVE", "AO VIVO", "EN DIRECTO", "EN VIVO", "DIRECT"].contains(b.uppercased()) ? "EM DIRETO" : b
+    }
+
+    /// "873 mil", "1,3 M", "2 mM visualizações", "há 3 dias", "Transmitido há 2 h", "1,2 mil a ver"
+    private static func isStat(_ s: String) -> Bool {
+        // (português e inglês: "1.2M views", "3 days ago", "Streamed 2 hours ago", "1.2K watching")
+        s.range(of: #"^\d[\d.,\s]*(mil|M|mM|K|B)?(\s|$)|visualiza|views?$|^há |ago$|^Transmitid|^Streamed|a ver$|watching$|^\d{1,2}/\d{1,2}/\d{2,4}$"#,
+                options: [.regularExpression, .caseInsensitive]) != nil
+    }
+
+    private static func lockupChannel(_ parts: [String]) -> String {
+        parts.first { !isStat($0) && !$0.hasPrefix("e mais") && $0.count <= 60 } ?? ""
+    }
+
+    /// Visualizações · data (sem excertos da descrição, que vêm nos resultados de pesquisa)
+    private static func lockupStats(_ parts: [String]) -> String {
+        parts.filter(isStat).prefix(2).joined(separator: " · ")
+    }
+
+    // MARK: - Ajudantes
+
+    private static func text(_ any: Any?) -> String {
+        guard let d = any as? [String: Any] else { return "" }
+        if let s = d["simpleText"] as? String { return s }
+        if let s = d["content"] as? String { return s }
+        if let runs = d["runs"] as? [[String: Any]] { return runs.compactMap { $0["text"] as? String }.joined() }
+        return ""
+    }
+
+    private static func first(key: String, in node: Any) -> Any? {
+        if let d = node as? [String: Any] {
+            if let v = d[key] { return v }
+            for v in d.values { if let f = first(key: key, in: v) { return f } }
+        } else if let a = node as? [Any] {
+            for v in a { if let f = first(key: key, in: v) { return f } }
+        }
+        return nil
+    }
+
+    private static func all(key: String, in node: Any) -> [Any] {
+        var out: [Any] = []
+        func go(_ n: Any) {
+            if let d = n as? [String: Any] {
+                if let v = d[key] { out.append(v) }
+                d.values.forEach(go)
+            } else if let a = n as? [Any] { a.forEach(go) }
+        }
+        go(node)
+        return out
+    }
+
+    private static func bestImage(in node: Any, smallest: Bool = false) -> URL? {
+        guard let sources = first(key: "sources", in: node) as? [[String: Any]] ?? first(key: "thumbnails", in: node) as? [[String: Any]]
+        else { return nil }
+        return smallest ? smallestImage(sources) : largest(sources)
+    }
+
+    private static func largest(_ list: [[String: Any]]) -> URL? {
+        let best = list.max { ($0["width"] as? Int ?? 0) < ($1["width"] as? Int ?? 0) }
+        return url(best?["url"] as? String)
+    }
+
+    private static func smallestImage(_ list: [[String: Any]]) -> URL? {
+        // avatar: o mais próximo de 88px
+        let best = list.min { abs(($0["width"] as? Int ?? 0) - 88) < abs(($1["width"] as? Int ?? 0) - 88) }
+        return url(best?["url"] as? String)
+    }
+
+    private static func url(_ s: String?) -> URL? {
+        guard var s else { return nil }
+        if s.hasPrefix("//") { s = "https:" + s }
+        return URL(string: s)
+    }
+}

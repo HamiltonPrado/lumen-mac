@@ -16,38 +16,50 @@ Instalar: fechar o Lumen, mover `/Applications/Lumen.app` para o Lixo e copiar `
 
 ## Pastas (`Sources/TubeLimpo/`)
 
+Regra geral: um ficheiro por tema, de preferência com menos de ~300 linhas. Para mexer numa coisa,
+procura primeiro pelo nome do tema (ex.: "fila" → `Browser+Queue.swift`, "barra de tempo" → `Scrubber.swift`).
+
 | Pasta | O que tem |
 |---|---|
-| `App/` | Entrada (`App.swift`: menus, `Destination`, `MenuBarExtra` → `MenuBarPlayer`), janela (`ContentView.swift`: barra, pesquisa, WebView), `SettingsView`, `Theme` (claro/escuro/sistema), `Preferences` (chaves `Pref.*`) |
-| `Browser/` | `Browser`, o modelo central (ver abaixo) |
-| `Models/` | Estado observável por ecrã: `HomeModel`, `PageModel` + `NativePage`, `PlayerState`, `CommentsModel`, `PersonalLibrary` (histórico/gostos para a pesquisa), `ResumeStore` (continuar onde ficou), `VideoActionsModel` (gosto/subscrição do vídeo aberto), `ChannelBlocklist` (canais escondidos), `NewVideoNotifier` (avisos de vídeos novos), `LastSession` ("Continuar" ao reabrir), `HomeRecommender` (escolha do Início: 3 páginas, sem vistos, rotação do destaque, ≤2 por canal) |
-| `YouTube/` | Falar com o YouTube: `HomeFeed` (HTML → `ytInitialData`, `Video`, browse com SAPISIDHASH), `WatchPageAPI` (página do vídeo, comentários, helpers `J`), `SearchSuggest` (sugestões, canais), `SearchFilter` (parâmetro `sp` da pesquisa), `AccountAPI` (gosto/subscrição/playlists com a sessão, via `HomeFeed.signedPOST`), `AdBlock` (regras de rede + scripts injetados) |
-| `Views/Home` | Início estilo TV: destaque, categorias, filas, `VideoCard` |
-| `Views/Pages` | Subscrições, Biblioteca, listas, pesquisa, canais |
-| `Views/Watch` | Ecrã do vídeo (`LightWatchView`), controlos (`PlayerControls`), mini-leitor, comentários |
-| `Views/Shared` | `ImageLoader` / `RemoteImage` (cache de 48 MB) |
-| `Testing/` | `TestMode` (interruptor único) e `Browser+SelfTest` (só com `LUMEN_TESTS`) |
+| `App/` | `App.swift` (entrada, menus, `Destination`, `MenuBarExtra`), `ContentView.swift` (janela), `Toolbar.swift` (barra e escudo), `WindowOverlays.swift` (barra de carregamento, "Continuar", aviso de versão nova), `WebView.swift`, `MenuBarPlayer`, `SettingsView`, `Theme`, `Preferences` (chaves `Pref.*`), `Localization` (`L(...)`) |
+| `Browser/` | `Browser`, o modelo central, dividido por temas (ver abaixo) |
+| `Models/` | Dados e estado por ecrã: `Video` (+ `ChannelInfo`, `Shelf`), `HomeModel`, `HomeRecommender`, `PageModel` + `NativePage`, `PlayerState`, `CommentsModel`, `VideoActionsModel`, `PersonalLibrary`, `ResumeStore`, `LastSession`, `ChannelBlocklist`, `NewVideoNotifier`, `Accounts`, `UpdateChecker`, `SpotlightIndex` |
+| `YouTube/` | Falar com o YouTube (ver abaixo) |
+| `Views/Home` | Início: `HomeView`, `HeroCarousel` (destaque), `Categories` (chips), `ShelfRow` (filas) |
+| `Views/Pages` | Páginas nativas (`NativePagesView`), `ChannelHeader`, `SearchBars` (filtros e canais da pesquisa), `HistoryBar` |
+| `Views/Watch` | Ecrã do vídeo (`LightWatchView`), `MiniPlayer`, `CommentsView`, `LiveChatView`, `AccountButtons`, `CastViews` |
+| `Views/Watch/Player` | Controlos do leitor: `PlayerOverlay`, `ControlBar`, `Scrubber` (barra de tempo + miniaturas), `SettingsMenu`, `EndCard` |
+| `Views/Shared` | `VideoCard`, `VideoMenu` (⋮), `SuggestVideoRow`, `ArrowScrollRow`, `ImageLoader`/`RemoteImage`, `ProfilePickerView`, `SaveToPlaylistView`, `ShortcutsView`, `ClosureItem` |
+| `Testing/` | `TestMode` e os cenários `Browser+SelfTest*.swift` (só com `LUMEN_TESTS`) |
+
+### `YouTube/`
+
+- `HomeFeed.swift` — ler feeds (Início, canais, categorias, páginas seguintes).
+- `HomeFeed+Client.swift` — pedidos: identidade, língua (`youtubeLanguage`), cookies devolvidos (`cookieSink`), `signedPOST` (SAPISIDHASH), `fetchRoot`.
+- `HomeFeed+Parsing.swift` — do `ytInitialData` para `Video`/`ChannelInfo` (um formato por função).
+- `AccountAPI.swift` — gosto, subscrição, Ver mais tarde; `+Playlists`, `+Comments`, `+History` (inclui "feedback").
+- `WatchPageAPI` (página do vídeo, comentários, helpers `J`), `SearchSuggest`, `SearchFilter`, `Storyboard`,
+  `SponsorBlock`, `YouTubeTV` (DIAL/SSDP + "lounge", API não oficial), `AdBlock` (regras de rede + scripts injetados).
 
 ## O `Browser`
 
-Um único `@MainActor final class Browser: ObservableObject`, dividido por ficheiros:
+Um único `@MainActor final class Browser: ObservableObject`, dividido por pastas:
 
-- `Browser.swift` — todo o estado (`@Published` e interno), `init` (configuração da WebView e scripts), `attach`, `releaseWebMemory`, helpers estáticos.
-- `Browser+Navigation.swift` — `go`, `show(NativePage)`, `open(Video)`, `showHome`, canais, site completo, voltar/avançar, pesquisa, mini-leitor.
-- `Browser+Player.swift` — comandos (`playerCommand` → postMessage para o iframe), seguinte/anterior, fila do Mix, `upNext`, cartão "A seguir", copiar link, PiP.
-- `Browser+WatchLater.swift` — guardar/tirar de "Ver mais tarde".
-- `Browser+Queue.swift` — a fila desta pessoa (`userQueue`: Tocar a seguir / Adicionar à fila), gosto e subscrição.
-- `Browser+SponsorBlock.swift` — saltar partes marcadas (`YouTube/SponsorBlock.swift`: pedido privado por prefixo de hash).
-- `Browser+AudioOnly.swift` — modo só áudio (tecla A; qualidade mínima + capa) e chat dos diretos (`isLiveNow`).
-- `Browser+History.swift` — remover do histórico e pausar/retomar (tokens de "feedback" da página /feed/history).
-- `Browser+Cast.swift` — Ver na TV: AirPlay (`webkitShowPlaybackTargetPicker` no frame do vídeo) e YouTube na TV
-  (`YouTube/YouTubeTV.swift`: descoberta DIAL/SSDP, código de TV e sessão "lounge" — API não oficial).
-- `Browser+Session.swift` — mantém a sessão viva (guarda os cookies devolvidos; abre o site escondido de 3 em 3 h) e `signIn()`.
-- `Browser+Timer.swift` — temporizador para dormir e velocidade por canal.
-- `Browser+Keyboard.swift` — atalhos (espaço, J/K/L, ←→, M, F, C, ⇧N/⇧P, Esc), gestos, eventos da janela.
-- `Browser+WebKit.swift` — leitor leve (`loadLightPlayer`), delegados de navegação, mensagens `tubelimpo` vindas dos scripts.
+- `Core/Browser.swift` — todo o estado guardado, agrupado por `MARK` (WebView, janela, sub-modelos, navegação,
+  vídeo aberto, A seguir, Ver na TV, conta), `init`, `makeConfiguration`, `switchAccount`, `releaseWebMemory`.
+- `Core/Browser+WebKit.swift` — leitor leve (`loadLightPlayer`), delegados de navegação, mensagens `tubelimpo`.
+- `Core/Browser+Session.swift` — mantém a sessão viva (cookies devolvidos; site escondido de 3 em 3 h) e `signIn()`.
+- `Core/Browser+Accounts.swift` — juntar/remover contas e o "Quem está a ver?".
+- `Navigation/Browser+Navigation.swift` — `go`, `show(NativePage)`, `open(Video)`, Início, canais, voltar, pesquisa, mini-leitor, "Continuar".
+- `Navigation/Browser+Keyboard.swift` — atalhos, gestos, eventos da janela; `Browser+KeyNav.swift` — setas entre cartões.
+- `Playback/Browser+Player.swift` — comandos do leitor, seguinte/anterior, Mix, `upNext`, cartão final, PiP.
+- `Playback/Browser+Queue.swift` — a fila desta pessoa (Tocar a seguir / Adicionar à fila).
+- `Playback/Browser+PlayerModes.swift` — só áudio (tecla A) e chat dos diretos.
+- `Playback/Browser+Timer.swift`, `+SponsorBlock.swift`, `+Cast.swift` (AirPlay e YouTube na TV).
+- `Library/Browser+Engagement.swift` — gosto, subscrição, Ver mais tarde, "Guardar em playlist".
+- `Library/Browser+Playlists.swift`, `+History.swift`, `+Recommendations.swift` (esconder canal, "Sem interesse").
 
-As extensões não podem ter propriedades guardadas: estado novo vai para `Browser.swift`.
+As extensões não podem ter propriedades guardadas: estado novo vai para `Core/Browser.swift`, no grupo certo.
 Membros usados por mais de um ficheiro ficam `internal` (o `private` do Swift é por ficheiro).
 
 ## Regras que convém saber
@@ -64,7 +76,8 @@ Membros usados por mais de um ficheiro ficam `internal` (o `private` do Swift é
 - **"A seguir"**: `upNext` = fila desta pessoa → resto do Mix (`mixCursor` guarda onde ia) → relacionados → Início.
 - **Pedidos com sessão**: `HomeFeed.signedPOST(endpoint, body:, store:)` (SAPISIDHASH, `hl=pt-PT`).
 - **Login Google**: UA de Firefox nas páginas `accounts.google.*`.
-- Texto da interface em português de Portugal.
+- Texto da interface em português de Portugal, sempre por `L("…")`; a tradução inglesa está em
+  `Localization/en.lproj/Localizable.strings` (a chave é o texto em português).
 
 ## Testes automáticos
 
@@ -81,5 +94,6 @@ TL_TEST_URL=watch:dQw4w9WgXcQ TL_TEST_PLAYER=1 TL_TEST_PERSIST=1 build.noindex/L
   `UIPROBE`, `NOH264`, `DESTS`, `PIP`, `QUEUE`, `SB` (SponsorBlock), `NEWSTUFF` (filtros, bloqueio, playlists, avisos em simulação), `AUDIO`, `APIPROBE=endpoint|json` (só leitura), `PAGEPROBE=/caminho`, `COMMENTPROBE`, `ROUND3` (histórico/comentários/Início/continuar, só leitura), `STORYBOARD` (miniaturas da barra), `HOVER=0…1` (simula o rato na barra de tempo), `WINSIZE=LxA` (muda o tamanho da janela), `CHPATH` (cartões com endereço do canal), `CAST` (AirPlay), `DIAL` (procura TVs e descreve cada aparelho DIAL, só leitura), `SAVEDTV` (TVs guardadas ainda acessíveis sem código), `HOMEPICK` (o que o Início escolheu), `CASTUI` (painel e capa, sem ligar a TVs), `FOCUS`/`FOCUSFLOW` (quem tem o teclado: atalhos do leitor), `ACCOUNT` (só lê, não mexe na conta), `ACCOUNTPROBE=ID`, `WL=ID` (guarda e tira de Ver mais tarde; não mexe se já lá estava), `BUG=A|B|C`, `LIB=q1,q2`, `SUGGEST=q`, `APPEARANCE=light|dark`, `JS=código`.
 - Isolar problemas: `NOPAGE=1`, `NOCLEAN=1`, `NORULES=1` (desligam cada parte do bloqueio), `UA=…` (outra identidade).
 - Capturas: `TL_TEST_WINSHOT=ficheiro.png` (+ `TL_TEST_WINSHOT_AT=n`, passo de 2,5 s), `TL_TEST_SHOT` (só a WebView).
-- Para acrescentar um cenário: um bloco novo em `runSelfTest()` (`Testing/Browser+SelfTest.swift`).
+- Para acrescentar um cenário: um bloco `if env["TL_TEST_…"]` no ficheiro do tema (`Browser+SelfTestAccount/Playback/Cast/UI.swift`);
+  `Browser+SelfTest.swift` tem o arranque, as capturas e o ciclo que chama esses ficheiros a cada passo.
   Fora de `Testing/`, usar só `TestMode.isOn / flag / value / log`.

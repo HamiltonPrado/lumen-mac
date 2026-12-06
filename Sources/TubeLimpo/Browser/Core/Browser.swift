@@ -4,20 +4,30 @@ import SwiftUI
 import WebKit
 
 /// Estado central da app: a única WKWebView, o que está no ecrã e os sub-modelos.
-/// O comportamento está dividido por extensões:
-///   Browser+Navigation.swift — ecrãs, abrir vídeos/canais, voltar, mini-leitor
-///   Browser+Player.swift     — comandos do leitor, seguinte/anterior, cartão final
-///   Browser+Keyboard.swift   — atalhos, gestos e janela (ecrã inteiro, fechar)
-///   Browser+WebKit.swift     — leitor leve, delegados e mensagens dos scripts
-///   Testing/Browser+SelfTest.swift — só nas compilações de teste
+/// As extensões não podem guardar estado, por isso todo ele está aqui, agrupado por tema.
+/// O comportamento está nas extensões, por pastas:
+///   Core/       — este ficheiro, WebKit (leitor leve, delegados, scripts), sessão e contas
+///   Navigation/ — ecrãs, abrir vídeos/canais, voltar, mini-leitor, teclado e setas
+///   Playback/   — comandos do leitor, fila, só áudio/chat, temporizador, SponsorBlock, Ver na TV
+///   Library/    — gosto/subscrição/Ver mais tarde, playlists, histórico, recomendações
+///   Testing/Browser+SelfTest*.swift — só nas compilações de teste
 @MainActor
 final class Browser: NSObject, ObservableObject {
+    // MARK: - WebView
+
     /// Pode ser trocada por uma nova (ver `releaseWebMemory`), por isso é publicada.
     @Published private(set) var webView: WKWebView
     @Published private(set) var webGeneration = 0
     private(set) var config: WKWebViewConfiguration
     /// Regras de bloqueio compiladas (juntam-se a cada configuração nova, ao mudar de conta)
     var ruleList: WKContentRuleList?
+    /// Frame do embed do leitor leve (para correr código diretamente nele, ex.: PiP)
+    var playerFrame: WKFrameInfo?
+    private var observers: [NSKeyValueObservation] = []
+    private var prefsObserver: NSObjectProtocol?
+    private var cancellables = Set<AnyCancellable>()
+
+    // MARK: - Janela e barra
 
     @Published var title = "Lumen"
     @Published var url: URL?
@@ -30,18 +40,82 @@ final class Browser: NSObject, ObservableObject {
     @Published var focusSearch = false
     @Published var showProtection = false
     @Published var isFloating = false
-    /// Início nativo visível (a página do YouTube fica descarregada para poupar memória)
-    @Published var showingHome = true {
-        didSet { home.heroVisible = showingHome }
-    }
+    /// Ecrã dos atalhos (⌘/)
+    @Published var showShortcuts = false
+    /// Aviso curto por baixo da barra ("Link copiado")
+    @Published var toast: String?
+    var toastTask: Task<Void, Never>?
+
+    // MARK: - Sub-modelos
+
     let home = HomeModel()
-    /// Página nativa visível (Subscrições, Biblioteca, listas, pesquisa)
-    @Published var nativePage: NativePage?
     let pages = PageModel()
     let player = PlayerState()
     let comments = CommentsModel()
     /// O que esta pessoa vê (para a pesquisa sugerir primeiro as músicas e vídeos dela)
     let library = PersonalLibrary()
+    /// Gosto e subscrição do vídeo aberto
+    let actions = VideoActionsModel()
+
+    // MARK: - Navegação
+
+    /// Início nativo visível (a página do YouTube fica descarregada para poupar memória)
+    @Published var showingHome = true {
+        didSet { home.heroVisible = showingHome }
+    }
+    /// Página nativa visível (Subscrições, Biblioteca, listas, pesquisa)
+    @Published var nativePage: NativePage?
+    /// Página nativa de onde se saiu (para o "Voltar" regressar a ela)
+    var origin: NativePage?
+    /// Início ou página nativa no ecrã: a WebView está escondida e pode ser libertada
+    var nativeVisible: Bool { showingHome || nativePage != nil }
+    var isWatching: Bool { lightVideo != nil || url?.path() == "/watch" }
+    /// Próxima navegação para /watch ou canal fica no site completo (pedido explícito)
+    var allowFullWatchOnce = false
+    /// "Continuar: título · 12:34" no Início, depois de a app ter fechado a meio de um vídeo
+    @Published var continueOffer = LastSession.load()
+    /// Cartão escolhido com as setas do teclado (nil = nenhum)
+    @Published var keySelection: String?
+    /// Colunas da grelha no ecrã (as páginas dizem quantas cabem), para ↑ ↓ saltarem uma linha
+    var gridColumns = 4
+    var keyMonitor: Any?
+    var gestureMonitor: Any?
+    var fullscreenObservers: [NSObjectProtocol] = []
+
+    // MARK: - Vídeo aberto
+
+    /// Vídeo aberto no leitor leve (só o vídeo, sem o site completo — ~3× menos RAM)
+    @Published var lightVideo: Video? {
+        didSet {
+            if lightVideo == nil { miniPlayer = false }
+            if lightVideo == nil, oldValue != nil { LastSession.clear() }   // só quando se sai mesmo de um vídeo
+        }
+    }
+    /// Mini-leitor: o vídeo continua num canto enquanto se navega (mesma WebView, só mais pequena)
+    @Published var miniPlayer = false
+    /// Canto onde o mini-leitor está e o arrasto em curso
+    @Published var miniCorner: Alignment = .bottomTrailing
+    @Published var miniDrag: CGSize = .zero
+    /// Leitor em ecrã inteiro (janela em full screen, só o vídeo)
+    @Published var playerFullscreen = false
+    /// Vídeo que já se viu estar em direto (o estado do leitor oscila; isto não)
+    @Published var liveVideoId: String?
+    /// Chat dos diretos visível na coluna da direita (guardado nas definições)
+    @Published var showLiveChat = UserDefaults.standard.object(forKey: Pref.showLiveChat) as? Bool ?? true
+    /// Só áudio: esconde a imagem e pede a qualidade mais baixa (música e podcasts). Vale para a sessão.
+    @Published var audioOnly = false
+    var qualityBeforeAudio: String?
+    /// Partes do SponsorBlock já saltadas neste vídeo (cada uma só uma vez: voltar atrás deixa ver)
+    var skippedSegments = Set<String>()
+    // temporizador para dormir e velocidade por canal
+    @Published var sleepTimerEnd: Date?
+    @Published var sleepAtEndOfVideo = false
+    var channelRateApplied = false
+    /// Só para testes: simula o rato por cima da barra de tempo nesta posição (0…1)
+    @Published var testScrubHover: Double?
+
+    // MARK: - A seguir (Mix, fila, sugestões)
+
     /// Mix / playlist a tocar: as músicas por ordem (vazia fora de um Mix)
     @Published var queue: [Video] = []
     @Published var queueTitle = ""
@@ -50,19 +124,16 @@ final class Browser: NSObject, ObservableObject {
     var mixCursor: String?
     /// A fila desta pessoa ("Tocar a seguir" / "Adicionar à fila"): toca antes de tudo o resto
     @Published var userQueue: [Video] = []
-    /// Gosto e subscrição do vídeo aberto
-    let actions = VideoActionsModel()
-    /// Partes do SponsorBlock já saltadas neste vídeo (cada uma só uma vez: voltar atrás deixa ver)
-    var skippedSegments = Set<String>()
     /// O vídeo acabou antes de haver sugestões: mostrar o cartão quando chegarem
     var endedWaitingForNext = false
     /// Sugestões do vídeo anterior: usadas enquanto as do vídeo novo não chegam
     var previousSuggestions: [Video] = []
-    /// Vídeo que já se viu estar em direto (o estado do leitor oscila; isto não)
-    @Published var liveVideoId: String?
-    /// Chat dos diretos visível na coluna da direita (guardado nas definições)
-    @Published var showLiveChat = UserDefaults.standard.object(forKey: Pref.showLiveChat) as? Bool ?? true
-    // MARK: Ver na TV (YouTube da TV)
+    /// Vídeos vistos antes deste (para o botão "Anterior")
+    var playedStack: [Video] = []
+    var goingBack = false
+
+    // MARK: - Ver na TV (YouTube da TV)
+
     @Published var showCastPanel = false
     @Published var castTargets: [CastScreen] = []
     @Published var scanningTV = false
@@ -74,6 +145,9 @@ final class Browser: NSObject, ObservableObject {
     var castPosition = 0.0                        // posição na TV quando se carregou em play/pausa/saltar
     var castClock = Date()
     var lastTVScan: Date?
+
+    // MARK: - Conta, sessão e biblioteca
+
     /// WebView escondida que abre o site uns segundos para ele renovar a sessão (Browser+Session)
     var sessionKeeperView: WKWebView?
     /// Contas do YouTube no Lumen e a que está em uso
@@ -81,59 +155,12 @@ final class Browser: NSObject, ObservableObject {
     @Published var activeAccountId: String = Accounts.activeId
     /// "Quem está a ver?" no ecrã
     @Published var showProfiles = false
-    /// Cartão escolhido com as setas do teclado (nil = nenhum)
-    @Published var keySelection: String?
-    /// Colunas da grelha no ecrã (as páginas dizem quantas cabem), para ↑ ↓ saltarem uma linha
-    var gridColumns = 4
-    /// Ecrã dos atalhos (⌘/)
-    @Published var showShortcuts = false
-    // MARK: Temporizador e velocidade por canal
-    @Published var sleepTimerEnd: Date?
-    @Published var sleepAtEndOfVideo = false
-    var channelRateApplied = false
-    /// Só para testes: simula o rato por cima da barra de tempo nesta posição (0…1)
-    @Published var testScrubHover: Double?
     /// Histórico do YouTube pausado? (nil = ainda não se sabe)
     @Published var historyPaused: Bool?
     /// Vídeo para a janela "Guardar em…" (playlists)
     @Published var saveTarget: Video?
-    /// Só áudio: esconde a imagem e pede a qualidade mais baixa (música e podcasts). Vale para a sessão.
-    @Published var audioOnly = false
-    var qualityBeforeAudio: String?
     /// Sobe quando a lista "Ver mais tarde" muda (para os botões se atualizarem)
     @Published var watchLaterVersion = 0
-    /// Vídeos vistos antes deste (para o botão "Anterior")
-    var playedStack: [Video] = []
-    var goingBack = false
-    /// Leitor em ecrã inteiro (janela em full screen, só o vídeo)
-    @Published var playerFullscreen = false
-    var keyMonitor: Any?
-    var gestureMonitor: Any?
-    var fullscreenObservers: [NSObjectProtocol] = []
-    private var cancellables = Set<AnyCancellable>()
-    /// Página nativa de onde se saiu (para o "Voltar" regressar a ela)
-    var origin: NativePage?
-    /// Início ou página nativa no ecrã: a WebView está escondida e pode ser libertada
-    var nativeVisible: Bool { showingHome || nativePage != nil }
-    private var observers: [NSKeyValueObservation] = []
-    private var prefsObserver: NSObjectProtocol?
-
-    var isWatching: Bool { lightVideo != nil || url?.path() == "/watch" }
-    /// Vídeo aberto no leitor leve (só o vídeo, sem o site completo — ~3× menos RAM)
-    @Published var lightVideo: Video? {
-        didSet {
-            if lightVideo == nil { miniPlayer = false }
-            if lightVideo == nil, oldValue != nil { LastSession.clear() }   // só quando se sai mesmo de um vídeo
-        }
-    }
-    /// "Continuar: título · 12:34" no Início, depois de a app ter fechado a meio de um vídeo
-    @Published var continueOffer = LastSession.load()
-    /// Mini-leitor: o vídeo continua num canto enquanto se navega (mesma WebView, só mais pequena)
-    @Published var miniPlayer = false
-    /// Canto onde o mini-leitor está e o arrasto em curso
-    @Published var miniCorner: Alignment = .bottomTrailing
-    @Published var miniDrag: CGSize = .zero
-
 
     // MARK: - Estado do leitor leve (usado pelas extensões)
 
@@ -148,17 +175,10 @@ final class Browser: NSObject, ObservableObject {
     @Published var resumedFrom: Double?
     /// Sobe a cada atalho de teclado no leitor: os controlos aparecem por um instante
     @Published var controlsPing = 0
-    /// Aviso curto por baixo da barra ("Link copiado")
-    @Published var toast: String?
-    var toastTask: Task<Void, Never>?
     /// Próximo vídeo mostrado no cartão final, e a contagem (nil = sem contagem: escolhe-se)
     @Published var upcoming: Video?
     @Published var countdown: Int?
     var countdownTask: Task<Void, Never>?
-    /// Próxima navegação para /watch ou canal fica no site completo (pedido explícito)
-    var allowFullWatchOnce = false
-    /// Frame do embed do leitor leve (para correr código diretamente nele, ex.: PiP)
-    var playerFrame: WKFrameInfo?
 
     var lightEnabled: Bool { UserDefaults.standard.bool(forKey: Pref.lightPlayer) }
     var subtitle: String {

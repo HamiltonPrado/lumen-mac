@@ -275,3 +275,19 @@ extension Browser {
         show(.search(q))
     }
 }
+
+// MARK: - Continuar onde ficou
+
+extension Browser {
+    func resumeLastSession() {
+        guard let s = continueOffer else { return }
+        withAnimation(.smooth(duration: 0.25)) { continueOffer = nil }
+        open(s.video)
+        pendingResume = s.time   // também em vídeos curtos: foi onde a app fechou
+    }
+
+    func dismissContinueOffer() {
+        withAnimation(.smooth(duration: 0.25)) { continueOffer = nil }
+        LastSession.clear()
+    }
+}
