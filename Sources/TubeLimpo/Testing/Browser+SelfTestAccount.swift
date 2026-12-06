@@ -6,6 +6,18 @@ import WebKit
 /// Cenários de teste — Conta e biblioteca: estado da conta, Ver mais tarde, playlists, histórico, comentários, Início (só leitura salvo indicação).
 extension Browser {
     func accountTestSteps(_ i: Int, _ env: [String: String]) {
+        if env["TL_TEST_GPHOTO"] == "1", i == 2 {
+            // só lê: a foto da conta Google com sessão (não guarda nada)
+            let store = webView.configuration.websiteDataStore
+            Task {
+                let p = await Accounts.googlePhoto(store: store); print("GPHOTO \(p.map { String($0.prefix(40)) + "…" + String($0.suffix(10)) } ?? "nenhuma")")
+                if let p, let u = URL(string: p), let (d, r) = try? await URLSession.shared.data(from: u) {
+                    let img = NSImage(data: d)
+                    print("GPHOTO imagem http=\((r as? HTTPURLResponse)?.statusCode ?? 0) \(Int(img?.size.width ?? 0))x\(Int(img?.size.height ?? 0)) partes=\(u.pathComponents.count)")
+                }
+                fflush(stdout)
+            }
+        }
         if let vid = env["TL_TEST_ACCOUNTPROBE"], i == 2 {
             // grava a resposta de /next com sessão (para ver onde estão gosto e subscrição)
             let out = env["TL_TEST_PROBE_OUT"] ?? "/tmp/next.json"

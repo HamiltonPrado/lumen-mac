@@ -56,8 +56,10 @@ enum Accounts {
               let root = try? JSONSerialization.jsonObject(with: data),
               let h = J.first("activeAccountHeaderRenderer", in: root) as? [String: Any] else { return nil }
         let name = J.runs(h["accountName"]), handle = J.runs(h["channelHandle"])
-        let photo = (J.first("thumbnails", in: h["accountPhoto"] ?? [:]) as? [[String: Any]])?.last?["url"] as? String
+        let ytPhoto = (J.first("thumbnails", in: h["accountPhoto"] ?? [:]) as? [[String: Any]])?.last?["url"] as? String
         guard !name.isEmpty else { return nil }
+        // a foto do canal do YouTube muitas vezes é só a inicial gerada; a da conta Google é a que a pessoa escolheu
+        let photo = await googlePhoto(store: store) ?? ytPhoto
         var l = list
         if let i = l.firstIndex(where: { $0.id == id }) {
             l[i].name = name; l[i].handle = handle; l[i].photo = photo
@@ -66,5 +68,32 @@ enum Accounts {
         }
         list = l
         return l
+    }
+
+    /// Foto da conta Google com sessão neste cofre (a mesma do canto do Gmail).
+    /// `ListAccounts` devolve as contas Google com sessão: [["gaia.l.a", 1, nome, email, foto, …], …].
+    static func googlePhoto(store: WKWebsiteDataStore) async -> String? {
+        let cookies = await store.httpCookieStore.allCookies().filter { $0.domain.hasSuffix("google.com") }
+        guard !cookies.isEmpty,
+              var req = URL(string: "https://accounts.google.com/ListAccounts?gpsia=1&source=ChromiumBrowser&json=standard").map({ URLRequest(url: $0) })
+        else { return nil }
+        req.httpMethod = "POST"   // por GET a Google responde 400
+        req.setValue("https://www.youtube.com", forHTTPHeaderField: "Origin")
+        req.setValue(cookies.filter { $0.domain.hasSuffix("accounts.google.com") || $0.domain == ".google.com" }
+                        .map { "\($0.name)=\($0.value)" }.joined(separator: "; "), forHTTPHeaderField: "Cookie")
+        req.setValue(HomeFeed.userAgent, forHTTPHeaderField: "User-Agent")
+        req.httpShouldHandleCookies = false
+        req.timeoutInterval = 15
+        guard let (data, _) = try? await URLSession.shared.data(for: req),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [Any],
+              root.count > 1, let accounts = root[1] as? [[Any]] else { return nil }
+        // a primeira com sessão válida (índice 9 = 1); cada cofre do Lumen tem normalmente só uma
+        let a = accounts.first { $0.count > 9 && ($0[9] as? Int) == 1 } ?? accounts.first
+        guard let a, a.count > 4, var s = a[4] as? String, s.hasPrefix("http") else { return nil }
+        // tamanho maior que o predefinido (s48), para o ecrã dos perfis
+        // o tamanho vem no caminho (".../s48-c/photo.jpg") ou no fim ("...=s48-c")
+        if let r = s.range(of: #"/s\d+(-c)?/"#, options: .regularExpression) { s.replaceSubrange(r, with: "/s400-c/") }
+        else if let r = s.range(of: #"=s\d+[^/]*$"#, options: .regularExpression) { s.replaceSubrange(r, with: "=s400-c") }
+        return s
     }
 }
