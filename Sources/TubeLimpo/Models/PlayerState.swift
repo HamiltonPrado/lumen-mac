@@ -45,8 +45,8 @@ final class PlayerState: ObservableObject {
     }
 
     func apply(_ d: [String: Any]) {
-        if !scrubbing, let t = d["t"] as? Double { time = t }
-        if let v = d["d"] as? Double { duration = v }
+        if !scrubbing, let t = d["t"] as? Double, t.isFinite { time = t }
+        if let v = d["d"] as? Double, v.isFinite { duration = v }
         if let v = d["buf"] as? Double { buffered = v }
         if let v = d["paused"] as? Bool { paused = v }
         if let v = d["ended"] as? Bool { ended = v }

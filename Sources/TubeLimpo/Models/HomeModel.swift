@@ -146,7 +146,8 @@ final class HomeModel: ObservableObject {
         guard hero.count > 1, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 8, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                guard let self, self.heroVisible, NSApp.isActive,
+                // a lista pode ter ficado vazia entretanto (mudar de conta, recarregar, esconder vídeos)
+                guard let self, self.hero.count > 1, self.heroVisible, NSApp.isActive,
                       !self.heroPaused, !self.userPaused, !self.autoPaused else { return }
                 withAnimation(.easeInOut(duration: 0.8)) { self.heroIndex = (self.heroIndex + 1) % self.hero.count }
             }

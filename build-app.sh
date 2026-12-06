@@ -4,8 +4,8 @@
 #   ./build-app.sh --tests  → build.noindex/LumenTests.app  (debug, com LUMEN_TESTS e as variáveis TL_TEST_*)
 set -e
 cd "$(dirname "$0")"
-VERSION=3.4     # versão que aparece na app e que o aviso de atualizações compara com o GitHub
-BUILD=8
+VERSION=3.4.1     # versão que aparece na app e que o aviso de atualizações compara com o GitHub
+BUILD=9
 if [ "$1" = "--tests" ]; then CONF=debug; APP=build.noindex/LumenTests.app
 else CONF=release; APP=build.noindex/Lumen.app; fi
 swift build -c $CONF
