@@ -139,7 +139,8 @@ struct ContentView: View {
         .navigationTitle(browser.title)           // continua no menu Janela / Mission Control
         .toolbar(removing: .title)                // mas não repete o separador na barra
         .toolbar { Toolbar() }
-        .toolbar(browser.lightVideo != nil && !browser.miniPlayer && browser.playerFullscreen ? .hidden : .visible, for: .windowToolbar)
+        // uma só regra para a barra (duas regras seguidas: a de baixo ganhava e a barra ficava no ecrã inteiro)
+        .toolbar(hideToolbar ? .hidden : .visible, for: .windowToolbar)
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .searchable(text: $browser.query, isPresented: $browser.focusSearch,
                     placement: .toolbar, prompt: "Pesquisar")
@@ -198,7 +199,6 @@ struct ContentView: View {
                 ProfilePickerView().transition(.opacity)
             }
         }
-        .toolbar(browser.showProfiles ? .hidden : .visible, for: .windowToolbar)
         .sheet(isPresented: $browser.showShortcuts) { ShortcutsView() }
         .onContinueUserActivity(CSSearchableItemActionType) { activity in
             // resultado do Spotlight: abre o vídeo
@@ -211,6 +211,11 @@ struct ContentView: View {
         .onChange(of: browser.query) { suggest.update(browser.query, library: browser.library) }
         .onChange(of: browser.focusSearch) { if browser.focusSearch { suggest.update(browser.query, library: browser.library) } }
         .onSubmit(of: .search) { suggest.clear(); browser.search(browser.query) }
+    }
+
+    /// Sem barra: vídeo em ecrã inteiro, ou o ecrã "Quem está a ver?"
+    private var hideToolbar: Bool {
+        browser.showProfiles || (browser.lightVideo != nil && !browser.miniPlayer && browser.playerFullscreen)
     }
 
     private func pick(video v: Video) {

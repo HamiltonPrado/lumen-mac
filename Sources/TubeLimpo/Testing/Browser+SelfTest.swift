@@ -157,11 +157,16 @@ extension Browser {
                     fflush(stdout)
                 }
                 self.extraTestSteps(i, env)
+                if env["TL_TEST_FS"] == "1", i == 8 { self.showProfiles = true }
+                if env["TL_TEST_FS"] == "1", i == 10, let win = self.webView.window {
+                    print("FS com o ecrã de perfis: barra visível=\(win.toolbar?.isVisible ?? false) · itens=\(win.toolbar?.items.count ?? -1)"); fflush(stdout)
+                }
                 if env["TL_TEST_FS"] == "1" {
                     // simula o estado de ecrã inteiro (sem mudar o ecrã de quem está a usar o Mac)
                     if i == 4 { self.playerFullscreen = true }
                     if i == 6, let win = self.webView.window, let content = win.contentView {
                         let f = self.webView.convert(self.webView.bounds, to: content)
+                        print("FS barra visível=\(win.toolbar?.isVisible ?? false) · itens=\(win.toolbar?.items.count ?? -1) · ecrã inteiro do leitor=\(self.playerFullscreen)")
                         print("FS janela=\(Int(content.bounds.width))x\(Int(content.bounds.height)) vídeo=\(Int(f.width))x\(Int(f.height)) em y=\(Int(f.minY)) · falta em baixo=\(Int(f.minY)) px · falta em cima=\(Int(content.bounds.height - f.maxY)) px")
                         fflush(stdout)
                     }
