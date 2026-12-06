@@ -51,14 +51,58 @@ PLIST
 codesign --force --deep --sign - "$APP" 2>/dev/null
 echo "Pronto: $APP"
 
-# ./build-app.sh --dmg → também cria build.noindex/Lumen-$VERSION.dmg (arrastar para Aplicações)
+# ./build-app.sh --dmg → também cria build.noindex/Lumen-$VERSION.dmg com uma janela arranjada:
+# fundo com seta (tools/dmg-background.swift), Lumen à esquerda e Aplicações à direita, ícone próprio.
 if [ "$1" = "--dmg" ] || [ "$2" = "--dmg" ]; then
+  DMG="build.noindex/Lumen-$VERSION.dmg"
+  TMP=build.noindex/dmg-rw.dmg
   STAGE=build.noindex/dmg-stage
-  rm -rf "$STAGE" "build.noindex/Lumen-$VERSION.dmg"
-  mkdir -p "$STAGE"
+  VOL="Lumen $VERSION"
+  rm -rf "$STAGE" "$DMG" "$TMP"
+  mkdir -p "$STAGE/.background"
   cp -R "$APP" "$STAGE/"
   ln -s /Applications "$STAGE/Aplicações"
-  hdiutil create -volname "Lumen $VERSION" -srcfolder "$STAGE" -ov -format UDZO "build.noindex/Lumen-$VERSION.dmg" >/dev/null
-  rm -rf "$STAGE"
-  echo "DMG: build.noindex/Lumen-$VERSION.dmg"
+  swift tools/dmg-background.swift "$STAGE/.background/bg1.png" 1
+  swift tools/dmg-background.swift "$STAGE/.background/bg2.png" 2
+  tiffutil -cathidpicheck "$STAGE/.background/bg1.png" "$STAGE/.background/bg2.png" -out "$STAGE/.background/fundo.tiff" >/dev/null
+  rm "$STAGE/.background/bg1.png" "$STAGE/.background/bg2.png"
+  cp build.noindex/AppIcon.icns "$STAGE/.VolumeIcon.icns"
+
+  # imagem gravável para arranjar a janela no Finder; depois comprime-se
+  [ -d "/Volumes/$VOL" ] && hdiutil detach "/Volumes/$VOL" -force >/dev/null 2>&1 || true
+  hdiutil create -volname "$VOL" -srcfolder "$STAGE" -fs HFS+ -format UDRW -ov "$TMP" >/dev/null
+  hdiutil attach "$TMP" -readwrite -noverify -noautoopen >/dev/null
+  SetFile -a C "/Volumes/$VOL" 2>/dev/null || true          # usar o .VolumeIcon.icns
+  osascript <<APPLESCRIPT
+tell application "Finder"
+  tell disk "$VOL"
+    open
+    delay 2   -- o Finder precisa de um momento para "ver" o conteúdo do disco
+    set current view of container window to icon view
+    set toolbar visible of container window to false
+    set statusbar visible of container window to false
+    set bounds of container window to {200, 120, 860, 568}
+    set opts to the icon view options of container window
+    set arrangement of opts to not arranged
+    set icon size of opts to 112
+    set text size of opts to 13
+    try
+      set background picture of opts to file ".background:fundo.tiff"
+    on error
+      delay 2
+      set background picture of opts to (POSIX file "/Volumes/$VOL/.background/fundo.tiff" as alias)
+    end try
+    set position of item "Lumen.app" of container window to {165, 180}
+    set position of item "Aplicações" of container window to {495, 180}
+    update without registering applications
+    delay 1
+    close
+  end tell
+end tell
+APPLESCRIPT
+  sync
+  hdiutil detach "/Volumes/$VOL" >/dev/null
+  hdiutil convert "$TMP" -format UDZO -imagekey zlib-level=9 -o "$DMG" >/dev/null
+  rm -rf "$STAGE" "$TMP"
+  echo "DMG: $DMG"
 fi
