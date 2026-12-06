@@ -22,7 +22,7 @@
 O Lumen junta ecrãs nativos (Início, Subscrições, Biblioteca, pesquisa, canais) a um leitor leve que mostra só o vídeo, com controlos próprios em Liquid Glass. A página completa do YouTube só abre quando é mesmo precisa. Por isso a app gasta bastante menos memória do que o site num navegador. A app segue a língua do Mac (português ou inglês).
 
 <p align="center">
-  <img src="docs/video.jpg" width="800" alt="Ecrã do vídeo: leitor (em modo só áudio), título, canal, descrição e a coluna A seguir">
+  <img src="docs/video.jpg" width="800" alt="Ecrã do vídeo: leitor em modo só áudio, com os controlos e a pré-visualização da barra de tempo, e a coluna A seguir">
 </p>
 
 <p align="center">
@@ -30,13 +30,17 @@ O Lumen junta ecrãs nativos (Início, Subscrições, Biblioteca, pesquisa, cana
   <img src="docs/canal.jpg" width="395" alt="Página nativa de um canal">
 </p>
 
+<p align="center">
+  <img src="docs/perfis.jpg" width="800" alt="Ecrã Quem está a ver?, com um perfil por conta do YouTube">
+</p>
+
 > O Lumen é um projeto pessoal e não tem ligação ao YouTube nem à Google. Usa a tua conta através do próprio site e de partes internas do YouTube que não são oficiais e podem mudar.
 
 ## O que faz
 
 **Ver**
-- Início estilo app de TV: destaque grande, categorias e filas (Continuar a ver, Para ti, Subscrições, Ver mais tarde), que podes esconder e reordenar
-- Leitor leve com controlos nativos: capítulos, legendas, velocidade, qualidade, repetir e pré-visualização ao passar o rato pela barra de tempo
+- Início estilo app de TV: destaque grande, categorias e filas (Continuar a ver, Para ti, Subscrições, Ver mais tarde), que podes esconder e reordenar; recomendações variadas, sem o que já viste
+- Leitor leve com controlos nativos: capítulos com miniaturas, legendas, velocidade (lembrada por canal), qualidade, repetir, temporizador para dormir e pré-visualização ao passar o rato pela barra de tempo
 - Mini-leitor que continua a tocar enquanto navegas, imagem em imagem e ecrã inteiro
 - Continua onde paraste, incluindo os vídeos vistos noutros aparelhos; as músicas começam do início
 - "Continuar a ver" ao reabrir a app, se a fechaste a meio de um vídeo
@@ -45,14 +49,14 @@ O Lumen junta ecrãs nativos (Início, Subscrições, Biblioteca, pesquisa, cana
 **Sem distrações**
 - Anúncios bloqueados em todo o lado
 - Salta patrocínios e pedidos de subscrição com o [SponsorBlock](https://sponsor.ajay.app), de forma privada
-- "Não mostrar este canal" esconde um canal das recomendações
+- "Sem interesse" e "Não mostrar este canal" (também avisam o YouTube)
 
 **Organizar**
 - Fila: "Tocar a seguir" e "Adicionar à fila" em qualquer vídeo (botão ⋮ ou clique direito); os Mix tocam pela ordem
 - Páginas de playlist nativas: reproduzir tudo, baralhar, mudar a ordem e tirar vídeos
-- Várias contas do YouTube, cada uma com a sua sessão
+- Várias contas do YouTube, cada uma com a sua sessão, e o ecrã "Quem está a ver?" ao abrir, com a foto da conta Google
 - Gostar, Subscrever, Ver mais tarde e "Guardar em playlist…", incluindo criar playlists
-- Pesquisa com sugestões do teu histórico e filtros (tipo, data, duração)
+- Pesquisa com sugestões do teu histórico e filtros (tipo, data, duração); pesquisar no histórico
 - Histórico: pesquisar, remover vídeos e pausar/retomar o histórico do YouTube
 
 **Comunidade**
@@ -67,7 +71,7 @@ O Lumen junta ecrãs nativos (Início, Subscrições, Biblioteca, pesquisa, cana
 **Mac**
 - Tema claro, escuro ou automático
 - Atalhos de teclado (⌘/ mostra todos) e setas para andar entre os vídeos
-- Controlo opcional na barra de menus
+- Os teus vídeos no Spotlight e controlo opcional na barra de menus
 - Em Baixo consumo: no máximo 720p, imagens mais leves e menos animação
 - Avisa quando há versão nova e atualiza com um clique
 

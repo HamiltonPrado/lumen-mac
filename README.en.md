@@ -22,12 +22,16 @@
 Lumen combines native screens (Home, Subscriptions, Library, search, channels) with a light player that shows only the video, with its own Liquid Glass controls. The full YouTube page only opens when it's really needed, so the app uses much less memory than the site in a browser. The app follows your Mac's language (English or Portuguese).
 
 <p align="center">
-  <img src="docs/video.jpg" width="800" alt="Video screen: player (in audio-only mode), title, channel, description and the Up next column">
+  <img src="docs/video.jpg" width="800" alt="Video screen: player in audio-only mode, with the controls and the time bar preview, and the Up next column">
 </p>
 
 <p align="center">
   <img src="docs/pesquisa.jpg" width="395" alt="Search with filters and channels">
   <img src="docs/canal.jpg" width="395" alt="Native channel page">
+</p>
+
+<p align="center">
+  <img src="docs/perfis.jpg" width="800" alt="Who's watching? screen, with one profile per YouTube account">
 </p>
 
 > Lumen is a personal project and is not affiliated with YouTube or Google. It uses your account through the site itself and through internal YouTube interfaces that are not official and may change.
@@ -51,7 +55,7 @@ Lumen combines native screens (Home, Subscriptions, Library, search, channels) w
 - Native playlist pages: play all, shuffle, reorder and remove videos
 - Like, Subscribe, Watch later and "Save to playlist…", including creating playlists
 - Search with your history's suggestions and filters (type, date, length); search your watch history
-- Several YouTube accounts, each with its own session
+- Several YouTube accounts, each with its own session, and a "Who's watching?" screen on launch with your Google account photo
 
 **Community**
 - Read and write comments and replies

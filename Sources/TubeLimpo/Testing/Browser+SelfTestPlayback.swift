@@ -37,7 +37,7 @@ extension Browser {
             if i == 12 { print("AUDIO no fim: qualidade=\(player.quality)") }
             fflush(stdout)
         }
-        if let pos = env["TL_TEST_HOVER"].flatMap(Double.init), i == 8 { testScrubHover = pos; controlsPing += 1 }
+        if let pos = env["TL_TEST_HOVER"].flatMap(Double.init), i == 7 || i == 8 { testScrubHover = pos; controlsPing += 1 }
         if env["TL_TEST_STORYBOARD"] == "1", i == 6 {
             guard let sb = player.storyboard else { print("SB-PREVIEW sem miniaturas (direto=\(player.live))"); fflush(stdout); return }
             for t in [5.0, player.duration / 2, max(0, player.duration - 3)] {
