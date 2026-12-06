@@ -6,6 +6,42 @@ import WebKit
 /// Cenários de teste — Ecrãs e navegação: destinos, cartões, setas, atualização.
 extension Browser {
     func uiTestSteps(_ i: Int, _ env: [String: String]) {
+        if env["TL_TEST_STRESS"] == "1", i >= 3 {
+            // a app "à frente" (com TL_TEST_ACTIVE=1) enquanto o Início muda por baixo do carrossel:
+            // esconder destaques, recarregar, abrir/fechar perfis e andar com as setas, tudo em poucos segundos.
+            // Só mexe no ecrã (home.remove), nunca avisa o YouTube.
+            for _ in 0..<5 { home.autoAdvanceHero() }
+            switch i {
+            case 3, 4, 5:
+                if let id = home.hero.last?.id { home.remove(id) }
+                print("STRESS i=\(i) destaques=\(home.hero.count) índice=\(home.heroIndex)")
+            case 6:
+                while let id = home.hero.first?.id { home.remove(id); home.autoAdvanceHero() }
+                print("STRESS destaques vazios, tiques sem crash · índice=\(home.heroIndex)")
+            case 7:
+                home.reset(); home.autoAdvanceHero(); home.showHero(3)
+                showProfiles = true
+                print("STRESS depois de reset: fase=\(home.phase) destaque=\(home.currentHero?.id ?? "-")")
+            case 8:
+                showProfiles = false; showHome(forceRefresh: true)
+            case 10:
+                print("STRESS recarregado: destaques=\(home.hero.count) filas=\(home.shelves.count)")
+                moveSelection(dx: 0, dy: 1); moveSelection(dx: 1, dy: 0); moveSelection(dx: 1, dy: 0)
+            case 11:
+                print("STRESS ok (sem crash) · escolhido=\(keySelection ?? "-")")
+            default: break
+            }
+            fflush(stdout)
+        }
+        if env["TL_TEST_CRASHPROBE"] == "1", i == 1 {
+            // só lê: o relatório de crash mais recente (últimos 30 dias) e o endereço da issue, sem abrir nada
+            if let r = CrashReporter.newestReport(since: Date().addingTimeInterval(-30 * 86400)) {
+                print("CRASH \(r.appVersion) · \(r.osVersion) · \(r.exception)")
+                for f in r.frames.prefix(4) { print("CRASH   \(f)") }
+                print("CRASH endereço com \(CrashReporter.issueURL(for: r)?.absoluteString.count ?? 0) carateres")
+            } else { print("CRASH nenhum relatório") }
+            fflush(stdout)
+        }
         if env["TL_TEST_PROFILES"] == "1", i == 1 {
             // só em memória: perfis de exemplo para ver o ecrã "Quem está a ver?"
             if accounts.count < 3 {

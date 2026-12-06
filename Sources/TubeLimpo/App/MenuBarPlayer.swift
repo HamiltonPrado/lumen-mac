@@ -10,7 +10,7 @@ struct MenuBarPlayer: View {
         if let v = browser.lightVideo {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 12) {
-                    RemoteImage(urls: [v.thumbnail ?? Video.fallbackThumb(v.id)], maxPixel: 200)
+                    RemoteImage(urls: v.thumbnailURLs, maxPixel: 200)
                         .frame(width: 96, height: 54)
                         .clipShape(.rect(cornerRadius: 8))
                     VStack(alignment: .leading, spacing: 2) {

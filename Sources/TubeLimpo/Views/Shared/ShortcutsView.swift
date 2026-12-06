@@ -17,6 +17,7 @@ struct ShortcutsView: View {
             ("⇧N  ·  ⇧P", "Vídeo seguinte / anterior"),
             ("⇧⌘P", "Imagem em imagem"),
             ("⇧⌘C", "Copiar o link do vídeo"),
+            ("↑  ·  ↓", "Nos Shorts: Short anterior / seguinte (Esc sai)"),
         ]),
         ("Na app", [
             ("⌘F", "Pesquisar"),

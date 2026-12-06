@@ -12,6 +12,8 @@ struct ContentView: View {
             let light = browser.lightVideo != nil && !mini
             let fs = light && browser.playerFullscreen
             let layout = LightLayout(size: geo.size, fullscreen: fs)
+            let shortsUI = light && !fs && browser.shortsMode
+            let shortSize = ShortsLayout.playerSize(in: geo.size)
             let next = browser.lightVideo.map { browser.upNext(excluding: $0.id) } ?? []
             let afterQueue = browser.lightVideo.map { browser.upNextAfterQueue(excluding: $0.id) } ?? []
             ZStack(alignment: .top) {
@@ -23,12 +25,13 @@ struct ContentView: View {
                             .id(browser.webGeneration) // troca de WKWebView quando a memória é libertada
                             // ecrã inteiro: sem tamanho fixo — ocupa o ecrã todo (o tamanho calculado
                             // não contava com a barra escondida e deixava uma faixa em baixo)
-                            .frame(width: mini ? 320 : (light && !fs ? layout.playerWidth : nil),
-                                   height: mini ? 180 : (light && !fs ? layout.playerHeight : nil))
+                            .frame(width: mini ? 320 : (shortsUI ? shortSize.width : (light && !fs ? layout.playerWidth : nil)),
+                                   height: mini ? 180 : (shortsUI ? shortSize.height : (light && !fs ? layout.playerHeight : nil)))
                             .frame(maxWidth: fs ? .infinity : nil, maxHeight: fs ? .infinity : nil)
                             .allowsHitTesting(!browser.nativeVisible && !light && !mini) // leitor: os cliques são da app
                             .overlay {
-                                if light { PlayerOverlay(player: browser.player) }
+                                if shortsUI { ShortsOverlay(player: browser.player) }
+                                else if light { PlayerOverlay(player: browser.player) }
                                 else if mini { MiniPlayerOverlay(player: browser.player) }
                             }
                             .background(.black)
@@ -38,7 +41,7 @@ struct ContentView: View {
                             .ignoresSafeArea(.container, edges: fs ? .all : ((light || mini) ? [] : .top))
                             .opacity(browser.nativeVisible && !mini ? 0 : 1)
                             .offset(mini ? browser.miniDrag : .zero)
-                        if light, let v = browser.lightVideo, !fs {
+                        if light, let v = browser.lightVideo, !fs, !browser.shortsMode {
                             // o vídeo fica fixo; informação e comentários deslizam por baixo dele
                             ScrollView(.vertical) {
                                 VStack(alignment: .leading, spacing: 32) {
@@ -62,7 +65,10 @@ struct ContentView: View {
                             .transition(.opacity)
                         }
                     }
-                    if light && layout.wide && !fs && browser.isLiveNow && browser.showLiveChat, let v = browser.lightVideo {
+                    if shortsUI, let v = browser.lightVideo {
+                        ShortsSidePanel(shorts: browser.shorts, video: v, height: shortSize.height)
+                            .transition(.opacity)
+                    } else if light && layout.wide && !fs && browser.isLiveNow && browser.showLiveChat, let v = browser.lightVideo {
                         LiveChatColumn(videoId: v.id)
                             .padding(.top, 16)
                             .transition(.opacity)
@@ -93,6 +99,7 @@ struct ContentView: View {
                 .animation(.smooth(duration: 0.3), value: light)
                 .animation(.smooth(duration: 0.3), value: fs)
                 .animation(.smooth(duration: 0.35), value: mini)
+                .animation(.smooth(duration: 0.3), value: shortsUI)
 
                 Group {
                     if browser.showingHome {

@@ -23,11 +23,11 @@ procura primeiro pelo nome do tema (ex.: "fila" → `Browser+Queue.swift`, "barr
 |---|---|
 | `App/` | `App.swift` (entrada, menus, `Destination`, `MenuBarExtra`), `ContentView.swift` (janela), `Toolbar.swift` (barra e escudo), `WindowOverlays.swift` (barra de carregamento, "Continuar", aviso de versão nova), `WebView.swift`, `MenuBarPlayer`, `SettingsView`, `Theme`, `Preferences` (chaves `Pref.*`), `Localization` (`L(...)`) |
 | `Browser/` | `Browser`, o modelo central, dividido por temas (ver abaixo) |
-| `Models/` | Dados e estado por ecrã: `Video` (+ `ChannelInfo`, `Shelf`), `HomeModel`, `HomeRecommender`, `PageModel` + `NativePage`, `PlayerState`, `CommentsModel`, `VideoActionsModel`, `PersonalLibrary`, `ResumeStore`, `LastSession`, `ChannelBlocklist`, `NewVideoNotifier`, `Accounts`, `UpdateChecker`, `SpotlightIndex` |
+| `Models/` | Dados e estado por ecrã: `Video` (+ `ChannelInfo`, `Shelf`), `HomeModel`, `HomeRecommender`, `PageModel` + `NativePage`, `PlayerState`, `CommentsModel`, `VideoActionsModel`, `PersonalLibrary`, `ResumeStore`, `LastSession`, `ChannelBlocklist`, `NewVideoNotifier`, `Accounts`, `UpdateChecker`, `SpotlightIndex`, `ShortsModel` (lista do ecrã de Shorts), `CrashReporter` (oferece enviar o relatório de crash ao reabrir) |
 | `YouTube/` | Falar com o YouTube (ver abaixo) |
 | `Views/Home` | Início: `HomeView`, `HeroCarousel` (destaque), `Categories` (chips), `ShelfRow` (filas) |
 | `Views/Pages` | Páginas nativas (`NativePagesView`), `ChannelHeader`, `SearchBars` (filtros e canais da pesquisa), `HistoryBar` |
-| `Views/Watch` | Ecrã do vídeo (`LightWatchView`), `MiniPlayer`, `CommentsView`, `LiveChatView`, `AccountButtons`, `CastViews` |
+| `Views/Watch` | Ecrã do vídeo (`LightWatchView`), `MiniPlayer`, `CommentsView`, `LiveChatView`, `AccountButtons`, `CastViews`, `ShortsViews` (leitor vertical e painel) |
 | `Views/Watch/Player` | Controlos do leitor: `PlayerOverlay`, `ControlBar`, `Scrubber` (barra de tempo + miniaturas), `SettingsMenu`, `EndCard` |
 | `Views/Shared` | `VideoCard`, `VideoMenu` (⋮), `SuggestVideoRow`, `ArrowScrollRow`, `ImageLoader`/`RemoteImage`, `ProfilePickerView`, `SaveToPlaylistView`, `ShortcutsView`, `ClosureItem` |
 | `Testing/` | `TestMode` e os cenários `Browser+SelfTest*.swift` (só com `LUMEN_TESTS`) |
@@ -38,6 +38,7 @@ procura primeiro pelo nome do tema (ex.: "fila" → `Browser+Queue.swift`, "barr
 - `HomeFeed+Client.swift` — pedidos: identidade, língua (`youtubeLanguage`), cookies devolvidos (`cookieSink`), `signedPOST` (SAPISIDHASH), `fetchRoot`.
 - `HomeFeed+Parsing.swift` — do `ytInitialData` para `Video`/`ChannelInfo` (um formato por função).
 - `AccountAPI.swift` — gosto, subscrição, Ver mais tarde; `+Playlists`, `+Comments`, `+History` (inclui "feedback").
+- `Shorts.swift` — `ShortsFeed`: Shorts do Início/Subscrições e a sequência `reel/reel_watch_sequence` (sem fim).
 - `WatchPageAPI` (página do vídeo, comentários, helpers `J`), `SearchSuggest`, `SearchFilter`, `Storyboard`,
   `SponsorBlock`, `YouTubeTV` (DIAL/SSDP + "lounge", API não oficial), `AdBlock` (regras de rede + scripts injetados).
 
@@ -55,6 +56,7 @@ Um único `@MainActor final class Browser: ObservableObject`, dividido por pasta
 - `Playback/Browser+Player.swift` — comandos do leitor, seguinte/anterior, Mix, `upNext`, cartão final, PiP.
 - `Playback/Browser+Queue.swift` — a fila desta pessoa (Tocar a seguir / Adicionar à fila).
 - `Playback/Browser+PlayerModes.swift` — só áudio (tecla A) e chat dos diretos.
+- `Playback/Browser+Shorts.swift` — ecrã dos Shorts (`shortsMode`): ↑ ↓ mudam de Short, Esc sai, no fim passa ao seguinte.
 - `Playback/Browser+Timer.swift`, `+SponsorBlock.swift`, `+Cast.swift` (AirPlay e YouTube na TV).
 - `Library/Browser+Engagement.swift` — gosto, subscrição, Ver mais tarde, "Guardar em playlist".
 - `Library/Browser+Playlists.swift`, `+History.swift`, `+Recommendations.swift` (esconder canal, "Sem interesse").
@@ -91,7 +93,7 @@ TL_TEST_URL=watch:dQw4w9WgXcQ TL_TEST_PLAYER=1 TL_TEST_PERSIST=1 build.noindex/L
 - `TL_TEST_URL`: `home`, `page:/feed/subscriptions`, `page:search:texto`, `watch:ID`, `light:ID` ou um URL.
 - Cenários (valor `1` salvo indicação): `PLAYER`, `NAV`, `MIX`, `RELATED`, `END`, `FS`, `MINI`, `CC`, `COMMENTS`,
   `INFO`, `RESUME`, `CHIPS`, `CHIPSEL`, `FEED`, `MENUHIDE`, `SETTINGS`, `OPEN_FIRST`, `OPEN_LIVE`, `THEN_HOME`,
-  `UIPROBE`, `NOH264`, `DESTS`, `PIP`, `QUEUE`, `SB` (SponsorBlock), `NEWSTUFF` (filtros, bloqueio, playlists, avisos em simulação), `AUDIO`, `APIPROBE=endpoint|json` (só leitura), `PAGEPROBE=/caminho`, `COMMENTPROBE`, `ROUND3` (histórico/comentários/Início/continuar, só leitura), `STORYBOARD` (miniaturas da barra), `HOVER=0…1` (simula o rato na barra de tempo), `WINSIZE=LxA` (muda o tamanho da janela), `CHPATH` (cartões com endereço do canal), `CAST` (AirPlay), `DIAL` (procura TVs e descreve cada aparelho DIAL, só leitura), `SAVEDTV` (TVs guardadas ainda acessíveis sem código), `HOMEPICK` (o que o Início escolheu), `CASTUI` (painel e capa, sem ligar a TVs), `FOCUS`/`FOCUSFLOW` (quem tem o teclado: atalhos do leitor), `ACCOUNT` (só lê, não mexe na conta), `ACCOUNTPROBE=ID`, `WL=ID` (guarda e tira de Ver mais tarde; não mexe se já lá estava), `BUG=A|B|C`, `LIB=q1,q2`, `SUGGEST=q`, `APPEARANCE=light|dark`, `JS=código`.
+  `UIPROBE`, `NOH264`, `DESTS`, `PIP`, `QUEUE`, `SB` (SponsorBlock), `NEWSTUFF` (filtros, bloqueio, playlists, avisos em simulação), `AUDIO`, `APIPROBE=endpoint|json` (só leitura), `PAGEPROBE=/caminho`, `COMMENTPROBE`, `ROUND3` (histórico/comentários/Início/continuar, só leitura), `STORYBOARD` (miniaturas da barra), `HOVER=0…1` (simula o rato na barra de tempo), `WINSIZE=LxA` (muda o tamanho da janela), `CHPATH` (cartões com endereço do canal), `CAST` (AirPlay), `DIAL` (procura TVs e descreve cada aparelho DIAL, só leitura), `SAVEDTV` (TVs guardadas ainda acessíveis sem código), `HOMEPICK` (o que o Início escolheu), `CASTUI` (painel e capa, sem ligar a TVs), `FOCUS`/`FOCUSFLOW` (quem tem o teclado: atalhos do leitor), `ACCOUNT` (só lê, não mexe na conta), `ACCOUNTPROBE=ID`, `WL=ID` (guarda e tira de Ver mais tarde; não mexe se já lá estava), `BUG=A|B|C`, `LIB=q1,q2`, `SUGGEST=q`, `APPEARANCE=light|dark`, `JS=código`, `PROFILES` (perfis de exemplo em memória), `GPHOTO` (foto da conta Google, só leitura), `CRASHPROBE` (lê o último relatório de crash), `STRESS` + `ACTIVE=1` (carrossel e Início a mudar com a app "à frente"), `SHORTS`/`SHORTSEQ` (ecrã dos Shorts e sequência), `SHORTSPROBE` (formato dos Shorts, só leitura).
 - Isolar problemas: `NOPAGE=1`, `NOCLEAN=1`, `NORULES=1` (desligam cada parte do bloqueio), `UA=…` (outra identidade).
 - Capturas: `TL_TEST_WINSHOT=ficheiro.png` (+ `TL_TEST_WINSHOT_AT=n`, passo de 2,5 s), `TL_TEST_SHOT` (só a WebView).
 - Para acrescentar um cenário: um bloco `if env["TL_TEST_…"]` no ficheiro do tema (`Browser+SelfTestAccount/Playback/Cast/UI.swift`);

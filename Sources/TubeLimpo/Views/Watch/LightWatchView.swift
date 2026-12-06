@@ -278,7 +278,7 @@ private struct UpNextRow: View {
                 }
                 Color.clear
                     .frame(width: 144, height: 81)
-                    .overlay { RemoteImage(urls: [video.thumbnail ?? Video.fallbackThumb(video.id)], maxPixel: 288) }
+                    .overlay { RemoteImage(urls: video.thumbnailURLs, maxPixel: 288) }
                     .overlay(alignment: .bottomTrailing) {
                         if let b = video.badge {
                             Text(b == "EM DIRETO" ? L("EM DIRETO") : b)

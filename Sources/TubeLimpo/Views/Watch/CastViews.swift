@@ -135,7 +135,7 @@ struct CastCover: View {
     let airplay: Bool
 
     var body: some View {
-        let thumb = [video.thumbnail ?? Video.fallbackThumb(video.id), Video.fallbackThumb(video.id)]
+        let thumb = video.thumbnailURLs
         GeometryReader { geo in
             ZStack {
                 Color.black

@@ -77,7 +77,7 @@ struct TubeLimpoApp: App {
 
 enum Destination: String, CaseIterable, Identifiable {
     case home, subscriptions, history, watchLater, liked, playlists, you
-    case music, gaming, news, sports
+    case shorts, music, gaming, news, sports
 
     var id: String { rawValue }
 
@@ -89,7 +89,7 @@ enum Destination: String, CaseIterable, Identifiable {
         switch self {
         case .home, .subscriptions: .watch
         case .history, .watchLater, .liked, .playlists, .you: .library
-        case .music, .gaming, .news, .sports: .explore
+        case .shorts, .music, .gaming, .news, .sports: .explore
         }
     }
 
@@ -102,6 +102,7 @@ enum Destination: String, CaseIterable, Identifiable {
         case .watchLater: L("Ver mais tarde")
         case .liked: L("Vídeos de que gostei")
         case .playlists: L("Playlists")
+        case .shorts: L("Shorts")
         case .music: L("Música")
         case .gaming: L("Jogos")
         case .news: L("Notícias")
@@ -118,6 +119,7 @@ enum Destination: String, CaseIterable, Identifiable {
         case .watchLater: "clock"
         case .liked: "heart"
         case .playlists: "music.note.list"
+        case .shorts: "play.rectangle.on.rectangle"
         case .music: "music.note"
         case .gaming: "gamecontroller"
         case .news: "newspaper"
@@ -134,6 +136,7 @@ enum Destination: String, CaseIterable, Identifiable {
         case .liked: .pink
         case .playlists: .purple
         case .you: .gray
+        case .shorts: .red
         case .music: .pink
         case .gaming: .green
         case .news: .cyan
@@ -150,6 +153,7 @@ enum Destination: String, CaseIterable, Identifiable {
         case .watchLater: "/playlist?list=WL"
         case .liked: "/playlist?list=LL"
         case .playlists: "/feed/playlists"
+        case .shorts: "/shorts"
         case .music: "/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"
         case .gaming: "/gaming"
         case .news: "/channel/UCYfdidRxbB8Qhf0Nx7ioOYw"

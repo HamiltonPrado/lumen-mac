@@ -4,8 +4,8 @@
 #   ./build-app.sh --tests  → build.noindex/LumenTests.app  (debug, com LUMEN_TESTS e as variáveis TL_TEST_*)
 set -e
 cd "$(dirname "$0")"
-VERSION=3.4.1     # versão que aparece na app e que o aviso de atualizações compara com o GitHub
-BUILD=9
+VERSION=3.5     # versão que aparece na app e que o aviso de atualizações compara com o GitHub
+BUILD=10
 if [ "$1" = "--tests" ]; then CONF=debug; APP=build.noindex/LumenTests.app
 else CONF=release; APP=build.noindex/Lumen.app; fi
 swift build -c $CONF
@@ -90,12 +90,22 @@ tell application "Finder"
     set arrangement of opts to not arranged
     set icon size of opts to 112
     set text size of opts to 13
-    try
-      set background picture of opts to file ".background:fundo.tiff"
-    on error
-      delay 2
-      set background picture of opts to (POSIX file "/Volumes/$VOL/.background/fundo.tiff" as alias)
-    end try
+    -- a pasta escondida do fundo às vezes demora a aparecer ao Finder: tenta durante uns segundos
+    set done to false
+    repeat with k from 1 to 8
+      try
+        set background picture of opts to file ".background:fundo.tiff"
+        set done to true
+      on error
+        try
+          set background picture of opts to (file "fundo.tiff" of folder ".background" of disk "$VOL")
+          set done to true
+        end try
+      end try
+      if done then exit repeat
+      delay 1
+    end repeat
+    if not done then error "fundo do instalador não encontrado"
     set position of item "Lumen.app" of container window to {165, 180}
     set position of item "Aplicações" of container window to {495, 180}
     update without registering applications

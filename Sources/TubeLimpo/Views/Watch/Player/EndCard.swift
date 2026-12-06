@@ -33,7 +33,7 @@ struct EndCard: View {
             HStack(alignment: .top, spacing: 12) {
                 Color.clear
                     .frame(width: 160, height: 90)
-                    .overlay { RemoteImage(urls: [next.thumbnail ?? Video.fallbackThumb(next.id)], maxPixel: 320) }
+                    .overlay { RemoteImage(urls: next.thumbnailURLs, maxPixel: 320) }
                     .clipShape(.rect(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(next.title)

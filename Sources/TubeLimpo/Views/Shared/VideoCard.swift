@@ -58,7 +58,7 @@ struct VideoCard: View {
             .aspectRatio(16 / 9, contentMode: .fit)
             .frame(width: width)
             .overlay {
-                RemoteImage(urls: [video.thumbnail ?? Video.fallbackThumb(video.id)], maxPixel: Int((width ?? 360) * 2))
+                RemoteImage(urls: video.thumbnailURLs, maxPixel: Int((width ?? 360) * 2))
             }
             .overlay(alignment: .bottomTrailing) {
                 if let badge = video.badge {

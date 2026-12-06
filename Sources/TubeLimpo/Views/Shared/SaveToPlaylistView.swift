@@ -66,7 +66,7 @@ struct SaveToPlaylistView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
-                RemoteImage(urls: [video.thumbnail ?? Video.fallbackThumb(video.id)], maxPixel: 160)
+                RemoteImage(urls: video.thumbnailURLs, maxPixel: 160)
                     .frame(width: 80, height: 45)
                     .clipShape(.rect(cornerRadius: 6))
                 VStack(alignment: .leading, spacing: 2) {

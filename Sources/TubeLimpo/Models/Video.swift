@@ -27,6 +27,17 @@ struct Video: Identifiable, Hashable, Sendable {
 
     static func fallbackThumb(_ id: String) -> URL { URL(string: "https://i.ytimg.com/vi/\(id)/hq720.jpg")! }
 
+    /// Miniatura e alternativas, por ordem: a que veio do YouTube pode ter expirado (endereços assinados),
+    /// o hq720 não existe em vídeos antigos e os diretos têm imagens próprias. A vista tenta uma a uma.
+    var thumbnailURLs: [URL] {
+        var names = ["hq720.jpg", "hqdefault.jpg", "mqdefault.jpg"]
+        if badge == "EM DIRETO" { names.insert("hqdefault_live.jpg", at: 0) }
+        var list = [thumbnail].compactMap { $0 } + names.compactMap { URL(string: "https://i.ytimg.com/vi/\(id)/\($0)") }
+        var seen = Set<String>()
+        list.removeAll { !seen.insert($0.absoluteString).inserted }
+        return list
+    }
+
     /// Imagem grande para o destaque (maxres nem sempre existe; a vista recua para hq).
     var heroImage: URL { URL(string: "https://i.ytimg.com/vi/\(id)/maxresdefault.jpg")! }
     var heroFallback: URL { URL(string: "https://i.ytimg.com/vi/\(id)/hqdefault.jpg")! }

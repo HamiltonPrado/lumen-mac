@@ -28,7 +28,7 @@ struct ContinueBar: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            RemoteImage(urls: [saved.video.thumbnail ?? Video.fallbackThumb(saved.id)], maxPixel: 160)
+            RemoteImage(urls: saved.video.thumbnailURLs, maxPixel: 160)
                 .frame(width: 80, height: 45)
                 .clipShape(.rect(cornerRadius: 6))
             VStack(alignment: .leading, spacing: 2) {

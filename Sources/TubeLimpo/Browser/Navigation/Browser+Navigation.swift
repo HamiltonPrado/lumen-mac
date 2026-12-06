@@ -39,6 +39,7 @@ extension Browser {
 
     func go(_ d: Destination) {
         if d == .home { showHome(); return }
+        if d == .shorts { openShorts(); return }
         if d == .music, home.chips.contains(where: { $0.title == "Música" }) || home.phase != .loaded {
             // a categoria "Música" do Início é feita à medida (o canal Música do YouTube quase não tem vídeos)
             showHome()
@@ -73,6 +74,7 @@ extension Browser {
     /// - Parameter keepPlace: com o mini-leitor ativo, troca o vídeo sem sair da página onde se está
     func open(_ v: Video, keepPlace: Bool = false) {
         if openPlaylistPage(v) { return }
+        if shortsMode, !shorts.contains(v.id) { shortsMode = false }   // abriu um vídeo normal: sai dos Shorts
         if let cur = lightVideo, cur.id != v.id, !goingBack {
             playedStack.append(cur)
             if playedStack.count > 50 { playedStack.removeFirst() }
@@ -147,6 +149,7 @@ extension Browser {
                            channelPath: info.ownerPath ?? cur.channelPath)
         lightVideo = better
         title = better.title
+        if shortsMode { shorts.update(better) }
         if cur.playlistId != nil || cur.title.isEmpty { library.recordPlay(better) }
     }
 

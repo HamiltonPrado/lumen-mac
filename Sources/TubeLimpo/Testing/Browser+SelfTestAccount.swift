@@ -6,6 +6,22 @@ import WebKit
 /// Cenários de teste — Conta e biblioteca: estado da conta, Ver mais tarde, playlists, histórico, comentários, Início (só leitura salvo indicação).
 extension Browser {
     func accountTestSteps(_ i: Int, _ env: [String: String]) {
+        if env["TL_TEST_SHORTSPROBE"] == "1", i == 2 {
+            // só lê: onde vêm os Shorts e com que forma
+            let store = webView.configuration.websiteDataStore
+            Task {
+                let (cookie, _) = await HomeFeed.cookieHeader(from: store)
+                for path in ["/", "/feed/subscriptions", "/results?search_query=gatos&sp=EgIQCQ%3D%3D", "/@RickAstleyYT/shorts"] {
+                    guard let root = try? await HomeFeed.fetchRoot(path: path, cookie: cookie) else { print("SHORTS \(path) sem dados"); continue }
+                    let a = J.all("shortsLockupViewModel", in: root), b = J.all("reelItemRenderer", in: root)
+                    print("SHORTS \(path): lockup=\(a.count) reelItem=\(b.count)")
+                    if let f = a.first, let d = try? JSONSerialization.data(withJSONObject: f), let s = String(data: d, encoding: .utf8) {
+                        print("SHORTS exemplo: " + String(s.prefix(1800)))
+                    }
+                }
+                fflush(stdout)
+            }
+        }
         if env["TL_TEST_GPHOTO"] == "1", i == 2 {
             // só lê: a foto da conta Google com sessão (não guarda nada)
             let store = webView.configuration.websiteDataStore

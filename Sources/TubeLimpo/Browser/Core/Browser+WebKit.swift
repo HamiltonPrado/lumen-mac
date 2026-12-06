@@ -150,6 +150,7 @@ extension Browser: WKScriptMessageHandler {
             if player.ended, !endedHandled, lightVideo != nil {
                 endedHandled = true
                 if player.loop { seek(to: 0); playerCommand("play"); endedHandled = false }
+                else if shortsMode { nextShort() }   // Shorts: passa logo ao seguinte
                 else { handleEndedWithNext() }
             }
             return

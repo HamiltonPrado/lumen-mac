@@ -56,6 +56,8 @@ final class Browser: NSObject, ObservableObject {
     let library = PersonalLibrary()
     /// Gosto e subscrição do vídeo aberto
     let actions = VideoActionsModel()
+    /// Lista de Shorts do ecrã vertical
+    let shorts = ShortsModel()
 
     // MARK: - Navegação
 
@@ -87,7 +89,7 @@ final class Browser: NSObject, ObservableObject {
     /// Vídeo aberto no leitor leve (só o vídeo, sem o site completo — ~3× menos RAM)
     @Published var lightVideo: Video? {
         didSet {
-            if lightVideo == nil { miniPlayer = false }
+            if lightVideo == nil { miniPlayer = false; shortsMode = false }
             if lightVideo == nil, oldValue != nil { LastSession.clear() }   // só quando se sai mesmo de um vídeo
         }
     }
@@ -96,6 +98,8 @@ final class Browser: NSObject, ObservableObject {
     /// Canto onde o mini-leitor está e o arrasto em curso
     @Published var miniCorner: Alignment = .bottomTrailing
     @Published var miniDrag: CGSize = .zero
+    /// Ecrã dos Shorts: leitor vertical ao centro, ↑ ↓ mudam de Short (Playback/Browser+Shorts.swift)
+    @Published var shortsMode = false
     /// Leitor em ecrã inteiro (janela em full screen, só o vídeo)
     @Published var playerFullscreen = false
     /// Vídeo que já se viu estar em direto (o estado do leitor oscila; isto não)
@@ -213,6 +217,7 @@ final class Browser: NSObject, ObservableObject {
         library.onChange = { [weak self] in if let l = self?.library { SpotlightIndex.scheduleUpdate(l) } }
         SpotlightIndex.scheduleUpdate(library)
         UpdateChecker.shared.checkIfDue()
+        if !TestMode.isOn { CrashReporter.checkOnLaunch() }
         // várias contas: pergunta quem está a ver (em testes só com TL_TEST_PROFILES)
         if accounts.count >= 2, UserDefaults.standard.bool(forKey: Pref.askProfile), !TestMode.isOn || TestMode.flag("PROFILES") {
             showProfiles = true

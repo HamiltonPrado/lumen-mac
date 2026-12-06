@@ -65,8 +65,8 @@ final class RemoteImageModel: ObservableObject {
         let maxPixel = ProcessInfo.processInfo.isLowPowerModeEnabled ? max(64, requested * 3 / 5) : requested
         guard let first = urls.first, current != first else { return }
         current = first
-        if let img = ImageLoader.shared.cached(first, maxPixel: maxPixel) { image = img; return }
-        image = nil
+        if let img = ImageLoader.shared.cached(first, maxPixel: maxPixel) { image = img; failed = false; return }
+        image = nil; failed = false
         Task {
             for u in urls {
                 if let img = await ImageLoader.shared.image(u, maxPixel: maxPixel) {
@@ -92,6 +92,15 @@ struct RemoteImage: View {
                     .resizable()
                     .aspectRatio(contentMode: .fill)
                     .transition(.opacity)
+            } else if model.failed {
+                // nenhuma das imagens existe (ex.: vídeo apagado): um ícone discreto em vez de um quadrado vazio
+                GeometryReader { g in
+                    Image(systemName: "play.rectangle")
+                        .font(.system(size: max(12, min(g.size.width, g.size.height) * 0.28), weight: .light))
+                        .foregroundStyle(.tertiary)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .accessibilityHidden(true)
             }
         }
         .onAppear { model.load(urls, maxPixel: maxPixel) }

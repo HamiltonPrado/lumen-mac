@@ -44,6 +44,7 @@ Lumen combines native screens (Home, Subscriptions, Library, search, channels) w
 - Mini player that keeps playing while you browse, picture in picture and full screen
 - Resumes where you left off, including videos watched on other devices; songs start from the beginning
 - Audio-only mode (A key) for music and podcasts
+- Shorts on their own vertical screen, switching with ↑ ↓
 
 **No distractions**
 - Ads blocked everywhere

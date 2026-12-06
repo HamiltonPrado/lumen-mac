@@ -45,6 +45,7 @@ O Lumen junta ecrãs nativos (Início, Subscrições, Biblioteca, pesquisa, cana
 - Continua onde paraste, incluindo os vídeos vistos noutros aparelhos; as músicas começam do início
 - "Continuar a ver" ao reabrir a app, se a fechaste a meio de um vídeo
 - Modo só áudio (tecla A), com imagem desligada e qualidade mínima, para música e podcasts
+- Shorts num ecrã próprio, na vertical, a mudar com ↑ ↓
 
 **Sem distrações**
 - Anúncios bloqueados em todo o lado

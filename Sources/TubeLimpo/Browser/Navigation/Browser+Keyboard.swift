@@ -34,8 +34,11 @@ extension Browser {
             case 49: self.togglePlay()                                   // espaço
             case 123: self.seek(by: -5)                                  // ←
             case 124: self.seek(by: 5)                                   // →
+            case 126 where self.shortsMode && !self.miniPlayer: self.previousShort()          // ↑ Short anterior
+            case 125 where self.shortsMode && !self.miniPlayer: self.nextShort()              // ↓ Short seguinte
             case 126: self.setVolume(min(1, self.player.volume + 0.1))   // ↑
             case 125: self.setVolume(max(0, self.player.volume - 0.1))   // ↓
+            case 53 where self.shortsMode && !self.miniPlayer && !self.playerFullscreen: self.exitShorts()   // esc: sai dos Shorts
             case 53: if self.playerFullscreen { self.toggleFullscreen() } else { return e } // esc
             default:
                 switch e.charactersIgnoringModifiers?.lowercased() {

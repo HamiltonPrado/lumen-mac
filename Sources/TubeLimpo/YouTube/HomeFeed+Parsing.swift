@@ -240,4 +240,45 @@ extension HomeFeed {
         if s.hasPrefix("//") { s = "https:" + s }
         return URL(string: s)
     }
+
+    // MARK: - Shorts
+
+    /// Shorts de uma página (Início, Subscrições, pesquisa, separador Shorts de um canal) e o
+    /// `sequenceParams` do primeiro, que serve para pedir mais Shorts à sequência do YouTube.
+    static func parseShorts(_ root: Any) -> (videos: [Video], sequence: String?) {
+        var out: [Video] = [], seen = Set<String>(), sequence: String?
+        for any in all(key: "shortsLockupViewModel", in: root) {
+            guard let l = any as? [String: Any],
+                  let ep = first(key: "reelWatchEndpoint", in: l["onTap"] ?? [:]) as? [String: Any],
+                  let id = ep["videoId"] as? String, seen.insert(id).inserted else { continue }
+            if sequence == nil { sequence = ep["sequenceParams"] as? String }
+            let o = l["overlayMetadata"] as? [String: Any]
+            let title = ((o?["primaryText"] as? [String: Any])?["content"] as? String) ?? ""
+            let views = ((o?["secondaryText"] as? [String: Any])?["content"] as? String) ?? ""
+            out.append(short(id: id, title: title, meta: views, endpoint: ep))
+        }
+        for any in all(key: "reelItemRenderer", in: root) {   // formato antigo
+            guard let r = any as? [String: Any], let id = r["videoId"] as? String, seen.insert(id).inserted else { continue }
+            out.append(short(id: id, title: text(r["headline"]), meta: text(r["viewCountText"]), endpoint: [:]))
+        }
+        return (out, sequence)
+    }
+
+    /// Resposta de reel/reel_watch_sequence: só os ids (o título chega quando o Short abre) e o token seguinte
+    static func parseShortsSequence(_ root: Any) -> (videos: [Video], next: String?) {
+        let entries = (root as? [String: Any])?["entries"] as? [Any] ?? []
+        let videos: [Video] = entries.compactMap { e in
+            guard let ep = first(key: "reelWatchEndpoint", in: e) as? [String: Any], let id = ep["videoId"] as? String else { return nil }
+            return short(id: id, title: "", meta: "", endpoint: ep)
+        }
+        let next = first(key: "continuationCommand", in: (root as? [String: Any])?["continuationEndpoint"] ?? [:])
+            .flatMap { ($0 as? [String: Any])?["token"] as? String }
+        return (videos, next)
+    }
+
+    private static func short(id: String, title: String, meta: String, endpoint: [String: Any]) -> Video {
+        let thumb = ((endpoint["thumbnail"] as? [String: Any])?["thumbnails"] as? [[String: Any]])?.first?["url"] as? String
+        return Video(id: id, playlistId: nil, title: title, channel: "", meta: meta, badge: "Short",
+                     thumbnail: url(thumb) ?? URL(string: "https://i.ytimg.com/vi/\(id)/frame0.jpg"), avatar: nil, progress: nil)
+    }
 }

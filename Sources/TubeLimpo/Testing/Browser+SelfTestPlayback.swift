@@ -6,6 +6,26 @@ import WebKit
 /// Cenários de teste — Leitor: fila, SponsorBlock, só áudio, barra de tempo, retomar, PiP e teclado.
 extension Browser {
     func playbackTestSteps(_ i: Int, _ env: [String: String]) {
+        if env["TL_TEST_SHORTS"] == "1" {
+            // ecrã dos Shorts: abre, passa ao seguinte (↓), outra vez, e volta (↑)
+            if i == 1 { openShorts() }
+            if env["TL_TEST_SHORTSEQ"] == "1", i == 5 {
+                // salta para perto do fim da lista: tem de ir buscar mais à sequência do YouTube
+                let store = webView.configuration.websiteDataStore
+                Task {
+                    let before = shorts.items.count
+                    for _ in 0..<before { _ = await shorts.move(by: 1, store: store) }
+                    try? await Task.sleep(for: .seconds(3))
+                    print("SHORTSEQ antes=\(before) depois=\(shorts.items.count) pos=\(shorts.index) seguinte=\(shorts.hasNext)"); fflush(stdout)
+                }
+            }
+            if i == 7 || i == 10 { nextShort() }
+            if i == 12 { previousShort() }
+            if [4, 6, 9, 11, 13].contains(i) {
+                print("SHORTS i=\(i) modo=\(shortsMode) lista=\(shorts.items.count) pos=\(shorts.index) '\(lightVideo?.title.prefix(30) ?? "-")' canal='\(lightVideo?.channel ?? "-")' t=\(Int(player.time))/\(Int(player.duration)) a tocar=\(!player.paused)")
+            }
+            fflush(stdout)
+        }
         if env["TL_TEST_QUEUE"] == "1" {
             // fila: abre um vídeo, junta dois (um "a seguir", outro no fim) e avança
             let pool = home.hero + home.shelves.flatMap(\.videos).filter { $0.playlistId == nil }
