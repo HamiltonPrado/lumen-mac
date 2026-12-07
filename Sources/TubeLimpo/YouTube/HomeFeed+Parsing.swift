@@ -127,7 +127,7 @@ extension HomeFeed {
             meta: lockupStats(parts),
             badge: badges.first.map(normalizeBadge),
             thumbnail: bestImage(in: l["contentImage"] ?? [:]) ?? Video.fallbackThumb(videoId),
-            avatar: bestImage(in: (meta?["image"]) ?? [:], smallest: true),
+            avatar: bestImage(in: (meta?["image"]) ?? [:]),
             progress: progress.map { $0 / 100 },
             channelPath: channelPath(in: meta?["image"]) ?? channelPath(in: meta?["metadata"])
         )
@@ -149,7 +149,7 @@ extension HomeFeed {
         }) { badge = "EM DIRETO" }
         let pct = (first(key: "thumbnailOverlayResumePlaybackRenderer", in: r) as? [String: Any])?["percentDurationWatched"] as? Double
         let thumbs = ((r["thumbnail"] as? [String: Any])?["thumbnails"] as? [[String: Any]]) ?? []
-        let avatar = (first(key: "channelThumbnailWithLinkRenderer", in: r)).flatMap { bestImage(in: $0, smallest: true) }
+        let avatar = (first(key: "channelThumbnailWithLinkRenderer", in: r)).flatMap { bestImage(in: $0) }
         var v = Video(
             id: videoId, playlistId: nil, title: title, channel: channel, meta: meta,
             badge: badge.isEmpty ? nil : badge,

@@ -23,15 +23,7 @@ struct ChannelHeader: View {
             .padding(.bottom, info?.banner == nil ? 40 : 0) // sem banner: espaço para o avatar
 
             HStack(alignment: .center, spacing: 16) {
-                Group {
-                    if let avatar = info?.avatar {
-                        RemoteImage(urls: [avatar], maxPixel: 240)
-                    } else {
-                        Circle().fill(.primary.opacity(0.08))
-                    }
-                }
-                .frame(width: 96, height: 96)
-                .clipShape(Circle())
+                ChannelAvatar(url: info?.avatar, name: info?.title ?? fallbackTitle, size: 96)
                 .overlay(Circle().stroke(Color.appBackground, lineWidth: 4))
                 .offset(y: -32)
                 .padding(.bottom, -32)

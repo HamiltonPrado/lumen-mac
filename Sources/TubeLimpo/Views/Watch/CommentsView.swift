@@ -85,15 +85,8 @@ private struct CommentRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Group {
-                if let a = comment.avatar {
-                    RemoteImage(urls: [a], maxPixel: isReply ? 56 : 80)
-                } else {
-                    Circle().fill(.primary.opacity(0.1))
-                }
-            }
-            .frame(width: isReply ? 28 : 36, height: isReply ? 28 : 36)
-            .clipShape(Circle())
+            ChannelAvatar(url: comment.avatar, name: comment.author.trimmingCharacters(in: CharacterSet(charactersIn: "@")),
+                          size: isReply ? 28 : 36)
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {

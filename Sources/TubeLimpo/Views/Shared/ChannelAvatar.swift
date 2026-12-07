@@ -1,0 +1,65 @@
+import SwiftUI
+
+/// Foto de um canal (ou de quem comenta), sempre redonda e nítida.
+/// Pede ao YouTube a foto no tamanho certo para o ecrã Retina (o YouTube costuma dar 68–88 px),
+/// e enquanto carrega, ou se não houver foto, mostra a inicial num círculo com a cor do canal.
+struct ChannelAvatar: View {
+    let url: URL?
+    let name: String
+    let size: CGFloat
+    @StateObject private var model = RemoteImageModel()
+
+    var body: some View {
+        ZStack {
+            placeholder
+            if let img = model.image {
+                Image(nsImage: img)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)
+                    .transition(.opacity)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+        .overlay(Circle().strokeBorder(.primary.opacity(0.1), lineWidth: 0.5))   // fotos escuras não se perdem no fundo
+        .accessibilityHidden(true)
+        .onAppear(perform: load)
+        .onChange(of: url) { load() }
+    }
+
+    private var placeholder: some View {
+        let initial = name.trimmingCharacters(in: .whitespaces).first.map { String($0).uppercased() } ?? ""
+        return ZStack {
+            Circle().fill(LinearGradient(colors: [color, color.opacity(0.75)], startPoint: .topLeading, endPoint: .bottomTrailing))
+            Text(initial)
+                .font(.system(size: size * 0.44, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white)
+        }
+        .opacity(initial.isEmpty ? 0.35 : 1)
+    }
+
+    /// A mesma cor para o mesmo canal, sempre (hash estável, não o de Swift que muda a cada arranque)
+    private var color: Color {
+        let palette: [Color] = [.indigo, .pink, .teal, .orange, .purple, .blue, .green, .red, .mint, .brown]
+        let h = name.unicodeScalars.reduce(UInt32(5381)) { ($0 &* 33) &+ $1.value }
+        return palette[Int(h % UInt32(palette.count))]
+    }
+
+    private func load() {
+        guard let url else { return }
+        let px = Int(size * 2)   // Retina
+        model.load([Self.sized(url, pixels: px), url], maxPixel: px)
+    }
+
+    /// As fotos de canal (yt3.ggpht.com / googleusercontent.com) escolhem o tamanho no fim do link: "=s88-c-k-…".
+    /// Troca-se pelo tamanho pedido (arredondado para cima a um tamanho comum, para aproveitar a cache).
+    nonisolated static func sized(_ url: URL, pixels: Int) -> URL {
+        let host = url.host ?? ""
+        guard host.hasSuffix("ggpht.com") || host.hasSuffix("googleusercontent.com") else { return url }
+        let steps = [48, 88, 176, 240, 400, 800]
+        let s = steps.first { $0 >= pixels } ?? 800
+        let str = url.absoluteString
+        guard let r = str.range(of: #"=s\d+"#, options: .regularExpression) else { return url }
+        return URL(string: str.replacingCharacters(in: r, with: "=s\(s)")) ?? url
+    }
+}

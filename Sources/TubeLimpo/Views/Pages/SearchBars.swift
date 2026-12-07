@@ -24,12 +24,7 @@ struct ChannelResultCard: View {
     var body: some View {
         Button { browser.openChannel(channel.path, name: channel.name) } label: {
             HStack(spacing: 12) {
-                Group {
-                    if let a = channel.avatar { RemoteImage(urls: [a], maxPixel: 128) }
-                    else { Circle().fill(.primary.opacity(0.1)) }
-                }
-                .frame(width: 56, height: 56)
-                .clipShape(Circle())
+                ChannelAvatar(url: channel.avatar, name: channel.name, size: 56)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(channel.name).font(.system(size: 15, weight: .semibold)).lineLimit(1)
                     Text([channel.handle, channel.subscribers].filter { !$0.isEmpty }.joined(separator: " · "))

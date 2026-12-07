@@ -13,10 +13,8 @@ struct VideoCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 thumbnail
                 HStack(alignment: .top, spacing: 8) {
-                    if let avatar = video.avatar {
-                        RemoteImage(urls: [avatar], maxPixel: 64)
-                            .frame(width: 28, height: 28)
-                            .clipShape(Circle())
+                    if video.avatar != nil || !video.channel.isEmpty {
+                        ChannelAvatar(url: video.avatar, name: video.channel, size: 36)
                             .modifier(OpensChannel(video: video))
                     }
                     VStack(alignment: .leading, spacing: 4) {

@@ -145,14 +145,13 @@ private struct ChannelChip: View {
     private func chipLabel(name: String, chevron: String) -> some View {
         HStack(spacing: 8) {
             Group {
-                if let a = video.avatar { RemoteImage(urls: [a], maxPixel: 80) }
+                if let a = video.avatar { ChannelAvatar(url: a, name: name, size: 40) }
                 else {
                     Circle().fill(.primary.opacity(0.12))
-                        .overlay(Image(systemName: "person.2.fill").font(.system(size: 12)))
+                        .overlay(Image(systemName: "person.2.fill").font(.system(size: 14)))
+                        .frame(width: 40, height: 40)
                 }
             }
-            .frame(width: 32, height: 32)
-            .clipShape(Circle())
             Text(name).font(.system(size: 15, weight: .semibold)).lineLimit(1)
             Image(systemName: chevron).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
         }
@@ -163,16 +162,8 @@ private struct ChannelChip: View {
             if let p = video.channelPath { browser.openChannel(p, name: video.channel) }
         } label: {
             HStack(spacing: 8) {
-                Group {
-                    if let a = video.avatar {
-                        RemoteImage(urls: [a], maxPixel: 80)
-                    } else {
-                        Circle().fill(.primary.opacity(0.12))
-                            .overlay(Text(video.channel.prefix(1)).font(.system(size: 13, weight: .semibold)))
-                    }
-                }
-                .frame(width: 32, height: 32)
-                .clipShape(Circle())
+                ChannelAvatar(url: video.avatar, name: video.channel, size: 40)
+                    .redacted(reason: video.channel.isEmpty ? .placeholder : [])
                 Text(video.channel.isEmpty ? "Canal" : video.channel)
                     .font(.system(size: 15, weight: .semibold))
                     .lineLimit(1)
