@@ -59,7 +59,9 @@ enum Accounts {
         let ytPhoto = (J.first("thumbnails", in: h["accountPhoto"] ?? [:]) as? [[String: Any]])?.last?["url"] as? String
         guard !name.isEmpty else { return nil }
         // a foto do canal do YouTube muitas vezes é só a inicial gerada; a da conta Google é a que a pessoa escolheu
-        let photo = await googlePhoto(store: store) ?? ytPhoto
+        let gPhoto = await googlePhoto(store: store)
+        if TestMode.isOn { print("ACCOUNT \(id.prefix(8)) google=\(gPhoto ?? "-") yt=\(ytPhoto ?? "-")") }
+        let photo = gPhoto ?? ytPhoto
         var l = list
         if let i = l.firstIndex(where: { $0.id == id }) {
             l[i].name = name; l[i].handle = handle; l[i].photo = photo
@@ -69,6 +71,8 @@ enum Accounts {
         list = l
         return l
     }
+
+    static func isDefaultGooglePhoto(_ s: String) -> Bool { s.contains("/AAAAAAAAAAI/AAAAAAAAAAA/") }
 
     /// Foto da conta Google com sessão neste cofre (a mesma do canto do Gmail).
     /// `ListAccounts` devolve as contas Google com sessão: [["gaia.l.a", 1, nome, email, foto, …], …].
@@ -90,6 +94,8 @@ enum Accounts {
         // a primeira com sessão válida (índice 9 = 1); cada cofre do Lumen tem normalmente só uma
         let a = accounts.first { $0.count > 9 && ($0[9] as? Int) == 1 } ?? accounts.first
         guard let a, a.count > 4, var s = a[4] as? String, s.hasPrefix("http") else { return nil }
+        // sem foto escolhida a Google devolve a silhueta genérica (".../AAAAAAAAAAI/AAAAAAAAAAA/..."): aí fica a do YouTube
+        if isDefaultGooglePhoto(s) { return nil }
         // tamanho maior que o predefinido (s48), para o ecrã dos perfis
         // o tamanho vem no caminho (".../s48-c/photo.jpg") ou no fim ("...=s48-c")
         if let r = s.range(of: #"/s\d+(-c)?/"#, options: .regularExpression) { s.replaceSubrange(r, with: "/s400-c/") }

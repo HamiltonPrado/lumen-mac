@@ -91,7 +91,13 @@ extension Browser {
     /// Lê o nome e a foto da conta em uso (depois de iniciar sessão, e uma vez por arranque)
     func refreshActiveAccountInfo() {
         let id = activeAccountId, store = webView.configuration.websiteDataStore
-        Task { if let l = await Accounts.refreshInfo(id: id, store: store) { accounts = l } }
+        Task {
+            if let l = await Accounts.refreshInfo(id: id, store: store) { accounts = l }
+            // as outras contas também (o nome ou a foto podem ter mudado; cada uma usa o seu cofre)
+            for a in Accounts.list where a.id != id {
+                if let l = await Accounts.refreshInfo(id: a.id, store: Accounts.store(for: a.id)) { accounts = l }
+            }
+        }
     }
 }
 

@@ -169,6 +169,10 @@ extension Browser {
             if i == 10 { print("PLAYLIST baralhada: a tocar '\(lightVideo?.title.prefix(30) ?? "-")' fila=\(queue.count) '\(queueTitle)' seguinte='\(nextVideo?.title.prefix(25) ?? "-")'") }
             fflush(stdout)
         }
+        if env["TL_TEST_ACCINFO"] == "1" {   // nome e foto das contas (só leitura), depois o "Quem está a ver?"
+            if i == 2 { refreshActiveAccountInfo() }
+            if i == 6 { showProfiles = true }
+        }
         if env["TL_TEST_ACCOUNTS"] == "1" {
             // junta uma conta de teste (cofre vazio), muda para ela, volta à principal e apaga-a
             if i == 2 { refreshActiveAccountInfo() }
