@@ -396,3 +396,11 @@
 "SponsorBlock" = "SponsorBlock";
 "Canais bloqueados" = "Blocked Channels";
 "Contas" = "Accounts";
+"Tirar da fila" = "Remove from Queue";
+"Arrasta para mudar a ordem · desliza para a esquerda para tirar" = "Drag to reorder · swipe left to remove";
+"Partilhar" = "Share";
+"Partilhar a partir de %@" = "Share from %@";
+"Copiar link a partir de %@" = "Copy Link at %@";
+"Partilhar ou copiar o link" = "Share or copy the link";
+"Cancelar a subscrição de %@?" = "Unsubscribe from %@?";
+"Página completa do canal no YouTube (separadores, comunidade). Usa mais memória." = "Full channel page on YouTube (tabs, community). Uses more memory.";

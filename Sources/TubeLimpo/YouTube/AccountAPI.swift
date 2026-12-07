@@ -81,6 +81,16 @@ enum AccountAPI {
         await setInPlaylist(on, playlistId: "WL", videoId: videoId, store: store)
     }
 
+    /// Subscrever ou cancelar um canal pela página do canal (o mesmo pedido que o botão do vídeo).
+    @MainActor
+    static func setSubscribed(_ on: Bool, channel: ChannelInfo, store: WKWebsiteDataStore) async -> Bool {
+        var s = VideoAccountState()
+        s.channelId = channel.channelId
+        s.subscribeParams = channel.subscribeParams
+        s.unsubscribeParams = channel.unsubscribeParams
+        return await setSubscribed(on, s, store: store)
+    }
+
     /// Subscrever ou cancelar a subscrição do canal do vídeo.
     @MainActor
     static func setSubscribed(_ on: Bool, _ s: VideoAccountState, store: WKWebsiteDataStore) async -> Bool {

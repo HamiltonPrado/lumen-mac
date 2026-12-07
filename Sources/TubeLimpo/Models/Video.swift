@@ -50,6 +50,11 @@ struct ChannelInfo: Sendable {
     var banner: URL?
     var subtitle: String   // "@canal · 1,2 M subscritores · 300 vídeos"
     var about: String
+    /// Subscrição (só com sessão iniciada; nil = não se sabe, sem botão)
+    var channelId: String? = nil
+    var subscribed: Bool? = nil
+    var subscribeParams: String? = nil
+    var unsubscribeParams: String? = nil
 }
 
 struct Shelf: Identifiable, Sendable {

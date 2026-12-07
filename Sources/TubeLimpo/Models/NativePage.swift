@@ -149,6 +149,7 @@ final class PageModel: ObservableObject {
                 if current == key { withAnimation(.easeOut(duration: 0.2)) { channels = ch } }
             case .channel(let path, _):
                 if let (i, r) = try? await HomeFeed.fetchChannel(path: path, cookie: cookie) { info = i; v = r } else { ok = false }
+                TestMode.log("CHANNEL '\(info?.title ?? "-")' id=\(info?.channelId ?? "nil") subscrito=\(info?.subscribed.map { "\($0)" } ?? "nil") sub=\(info?.subscribeParams != nil) unsub=\(info?.unsubscribeParams != nil)")
             case .library:
                 async let h = try? HomeFeed.fetch(path: "/feed/history", cookie: cookie)
                 async let w = try? HomeFeed.fetch(path: "/playlist?list=WL", cookie: cookie)

@@ -25,6 +25,11 @@ extension Browser {
         withAnimation(.smooth(duration: 0.25)) { userQueue.removeAll { $0.id == v.id } }
     }
 
+    /// Mudar a ordem da fila (arrastar na lista "A seguir")
+    func moveInQueue(from: IndexSet, to: Int) {
+        withAnimation(.smooth(duration: 0.25)) { userQueue.move(fromOffsets: from, toOffset: to) }
+    }
+
     func clearQueue() {
         withAnimation(.smooth(duration: 0.25)) { userQueue = [] }
     }

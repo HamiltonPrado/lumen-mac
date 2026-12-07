@@ -35,6 +35,14 @@ extension Browser {
                 addToQueue(pool[1]); playNextInQueue(pool[2]); addToQueue(pool[1])
                 print("QUEUE juntei [\(pool[2].title.prefix(14))] a seguir e [\(pool[1].title.prefix(14))] no fim → \(cur()) aviso=\(toast ?? "-")")
             }
+            if i == 4, pool.count > 4 {
+                // arrastar na lista: o primeiro da fila passa para o fim
+                addToQueue(pool[4])
+                let before = userQueue.map(\.id)
+                moveInQueue(from: IndexSet(integer: 0), to: userQueue.count)
+                let ok = userQueue.map(\.id) == Array(before.dropFirst()) + [before[0]]
+                print("QUEUE reordenar (1.º para o fim): \(ok ? "ok" : "FALHOU") → \(cur())")
+            }
             if i == 5 { playNext(); print("QUEUE Seguinte →") }
             if i == 7 { print("QUEUE agora \(cur())"); playNext() }
             if i == 9 { print("QUEUE agora \(cur())") }

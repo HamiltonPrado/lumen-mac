@@ -227,10 +227,23 @@ struct UpNextColumn: View {
                 }
             }
             .padding(.horizontal, 8)
+            // lista nativa: a fila reordena-se arrastando e cada vídeo sai deslizando dois dedos para a esquerda
             ScrollViewReader { proxy in
-                ScrollView(.vertical) {
-                    LazyVStack(alignment: .leading, spacing: 4) {
-                        if !queued.isEmpty {
+                List {
+                    if !queued.isEmpty {
+                        Section {
+                            ForEach(queued) { v in
+                                UpNextRow(video: v, queued: true)
+                                    .id("q-" + v.id)
+                                    .upNextListRow()
+                                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                        Button(role: .destructive) { browser.removeFromQueue(v) } label: {
+                                            Label("Tirar da fila", systemImage: "minus.circle")
+                                        }
+                                    }
+                            }
+                            .onMove { from, to in browser.moveInQueue(from: from, to: to) }
+                        } header: {
                             HStack {
                                 Text("A tua fila · \(queued.count)")
                                     .font(.system(size: 13, weight: .semibold))
@@ -242,23 +255,40 @@ struct UpNextColumn: View {
                                     .help("Esvaziar a fila")
                             }
                             .padding(.horizontal, 8)
-                            .padding(.top, 4)
-                            ForEach(queued) { v in UpNextRow(video: v, queued: true).id("q-" + v.id) }
-                            Divider().padding(.horizontal, 8).padding(.vertical, 8)
+                            .help("Arrasta para mudar a ordem · desliza para a esquerda para tirar")
                         }
+                    }
+                    Section {
                         ForEach(Array(videos.enumerated()), id: \.element.id) { i, v in
                             UpNextRow(video: v, number: currentID == nil ? nil : i + 1, isCurrent: v.id == currentID)
                                 .id(v.id)
+                                .upNextListRow()
+                        }
+                    } header: {
+                        if !queued.isEmpty {
+                            // (o Divider numa lista fica na vertical: uma linha feita à mão)
+                            Rectangle().fill(.primary.opacity(0.12)).frame(height: 1).padding(.horizontal, 8)
                         }
                     }
-                    .padding(.bottom, 24)
                 }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
                 .scrollIndicators(.never)
+                .contentMargins(.bottom, 24, for: .scrollContent)
                 .onAppear { if let c = currentID { proxy.scrollTo(c, anchor: .top) } }
                 .onChange(of: currentID) { if let c = currentID { withAnimation(.smooth(duration: 0.35)) { proxy.scrollTo(c, anchor: .top) } } }
             }
         }
         .frame(width: LightLayout.sideWidth)
+    }
+}
+
+private extension View {
+    /// Linha da lista "A seguir": sem separadores, sem fundo de seleção e sem margens extra
+    func upNextListRow() -> some View {
+        self.listRowInsets(EdgeInsets(top: 2, leading: 0, bottom: 2, trailing: 0))
+            .listRowSeparator(.hidden)
+            .listRowBackground(Color.clear)
     }
 }
 
@@ -471,14 +501,13 @@ private struct ActionCapsule: View {
                 .accessibilityLabel(saved ? "Guardado em Ver mais tarde" : "Guardar em Ver mais tarde")
                 divider
             }
-            Button { browser.copyLink() } label: { Image(systemName: "link") }
+            Button { ShareMenu.popUp(video: video, browser: browser) } label: { Image(systemName: "square.and.arrow.up") }
                 .buttonStyle(CapsuleSegmentStyle())
-                .help("Copiar link (⇧⌘C)")
-                .accessibilityLabel("Copiar link")
+                .help("Partilhar ou copiar o link")
+                .accessibilityLabel("Partilhar")
             divider
             Button {
                 let menu = NSMenu()
-                menu.addItem(ClosureItem(L("Copiar link no momento atual"), symbol: "clock") { browser.copyLinkAtTime() })
                 if browser.home.loggedIn {
                     menu.addItem(ClosureItem(L("Guardar em playlist…"), symbol: "folder.badge.plus") { browser.saveToPlaylist(video) })
                 }
@@ -525,5 +554,41 @@ struct CapsuleSegmentStyle: ButtonStyle {
                 .opacity(enabled ? 1 : 0.45)
                 .onHover { h in withAnimation(.smooth(duration: 0.12)) { hover.on = h } }
         }
+    }
+}
+
+/// Menu de partilha: os serviços do macOS (Mensagens, AirDrop, Mail…) para o link,
+/// e o mesmo a partir do momento atual (o link leva &t=), mais copiar o link.
+@MainActor
+enum ShareMenu {
+    /// Os pickers têm de viver enquanto o menu está aberto
+    private static var pickers: [NSSharingServicePicker] = []
+
+    static func popUp(video: Video, browser: Browser) {
+        let url = video.watchURL
+        let t = Int(browser.player.time)
+        let atTime = !browser.player.live && t >= 5 && browser.lightVideo?.id == video.id
+        let timed = URL(string: url.absoluteString + "&t=\(t)s") ?? url
+        let clock = PlayerState.clock(Double(t))
+
+        let menu = NSMenu()
+        pickers = [NSSharingServicePicker(items: [url])]
+        let share = pickers[0].standardShareMenuItem
+        share.title = L("Partilhar")
+        menu.addItem(share)
+        if atTime {
+            let p = NSSharingServicePicker(items: [timed])
+            pickers.append(p)
+            let item = p.standardShareMenuItem
+            item.title = L("Partilhar a partir de %@", clock)
+            item.image = NSImage(systemSymbolName: "clock", accessibilityDescription: nil)
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+        menu.addItem(ClosureItem(L("Copiar link"), symbol: "link") { browser.copyLink() })
+        if atTime {
+            menu.addItem(ClosureItem(L("Copiar link a partir de %@", clock), symbol: "clock") { browser.copyLinkAtTime() })
+        }
+        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
     }
 }

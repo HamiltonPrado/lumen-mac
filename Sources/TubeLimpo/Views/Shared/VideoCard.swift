@@ -13,7 +13,8 @@ struct VideoCard: View {
             VStack(alignment: .leading, spacing: 12) {
                 thumbnail
                 HStack(alignment: .top, spacing: 8) {
-                    if video.avatar != nil || !video.channel.isEmpty {
+                    // nas playlists sem foto não se mostra a inicial (era sempre a da própria pessoa)
+                    if video.avatar != nil || (!video.channel.isEmpty && !isPlaylist) {
                         ChannelAvatar(url: video.avatar, name: video.channel, size: 36)
                             .modifier(OpensChannel(video: video))
                     }
@@ -65,7 +66,7 @@ struct VideoCard: View {
                 }
             }
             .overlay(alignment: .bottomTrailing) {
-                if let badge = video.badge { ThumbBadge(text: badge) }
+                if let badge = video.badge { ThumbBadge(text: badge, icon: isPlaylist ? "rectangle.stack.fill" : nil) }
             }
             .overlay(alignment: .bottom) {
                 if let p = video.progress ?? ResumeStore.fraction(video.id), p > 0.01 {
@@ -82,9 +83,33 @@ struct VideoCard: View {
             }
             .clipShape(.rect(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.accentColor, lineWidth: keySelected ? 3 : 0))
+            .background(alignment: .top) { if isPlaylist { stack } }
             .shadow(color: .black.opacity(hover.on || keySelected ? 0.55 : 0), radius: 20, y: 12)
             .scaleEffect(hover.on || keySelected ? 1.04 : 1, anchor: .center)
             .animation(.smooth(duration: 0.15), value: keySelected)
+    }
+
+    /// Playlists (e Mixes): capa em pilha, como um álbum
+    private var isPlaylist: Bool { video.playlistId != nil }
+
+    /// Duas capas por trás, mais estreitas e mais escuras, a espreitar por cima
+    private var stack: some View {
+        ZStack(alignment: .top) {
+            layer(inset: 24, lift: 12, dim: 0.55)
+            layer(inset: 12, lift: 6, dim: 0.35)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func layer(inset: CGFloat, lift: CGFloat, dim: Double) -> some View {
+        Color.clear
+            .overlay { RemoteImage(urls: video.thumbnailURLs, maxPixel: 240).blur(radius: 6) }
+            .overlay(Color.black.opacity(dim))
+            .clipShape(.rect(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
+            .padding(.horizontal, inset)
+            .offset(y: -lift)
     }
 
     /// Escolhido com as setas do teclado
@@ -131,6 +156,8 @@ struct OpensChannel: ViewModifier {
 struct ThumbBadge: View {
     let text: String
     var small = false
+    /// Ícone antes do texto (playlists: a pilha)
+    var icon: String? = nil
 
     private var live: Bool { text == "EM DIRETO" }
 
@@ -138,6 +165,8 @@ struct ThumbBadge: View {
         HStack(spacing: 4) {
             if live {
                 LiveDot(size: small ? 5 : 6)
+            } else if let icon {
+                Image(systemName: icon).font(.system(size: small ? 9 : 10, weight: .semibold))
             }
             Text(live ? L("EM DIRETO") : text)
                 .monospacedDigit()

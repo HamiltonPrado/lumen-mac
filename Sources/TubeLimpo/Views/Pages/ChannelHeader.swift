@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 /// Cabeçalho de canal: banner com degradê, avatar, nome, subscritores e ações.
 struct ChannelHeader: View {
@@ -50,12 +51,18 @@ struct ChannelHeader: View {
                 }
                 .padding(.bottom, 10)
                 Spacer()
-                Button("Página completa", systemImage: "arrow.up.right.square") { browser.openWebPath(path) }
-                    .buttonStyle(.bordered)
-                    .buttonBorderShape(.capsule)
-                    .controlSize(.large)
-                    .padding(.bottom, 14)
-                    .help("Abre o canal no YouTube, com separadores, comunidade e o botão Subscrever. Usa mais memória.")
+                HStack(spacing: 10) {
+                    if let info, info.channelId != nil, info.subscribed != nil, browser.home.loggedIn {
+                        ChannelSubscribeButton(info: info, path: path)
+                    }
+                    Button { browser.openWebPath(path) } label: { Image(systemName: "arrow.up.right.square") }
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.circle)
+                        .controlSize(.large)
+                        .help("Página completa do canal no YouTube (separadores, comunidade). Usa mais memória.")
+                        .accessibilityLabel("Página completa")
+                }
+                .padding(.bottom, 14)
             }
             .padding(.horizontal, 48)
             .padding(.top, info?.banner == nil ? -90 : -64)   // a foto sobe para cima do banner
@@ -75,6 +82,76 @@ struct ChannelHeader: View {
                 .tracking(-0.4)
                 .padding(.horizontal, 40)
                 .padding(.top, 24)
+        }
+    }
+}
+
+/// Subscrever / Subscrito na página do canal. Muda já no ecrã e confirma com o YouTube;
+/// se falhar volta atrás. Cancelar pede confirmação, como no YouTube.
+@MainActor
+private final class SubscribeState: ObservableObject {
+    @Published var subscribed: Bool?
+    @Published var busy = false
+}
+
+private struct ChannelSubscribeButton: View {
+    @EnvironmentObject var browser: Browser
+    let info: ChannelInfo
+    let path: String
+    @StateObject private var state = SubscribeState()
+
+    private var on: Bool { state.subscribed ?? info.subscribed ?? false }
+
+    var body: some View {
+        Group {
+            if on {
+                Button { toggle() } label: { Label("Subscrito", systemImage: "bell.fill") }
+                    .buttonStyle(.bordered)
+                    .help("Cancelar a subscrição")
+            } else {
+                Button { toggle() } label: {
+                    Text("Subscrever")
+                        .foregroundStyle(Color(nsColor: .windowBackgroundColor))
+                        .padding(.horizontal, 18)
+                        .frame(height: 32)
+                        .background(Color(nsColor: .labelColor), in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(CardPressStyle())
+                .help("Subscrever este canal")
+            }
+        }
+        .controlSize(.large)
+        .buttonBorderShape(.capsule)
+        .fontWeight(.semibold)
+        .disabled(state.busy)
+        .animation(.snappy, value: on)
+        .onChange(of: info.channelId) { state.subscribed = nil }   // outro canal na mesma vista
+    }
+
+    private func toggle() {
+        let was = on
+        if was {
+            let alert = NSAlert()
+            alert.messageText = L("Cancelar a subscrição de %@?", info.title)
+            alert.addButton(withTitle: L("Cancelar subscrição"))
+            alert.addButton(withTitle: L("Manter"))
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+        }
+        state.busy = true
+        state.subscribed = !was
+        let store = browser.webView.configuration.websiteDataStore
+        Task {
+            let ok = await AccountAPI.setSubscribed(!was, channel: info, store: store)
+            state.busy = false
+            if ok {
+                browser.showToast(was ? "Subscrição cancelada" : "Subscrito")
+                browser.pages.invalidate(.subscriptions)
+                browser.pages.invalidate(.channel(path: path, name: info.title))   // voltar aqui lê o estado novo
+            } else {
+                state.subscribed = was
+                browser.showToast(L("Não foi possível mudar a subscrição"))
+            }
         }
     }
 }

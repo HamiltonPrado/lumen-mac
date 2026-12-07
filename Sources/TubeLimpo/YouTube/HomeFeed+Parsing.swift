@@ -29,9 +29,40 @@ extension HomeFeed {
             }
         }
         if parts.isEmpty, let c4 { parts = [text(c4["subscriberCountText"])].filter { !$0.isEmpty } }
-        return ChannelInfo(title: title, avatar: avatar, banner: banner,
-                           subtitle: parts.filter { !$0.isEmpty }.joined(separator: " · "),
-                           about: (meta?["description"] as? String) ?? "")
+        var info = ChannelInfo(title: title, avatar: avatar, banner: banner,
+                               subtitle: parts.filter { !$0.isEmpty }.joined(separator: " · "),
+                               about: (meta?["description"] as? String) ?? "")
+        readSubscription(root, into: &info)
+        return info
+    }
+
+    /// Estado da subscrição do canal (a página vem com os cookies da sessão).
+    /// Só conta o que for deste canal: a página também traz botões de canais em destaque.
+    private static func readSubscription(_ root: Any, into info: inout ChannelInfo) {
+        let button = first(key: "subscribeButtonRenderer", in: root) as? [String: Any]
+        let meta = first(key: "channelMetadataRenderer", in: root) as? [String: Any]
+        guard let id = (meta?["externalId"] as? String) ?? (button?["channelId"] as? String) else { return }
+        info.channelId = id
+        if let button, (button["channelId"] as? String) == id { info.subscribed = button["subscribed"] as? Bool }
+        // o estado mais recente: há uma subscriptionStateEntity por canal da página (os em destaque também);
+        // a chave é base64 de um protobuf que leva o id do canal lá dentro
+        let states = all(key: "subscriptionStateEntity", in: root).compactMap { $0 as? [String: Any] }
+        let mine = states.first { e in
+            guard let k = e["key"] as? String else { return false }
+            let b64 = k.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+            let padded = b64 + String(repeating: "=", count: (4 - b64.count % 4) % 4)
+            guard let d = Data(base64Encoded: padded) else { return false }
+            return String(decoding: d, as: UTF8.self).contains(id)
+        }
+        if let on = mine?["subscribed"] as? Bool { info.subscribed = on }
+        func params(_ key: String) -> String? {
+            all(key: key, in: root).compactMap { $0 as? [String: Any] }
+                .first { (($0["channelIds"] as? [String]) ?? []).contains(id) }?["params"] as? String
+        }
+        info.subscribeParams = params("subscribeEndpoint")
+        info.unsubscribeParams = params("unsubscribeEndpoint")
+        // sem estado (sessão terminada) não há botão
+        if info.subscribeParams == nil && info.unsubscribeParams == nil && info.subscribed == nil { info.channelId = nil }
     }
 
     /// Caminho do canal a partir de um browseEndpoint
