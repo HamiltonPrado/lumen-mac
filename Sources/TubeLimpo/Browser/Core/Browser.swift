@@ -160,6 +160,9 @@ final class Browser: NSObject, ObservableObject {
     /// Foto (redonda) da conta em uso, para o botão da conta na barra
     @Published var accountImage: NSImage?
     var accountImageKey = ""
+    /// Fotos pequenas de cada conta, para o menu da conta
+    @Published var accountThumbs: [String: NSImage] = [:]
+    var accountThumbKeys: [String: String] = [:]
     /// "Quem está a ver?" no ecrã
     @Published var showProfiles = false
     /// Histórico do YouTube pausado? (nil = ainda não se sabe)

@@ -52,35 +52,46 @@ struct Toolbar: ToolbarContent {
         // A conta: a foto de perfil abre o menu da conta, da biblioteca e do resto
         ToolbarItem(placement: .primaryAction) {
             Menu {
-                Section("Conta") {
+                // contas: foto, nome e @ (por baixo); a que está em uso tem o visto
+                Section {
                     ForEach(browser.accounts) { a in
                         Toggle(isOn: Binding(get: { a.id == browser.activeAccountId },
                                              set: { if $0 { browser.switchAccount(to: a.id) } })) {
-                            Text(a.handle.isEmpty ? a.name : "\(a.name) · \(a.handle)")
+                            Label {
+                                Text(a.name)
+                                if !a.handle.isEmpty { Text(a.handle) }
+                            } icon: {
+                                if let img = browser.accountThumbs[a.id] {
+                                    Image(nsImage: img).renderingMode(.original)
+                                } else {
+                                    Image(systemName: "person.crop.circle")
+                                }
+                            }
                         }
                     }
                     if browser.accounts.count >= 2 {
-                        Button("Mudar de perfil…", systemImage: "person.2") { withAnimation { browser.showProfiles = true } }
+                        menuButton("Mudar de perfil…", "person.2") { withAnimation { browser.showProfiles = true } }
                     }
-                    Button("Juntar outra conta…", systemImage: "person.badge.plus") { browser.addAccount() }
+                    menuButton("Juntar outra conta…", "person.badge.plus") { browser.addAccount() }
                 }
                 Section("Biblioteca") {
                     ForEach(Destination.allCases.filter { $0.group == .library && $0 != .you }) { d in
-                        Button(d.title, systemImage: d.symbol) { browser.go(d) }
+                        menuButton(d.title, d.symbol) { browser.go(d) }
                     }
                 }
-                Section("Vídeo") {
-                    Button("Copiar link", systemImage: "link") { browser.copyLink() }
-                        .disabled(!browser.canCopyLink)
-                    Button("Imagem em imagem", systemImage: "pip.enter") { browser.pictureInPicture() }
-                        .disabled(!browser.isWatching)
+                // só aparece quando há um vídeo aberto (antes ficavam duas linhas cinzentas)
+                if browser.canCopyLink || browser.isWatching {
+                    Section("Vídeo") {
+                        menuButton("Copiar link", "link") { browser.copyLink() }
+                            .disabled(!browser.canCopyLink)
+                        menuButton("Imagem em imagem", "pip.enter") { browser.pictureInPicture() }
+                            .disabled(!browser.isWatching)
+                    }
                 }
                 Section {
                     // a proteção deixou de ter botão na barra: o estado fica aqui e o painel abre a partir da foto
-                    Button {
+                    menuButton(browser.adsRemoved > 0 ? Browser.adsText(browser.adsRemoved) : L("Proteção"), "checkmark.shield") {
                         browser.showProtection = true
-                    } label: {
-                        Label(browser.adsRemoved > 0 ? Browser.adsText(browser.adsRemoved) : L("Proteção"), systemImage: "checkmark.shield")
                     }
                     Picker(selection: $appearance) {
                         ForEach(Appearance.allCases) { a in
@@ -90,10 +101,12 @@ struct Toolbar: ToolbarContent {
                         Label("Tema", systemImage: (Appearance(rawValue: appearance) ?? .system).symbol)
                     }
                     .pickerStyle(.menu)
-                    Toggle("Sempre no topo", systemImage: "pin", isOn: Binding(
-                        get: { browser.isFloating }, set: { _ in browser.toggleFloating() }
-                    ))
-                    Button("Recarregar", systemImage: "arrow.clockwise") { browser.reload() }
+                    Toggle(isOn: Binding(get: { browser.isFloating }, set: { _ in browser.toggleFloating() })) {
+                        Label("Sempre no topo", systemImage: "pin")
+                    }
+                }
+                Section {
+                    menuButton("Recarregar", "arrow.clockwise") { browser.reload() }
                     SettingsLink { Label("Definições…", systemImage: "gearshape") }
                 }
             } label: {
@@ -114,6 +127,13 @@ struct Toolbar: ToolbarContent {
                     .environmentObject(browser)
             }
         }
+    }
+}
+
+extension Toolbar {
+    /// Item de menu com ícone (Button(_:systemImage:) não mostra o ícone nos menus da barra)
+    func menuButton(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { Label(L(title), systemImage: symbol) }
     }
 }
 

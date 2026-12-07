@@ -28,6 +28,7 @@ extension Browser {
 
     /// Prepara a foto redonda da conta em uso para a barra (a inicial colorida enquanto não há foto)
     func refreshAccountImage() {
+        refreshAccountThumbs()
         guard let a = activeAccount else { accountImage = nil; return }
         let key = "\(a.id)|\(a.name)|\(a.photo ?? "")"
         guard key != accountImageKey else { return }
@@ -38,6 +39,23 @@ extension Browser {
             guard let img = await ImageLoader.shared.image(ChannelAvatar.sized(u, pixels: 88), maxPixel: 88),
                   accountImageKey == key else { return }
             accountImage = Self.roundAvatar(img, name: a.name)
+        }
+    }
+
+    /// Fotos de 20 pt de todas as contas (menu da conta)
+    private func refreshAccountThumbs() {
+        for a in accounts {
+            let key = "\(a.name)|\(a.photo ?? "")"
+            guard accountThumbKeys[a.id] != key else { continue }
+            accountThumbKeys[a.id] = key
+            accountThumbs[a.id] = Self.roundAvatar(nil, name: a.name, size: 20)
+            guard let p = a.photo, let u = URL(string: p) else { continue }
+            let id = a.id
+            Task {
+                guard let img = await ImageLoader.shared.image(ChannelAvatar.sized(u, pixels: 88), maxPixel: 88),
+                      accountThumbKeys[id] == key else { return }
+                accountThumbs[id] = Self.roundAvatar(img, name: a.name, size: 20)
+            }
         }
     }
 
