@@ -372,3 +372,10 @@
 "Vídeo indisponível: a passar ao seguinte" = "Video unavailable: skipping to the next one";
 "Este vídeo não pode ser visto aqui" = "This video can't be played here";
 "Abrir no YouTube" = "Open on YouTube";
+"%lld capítulos" = "%lld chapters";
+"Reprodução automática ligada: o seguinte toca sozinho" = "Autoplay on: the next video plays by itself";
+"Reprodução automática desligada" = "Autoplay off";
+"Mostrar mais" = "Show more";
+"Mostrar menos" = "Show less";
+"Voltar ao Início" = "Back to Home";
+"Iniciar sessão" = "Sign In";

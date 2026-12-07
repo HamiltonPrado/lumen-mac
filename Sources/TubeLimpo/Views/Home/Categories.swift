@@ -44,8 +44,8 @@ struct ChipGrid: View {
                     }
                 }
             } else if home.chipVideos.isEmpty {
-                ContentUnavailableView("Sem vídeos nesta categoria", systemImage: "square.grid.2x2",
-                                       description: Text("Experimenta outra categoria."))
+                StateView(symbol: "square.grid.2x2", title: "Sem vídeos nesta categoria",
+                          message: "Experimenta outra categoria.")
             } else {
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 32) {
                     ForEach(home.chipVideos) { VideoCard(video: $0, width: nil) }

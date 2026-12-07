@@ -32,21 +32,40 @@ struct HeroCarousel: View {
                         .transition(.opacity)
                 }
                 // legibilidade: escurece por baixo e à esquerda, onde está o texto
-                LinearGradient(colors: [.black.opacity(0.55), .clear, .clear, .black.opacity(0.9), .black],
-                               startPoint: .top, endPoint: .bottom)
-                LinearGradient(colors: [.black.opacity(0.7), .clear], startPoint: .leading, endPoint: .center)
+                // degradê com várias paragens (curva suave): o texto lê-se sempre, sem uma "faixa" escura visível
+                LinearGradient(stops: [
+                    .init(color: .black.opacity(0.45), location: 0),
+                    .init(color: .black.opacity(0.12), location: 0.16),
+                    .init(color: .clear, location: 0.32),
+                    .init(color: .black.opacity(0.08), location: 0.48),
+                    .init(color: .black.opacity(0.32), location: 0.64),
+                    .init(color: .black.opacity(0.68), location: 0.82),
+                    .init(color: .black.opacity(card ? 0.85 : 0.96), location: 1),
+                ], startPoint: .top, endPoint: .bottom)
+                LinearGradient(stops: [
+                    .init(color: .black.opacity(0.6), location: 0),
+                    .init(color: .black.opacity(0.3), location: 0.25),
+                    .init(color: .black.opacity(0.08), location: 0.45),
+                    .init(color: .clear, location: 0.6),
+                ], startPoint: .leading, endPoint: .trailing)
 
                 if let video {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text(video.channel.uppercased())
-                            .font(.system(size: 13, weight: .semibold))
-                            .tracking(1)
-                            .foregroundStyle(.white.opacity(0.75))
+                        // canal: foto + nome, por cima do título
+                        HStack(spacing: 8) {
+                            ChannelAvatar(url: video.avatar, name: video.channel, size: compact ? 22 : 26)
+                            Text(video.channel)
+                                .font(.system(size: compact ? 13 : 14, weight: .semibold))
+                                .foregroundStyle(.white.opacity(0.9))
+                                .lineLimit(1)
+                        }
+                        .shadow(color: .black.opacity(0.3), radius: 6)
                         Text(video.title)
                             .font(.system(size: compact ? 24 : 34, weight: .bold))
                             .tracking(compact ? -0.4 : -0.7)
                             .lineLimit(2)
                             .foregroundStyle(.white)
+                            .shadow(color: .black.opacity(0.25), radius: 10, y: 2)
                             .frame(maxWidth: 640, alignment: .leading)
                         if !video.meta.isEmpty || video.badge != nil {
                             Text([video.badge, video.meta.isEmpty ? nil : video.meta].compactMap { $0 }.joined(separator: " · "))
@@ -82,11 +101,14 @@ struct HeroCarousel: View {
                         .buttonStyle(HeroArrowStyle())
                         .help("Anterior")
                         .accessibilityLabel("Destaque anterior")
-                    HStack(spacing: 8) {
+                    // pontos discretos: pequenos, o atual um pouco mais largo
+                    HStack(spacing: 5) {
                         ForEach(home.hero.indices, id: \.self) { i in
                             Capsule()
-                                .fill(.white.opacity(i == home.heroIndex ? 1 : 0.35))
-                                .frame(width: i == home.heroIndex ? 20 : 8, height: 8)
+                                .fill(.white.opacity(i == home.heroIndex ? 0.9 : 0.3))
+                                .frame(width: i == home.heroIndex ? 16 : 6, height: 6)
+                                .padding(.vertical, 6)          // área de clique maior que o ponto
+                                .contentShape(Rectangle())
                                 .onTapGesture { home.showHero(i) }
                         }
                     }
@@ -140,8 +162,9 @@ struct HeroArrowStyle: ButtonStyle {
         configuration.label
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(.white)
-            .frame(width: 32, height: 32)
-            .background(.white.opacity(configuration.isPressed ? 0.3 : 0.15), in: Circle())
+            .frame(width: 30, height: 30)
+            .background(.white.opacity(configuration.isPressed ? 0.28 : 0.12), in: Circle())
+            .overlay(Circle().strokeBorder(.white.opacity(0.12), lineWidth: 0.5))
             .scaleEffect(configuration.isPressed ? 0.92 : 1)
             .animation(.smooth(duration: 0.15), value: configuration.isPressed)
     }

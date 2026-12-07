@@ -51,6 +51,7 @@ enum AccountButtons {
                 Button { browser.toggleLike() } label: {
                     HStack(spacing: 6) {
                         Image(systemName: s.liked ? "hand.thumbsup.fill" : "hand.thumbsup")
+                            .foregroundStyle(s.liked ? Color.accentColor : Color.primary)
                             .symbolEffect(.bounce, value: s.liked)
                             .contentTransition(.symbolEffect(.replace))
                         if !s.likeCount.isEmpty {

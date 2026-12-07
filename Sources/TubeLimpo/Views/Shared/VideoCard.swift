@@ -58,17 +58,14 @@ struct VideoCard: View {
             .overlay {
                 RemoteImage(urls: video.thumbnailURLs, maxPixel: Int((width ?? 360) * 2))
             }
-            .overlay(alignment: .bottomTrailing) {
-                if let badge = video.badge {
-                    Text(badge == "EM DIRETO" ? L("EM DIRETO") : badge)
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(badge == "EM DIRETO" ? Color.red : Color.black.opacity(0.7),
-                                    in: .rect(cornerRadius: 6))
-                        .padding(8)
+            .overlay {
+                // pré-visualização: só fora dos diretos (não têm imagens do meio)
+                if video.badge != "EM DIRETO" {
+                    HoverFrames(videoId: video.id, active: hover.on, maxPixel: Int((width ?? 360) * 2))
                 }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if let badge = video.badge { ThumbBadge(text: badge) }
             }
             .overlay(alignment: .bottom) {
                 if let p = video.progress ?? ResumeStore.fraction(video.id), p > 0.01 {
@@ -125,5 +122,95 @@ struct OpensChannel: ViewModifier {
         } else {
             content
         }
+    }
+}
+
+// MARK: - Etiqueta da miniatura
+
+/// A mesma etiqueta em todas as miniaturas: duração em vidro escuro, "EM DIRETO" a vermelho com ponto.
+struct ThumbBadge: View {
+    let text: String
+    var small = false
+
+    private var live: Bool { text == "EM DIRETO" }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if live {
+                Circle().fill(.white).frame(width: small ? 5 : 6, height: small ? 5 : 6)
+            }
+            Text(live ? L("EM DIRETO") : text)
+                .monospacedDigit()
+        }
+        .font(.system(size: small ? 11 : 12, weight: .semibold))
+        .foregroundStyle(.white)
+        .padding(.horizontal, small ? 5 : 7)
+        .padding(.vertical, small ? 2 : 3)
+        .background {
+            if live {
+                RoundedRectangle(cornerRadius: small ? 4 : 6).fill(Color.red)
+            } else {
+                RoundedRectangle(cornerRadius: small ? 4 : 6).fill(.black.opacity(0.55))
+                    .background(.ultraThinMaterial, in: .rect(cornerRadius: small ? 4 : 6))
+                    .environment(\.colorScheme, .dark)
+            }
+        }
+        .padding(small ? 4 : 8)
+    }
+}
+
+// MARK: - Pré-visualização ao passar o rato
+
+/// Com o rato parado em cima de um cartão, passa pelas imagens do meio do vídeo
+/// (o YouTube gera três: hq1, hq2, hq3) para dar uma ideia do conteúdo sem tocar nada.
+@MainActor
+final class HoverFramesModel: ObservableObject {
+    @Published var frame: NSImage?
+    private var task: Task<Void, Never>?
+
+    func start(_ id: String, maxPixel: Int) {
+        stop()
+        task = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))   // só se o rato ficar mesmo ali
+            let urls = (1...3).compactMap { URL(string: "https://i.ytimg.com/vi/\(id)/hq\($0).jpg") }
+            var i = 0
+            while !Task.isCancelled {
+                let img = await ImageLoader.shared.image(urls[i % urls.count], maxPixel: maxPixel)
+                if Task.isCancelled { return }
+                if let img { withAnimation(.easeInOut(duration: 0.35)) { self?.frame = img } }
+                else if i == 0 { return }                    // sem imagens (diretos, estreias): fica a miniatura
+                i += 1
+                try? await Task.sleep(for: .milliseconds(1100))
+            }
+        }
+    }
+
+    func stop() {
+        task?.cancel(); task = nil
+        if frame != nil { withAnimation(.easeOut(duration: 0.2)) { frame = nil } }
+    }
+}
+
+struct HoverFrames: View {
+    let videoId: String
+    let active: Bool
+    let maxPixel: Int
+    @StateObject private var model = HoverFramesModel()
+
+    var body: some View {
+        ZStack {
+            if let img = model.frame {
+                Image(nsImage: img)
+                    .resizable()
+                    .aspectRatio(contentMode: .fill)   // corta as barras pretas das imagens 4:3
+                    .id(ObjectIdentifier(img))
+                    .transition(.opacity)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onChange(of: active) { _, on in on ? model.start(videoId, maxPixel: maxPixel) : model.stop() }
+        .onChange(of: videoId) { model.stop() }
+        .onDisappear { model.stop() }
     }
 }

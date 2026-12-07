@@ -11,23 +11,17 @@ struct HomeView: View {
         Group {
             switch home.phase {
             case .failed(let message):
-                ContentUnavailableView {
-                    Label("Não foi possível carregar o Início", systemImage: "wifi.exclamationmark")
-                } description: {
-                    Text(message)
-                } actions: {
-                    Button("Tentar novamente") { browser.reload() }
+                StateView(symbol: "wifi.exclamationmark", title: "Não foi possível carregar o Início",
+                          message: message, tint: .orange) {
+                    Button("Tentar novamente", systemImage: "arrow.clockwise") { browser.reload() }
                         .buttonStyle(.borderedProminent)
                 }
             case .loaded where home.hero.isEmpty && home.shelves.isEmpty:
-                ContentUnavailableView {
-                    Label(home.loggedIn ? "Ainda sem recomendações" : "Inicia sessão no YouTube",
-                          systemImage: home.loggedIn ? "sparkles.tv" : "person.crop.circle")
-                } description: {
-                    Text(home.loggedIn
-                         ? "Ativa o histórico do YouTube para receberes recomendações aqui."
-                         : "Para veres recomendações, subscrições e o que estavas a ver.")
-                } actions: {
+                StateView(symbol: home.loggedIn ? "sparkles.tv" : "person.crop.circle",
+                          title: home.loggedIn ? "Ainda sem recomendações" : "Inicia sessão no YouTube",
+                          message: home.loggedIn
+                              ? "Ativa o histórico do YouTube para receberes recomendações aqui."
+                              : "Para veres recomendações, subscrições e o que estavas a ver.") {
                     Button(home.loggedIn ? "Ver subscrições" : "Iniciar sessão") {
                         if home.loggedIn { browser.go(.subscriptions) } else { browser.signIn() }
                     }

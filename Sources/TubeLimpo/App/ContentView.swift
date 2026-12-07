@@ -3,6 +3,10 @@ import SwiftUI
 import WebKit
 
 struct ContentView: View {
+    static let pageTransition = AnyTransition.asymmetric(
+        insertion: .opacity.combined(with: .offset(y: 10)).combined(with: .scale(scale: 0.995, anchor: .top)),
+        removal: .opacity)
+
     @EnvironmentObject var browser: Browser
     @StateObject private var suggest = SearchSuggestModel()
 
@@ -101,16 +105,19 @@ struct ContentView: View {
                 .animation(.smooth(duration: 0.35), value: mini)
                 .animation(.smooth(duration: 0.3), value: shortsUI)
 
+                // mudar de separador: a página nova sobe ligeiramente e aparece; a antiga só desvanece
                 Group {
                     if browser.showingHome {
                         HomeView(home: browser.home)
-                            .transition(.opacity)
+                            .transition(Self.pageTransition)
                     } else if let page = browser.nativePage {
                         NativePageView(page: page, model: browser.pages)
                             .id(page.key)
-                            .transition(.opacity)
+                            .transition(Self.pageTransition)
                     }
                 }
+                .animation(.smooth(duration: 0.28), value: browser.showingHome)
+                .animation(.smooth(duration: 0.28), value: browser.nativePage?.key)
                 .zIndex(1)
             }
             .overlay(alignment: .top) {
@@ -150,7 +157,8 @@ struct ContentView: View {
         .toolbar(hideToolbar ? .hidden : .visible, for: .windowToolbar)
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .searchable(text: $browser.query, isPresented: $browser.focusSearch,
-                    placement: .toolbar, prompt: "Pesquisar")
+                    placement: .toolbar,
+                    prompt: Text("Pesquisar") + Text(verbatim: "   ⌘F"))   // o atalho à vista, como no Safari/Finder
         .searchSuggestions {
             if !suggest.personal.isEmpty {
                 Section("Do teu histórico") {

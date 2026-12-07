@@ -40,9 +40,9 @@ struct LightInfo: View {
     let showUpNextRow: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             Text(video.title.isEmpty ? "A carregar o título do vídeo" : video.title)
-                .font(.system(size: 24, weight: .bold))
+                .font(.system(size: 22, weight: .bold))
                 .tracking(-0.5)
                 .lineLimit(2)
                 .redacted(reason: video.title.isEmpty ? .placeholder : [])
@@ -58,40 +58,7 @@ struct LightInfo: View {
                         .lineLimit(1)
                 }
                 Spacer(minLength: 16)
-                HStack(spacing: 8) {
-                    AccountButtons.Like(model: browser.actions, videoId: video.id)
-                    if browser.home.loggedIn {
-                        let saved = browser.isInWatchLater(video.id)
-                        Button { browser.toggleWatchLater(video) } label: {
-                            Image(systemName: saved ? "clock.fill" : "clock")
-                                .contentTransition(.symbolEffect(.replace))
-                        }
-                        .tint(saved ? .accentColor : nil)
-                        .help(saved ? "Remover de Ver mais tarde" : "Guardar em Ver mais tarde")
-                        .accessibilityLabel(saved ? "Guardado em Ver mais tarde" : "Guardar em Ver mais tarde")
-                    }
-                    Button { browser.copyLink() } label: { Image(systemName: "link") }
-                        .help("Copiar link (⇧⌘C)")
-                        .accessibilityLabel("Copiar link")
-                    // botão normal que abre um menu nativo: mesma altura dos vizinhos (um Menu desenha-se mais baixo)
-                    Button {
-                        let menu = NSMenu()
-                        menu.addItem(ClosureItem(L("Copiar link no momento atual"), symbol: "clock") { browser.copyLinkAtTime() })
-                        if browser.home.loggedIn {
-                            menu.addItem(ClosureItem(L("Guardar em playlist…"), symbol: "folder.badge.plus") { browser.saveToPlaylist(video) })
-                        }
-                        menu.addItem(ClosureItem(L("Abrir no navegador"), symbol: "safari") { NSWorkspace.shared.open(video.watchURL) })
-                        menu.addItem(.separator())
-                        menu.addItem(ClosureItem(L("Página completa do YouTube"), symbol: "arrow.up.right.square") { browser.openFullPage() })
-                        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
-                    } label: {
-                        Image(systemName: "ellipsis").frame(height: 20)   // o símbolo "…" é baixo: o botão encolhia
-                    }
-                    .help("Mais opções")
-                    .accessibilityLabel("Mais opções")
-                }
-                .buttonStyle(.bordered)
-                .controlSize(.large)
+                ActionCapsule(actions: browser.actions, video: video)
             }
 
             DescriptionCard(model: browser.comments)
@@ -196,10 +163,17 @@ private struct ChannelChip: View {
             HStack(spacing: 8) {
                 ChannelAvatar(url: video.avatar, name: video.channel, size: 40)
                     .redacted(reason: video.channel.isEmpty ? .placeholder : [])
-                Text(video.channel.isEmpty ? "Canal" : video.channel)
-                    .font(.system(size: 15, weight: .semibold))
-                    .lineLimit(1)
-                    .redacted(reason: video.channel.isEmpty ? .placeholder : [])
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(video.channel.isEmpty ? "Canal" : video.channel)
+                        .font(.system(size: 15, weight: .semibold))
+                        .lineLimit(1)
+                        .redacted(reason: video.channel.isEmpty ? .placeholder : [])
+                    // subscritores por baixo do nome, como no YouTube
+                    let subs = browser.comments.info.videoId == video.id ? browser.comments.info.ownerSubs : ""
+                    if !subs.isEmpty {
+                        Text(subs).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                }
                 if video.channelPath != nil {
                     Image(systemName: "chevron.right")
                         .font(.system(size: 11, weight: .semibold))
@@ -228,15 +202,28 @@ struct UpNextColumn: View {
     /// A fila desta pessoa: aparece primeiro, à parte
     var queued: [Video] = []
     @EnvironmentObject var browser: Browser
+    @AppStorage(Pref.autoplay) private var autoplay = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.system(size: 17, weight: .semibold))
-                    .lineLimit(1)
-                if !subtitle.isEmpty {
-                    Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary)
+            HStack(alignment: .center) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(.system(size: 17, weight: .semibold))
+                        .lineLimit(1)
+                    if !subtitle.isEmpty {
+                        Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 8)
+                // reprodução automática à mão (num Mix toca sempre o seguinte, por isso não aparece)
+                if currentID == nil {
+                    Toggle(isOn: $autoplay) {
+                        Text("Automático").font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+                    }
+                    .toggleStyle(.switch)
+                    .controlSize(.mini)
+                    .help(autoplay ? "Reprodução automática ligada: o seguinte toca sozinho" : "Reprodução automática desligada")
                 }
             }
             .padding(.horizontal, 8)
@@ -303,14 +290,7 @@ private struct UpNextRow: View {
                     .frame(width: 144, height: 81)
                     .overlay { RemoteImage(urls: video.thumbnailURLs, maxPixel: 288) }
                     .overlay(alignment: .bottomTrailing) {
-                        if let b = video.badge {
-                            Text(b == "EM DIRETO" ? L("EM DIRETO") : b)
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 4).padding(.vertical, 2)
-                                .background(b == "EM DIRETO" ? Color.red : Color.black.opacity(0.75), in: .rect(cornerRadius: 4))
-                                .padding(4)
-                        }
+                        if let b = video.badge { ThumbBadge(text: b, small: true) }
                     }
                     .clipShape(.rect(cornerRadius: 8))
                 VStack(alignment: .leading, spacing: 4) {
@@ -355,8 +335,15 @@ struct DescriptionCard: View {
         let info = model.info
         if !info.description.isEmpty || !info.chapters.isEmpty || !info.views.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                Text([info.views, info.relative.isEmpty ? info.date : info.relative].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.system(size: 13, weight: .semibold))
+                HStack(spacing: 8) {
+                    Text([info.views, info.relative.isEmpty ? info.date : info.relative].filter { !$0.isEmpty }.joined(separator: " · "))
+                        .font(.system(size: 13, weight: .semibold))
+                    if !info.chapters.isEmpty {
+                        Label("\(info.chapters.count) capítulos", systemImage: "list.bullet")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(.secondary)
+                    }
+                }
 
                 if !info.chapters.isEmpty {
                     ChapterStrip(chapters: info.chapters, player: browser.player)
@@ -370,8 +357,14 @@ struct DescriptionCard: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                         .tint(Color.accentColor)
-                    Button(state.expanded ? "Mostrar menos" : "Mostrar mais") {
-                        withAnimation(.smooth(duration: 0.2)) { state.expanded.toggle() }
+                    Button {
+                        withAnimation(.smooth(duration: 0.25)) { state.expanded.toggle() }
+                    } label: {
+                        HStack(spacing: 4) {
+                            Text(state.expanded ? "Mostrar menos" : "Mostrar mais")
+                            Image(systemName: "chevron.down")
+                                .rotationEffect(.degrees(state.expanded ? 180 : 0))
+                        }
                     }
                     .buttonStyle(.plain)
                     .font(.system(size: 12, weight: .semibold))
@@ -380,7 +373,11 @@ struct DescriptionCard: View {
             }
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.primary.opacity(0.05), in: .rect(cornerRadius: 12))
+            .background(.primary.opacity(state.hover && !state.expanded ? 0.075 : 0.05), in: .rect(cornerRadius: 16))
+            // fechado: clicar em qualquer sítio do cartão abre-o (como no YouTube)
+            .contentShape(.rect(cornerRadius: 16))
+            .onTapGesture { if !state.expanded, !info.description.isEmpty { withAnimation(.smooth(duration: 0.25)) { state.expanded = true } } }
+            .onHover { h in withAnimation(.smooth(duration: 0.15)) { state.hover = h } }
             .environment(\.openURL, OpenURLAction { url in
                 guard url.scheme == "lumen" else { return .systemAction }  // sites: navegador
                 switch url.host() {
@@ -396,7 +393,10 @@ struct DescriptionCard: View {
     }
 }
 
-private final class DescState: ObservableObject { @Published var expanded = false }
+private final class DescState: ObservableObject {
+    @Published var expanded = false
+    @Published var hover = false
+}
 
 /// Capítulos com a imagem de cada um (das miniaturas da barra de tempo): clicar salta para lá.
 /// O capítulo a tocar fica realçado.
@@ -443,6 +443,87 @@ private struct ChapterStrip: View {
             .help("Saltar para “\(c.title)”")
             .accessibilityLabel("\(c.title), \(PlayerState.spoken(c.start))")
             .accessibilityAddTraits(isCurrent ? .isSelected : [])
+        }
+    }
+}
+
+
+/// Gosto, Ver mais tarde, link e "mais" numa só cápsula (em vez de quatro botões soltos)
+private struct ActionCapsule: View {
+    @EnvironmentObject var browser: Browser
+    @ObservedObject var actions: VideoActionsModel
+    let video: Video
+
+    var body: some View {
+        HStack(spacing: 0) {
+            AccountButtons.Like(model: browser.actions, videoId: video.id)
+                .buttonStyle(CapsuleSegmentStyle())
+            if actions.state?.videoId == video.id { divider }
+            if browser.home.loggedIn {
+                let saved = browser.isInWatchLater(video.id)
+                Button { browser.toggleWatchLater(video) } label: {
+                    Image(systemName: saved ? "clock.fill" : "clock")
+                        .foregroundStyle(saved ? Color.accentColor : .primary)
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .buttonStyle(CapsuleSegmentStyle())
+                .help(saved ? "Remover de Ver mais tarde" : "Guardar em Ver mais tarde")
+                .accessibilityLabel(saved ? "Guardado em Ver mais tarde" : "Guardar em Ver mais tarde")
+                divider
+            }
+            Button { browser.copyLink() } label: { Image(systemName: "link") }
+                .buttonStyle(CapsuleSegmentStyle())
+                .help("Copiar link (⇧⌘C)")
+                .accessibilityLabel("Copiar link")
+            divider
+            Button {
+                let menu = NSMenu()
+                menu.addItem(ClosureItem(L("Copiar link no momento atual"), symbol: "clock") { browser.copyLinkAtTime() })
+                if browser.home.loggedIn {
+                    menu.addItem(ClosureItem(L("Guardar em playlist…"), symbol: "folder.badge.plus") { browser.saveToPlaylist(video) })
+                }
+                menu.addItem(ClosureItem(L("Abrir no navegador"), symbol: "safari") { NSWorkspace.shared.open(video.watchURL) })
+                menu.addItem(.separator())
+                menu.addItem(ClosureItem(L("Página completa do YouTube"), symbol: "arrow.up.right.square") { browser.openFullPage() })
+                menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+            } label: {
+                Image(systemName: "ellipsis")
+            }
+            .buttonStyle(CapsuleSegmentStyle())
+            .help("Mais opções")
+            .accessibilityLabel("Mais opções")
+        }
+        .font(.system(size: 14, weight: .medium))
+        .background(.primary.opacity(0.07), in: Capsule())
+        .overlay(Capsule().strokeBorder(.primary.opacity(0.06), lineWidth: 0.5))
+        .fixedSize()
+    }
+
+    private var divider: some View {
+        Rectangle().fill(.primary.opacity(0.12)).frame(width: 1, height: 18)
+    }
+}
+
+/// Um segmento da cápsula de ações: realça ao passar o rato e ao carregar
+struct CapsuleSegmentStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        SegmentBody(configuration: configuration)
+    }
+
+    private struct SegmentBody: View {
+        let configuration: ButtonStyle.Configuration
+        @StateObject private var hover = HoverState()
+        @Environment(\.isEnabled) private var enabled
+
+        var body: some View {
+            configuration.label
+                .frame(minWidth: 20, minHeight: 20)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(.primary.opacity(configuration.isPressed ? 0.12 : (hover.on ? 0.07 : 0)), in: Capsule())
+                .contentShape(Capsule())
+                .opacity(enabled ? 1 : 0.45)
+                .onHover { h in withAnimation(.smooth(duration: 0.12)) { hover.on = h } }
         }
     }
 }

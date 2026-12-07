@@ -42,14 +42,22 @@ struct NativePageView: View {
 
                 switch model.phase {
                 case .failed(let msg):
-                    ContentUnavailableView {
-                        Label("Não foi possível carregar \(page.title)", systemImage: "wifi.exclamationmark")
-                    } description: { Text(msg) } actions: {
-                        Button("Tentar novamente") { browser.reload() }.buttonStyle(.borderedProminent)
+                    StateView(symbol: "wifi.exclamationmark", title: L("Não foi possível carregar %@", page.title),
+                              message: msg, tint: .orange) {
+                        Button("Tentar novamente", systemImage: "arrow.clockwise") { browser.reload() }
+                            .buttonStyle(.borderedProminent)
                     }
                     .padding(.top, 40)
                 case .loaded where model.videos.isEmpty && model.shelves.isEmpty && model.channels.isEmpty:
-                    ContentUnavailableView(emptyTitle, systemImage: emptySymbol, description: Text(emptyText))
+                    StateView(symbol: emptySymbol, title: emptyTitle, message: emptyText) {
+                        if signedOut {
+                            Button("Iniciar sessão", systemImage: "person.crop.circle") { browser.signIn() }
+                                .buttonStyle(.borderedProminent)
+                        } else if case .search = page {
+                            Button("Voltar ao Início", systemImage: "house") { browser.go(.home) }
+                                .buttonStyle(.bordered)
+                        }
+                    }
                         .padding(.top, 40)
                 case .loaded:
                     if !model.shelves.isEmpty {
