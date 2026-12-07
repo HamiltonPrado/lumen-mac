@@ -155,8 +155,11 @@ final class Browser: NSObject, ObservableObject {
     /// WebView escondida que abre o site uns segundos para ele renovar a sessão (Browser+Session)
     var sessionKeeperView: WKWebView?
     /// Contas do YouTube no Lumen e a que está em uso
-    @Published var accounts: [YTAccount] = Accounts.list
-    @Published var activeAccountId: String = Accounts.activeId
+    @Published var accounts: [YTAccount] = Accounts.list { didSet { refreshAccountImage() } }
+    @Published var activeAccountId: String = Accounts.activeId { didSet { refreshAccountImage() } }
+    /// Foto (redonda) da conta em uso, para o botão da conta na barra
+    @Published var accountImage: NSImage?
+    var accountImageKey = ""
     /// "Quem está a ver?" no ecrã
     @Published var showProfiles = false
     /// Histórico do YouTube pausado? (nil = ainda não se sabe)
@@ -223,6 +226,7 @@ final class Browser: NSObject, ObservableObject {
             showProfiles = true
         }
         installSessionKeeper()
+        refreshAccountImage()
         if !TestMode.isOn { DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.refreshActiveAccountInfo() } }
         attach(webView)
         installPlayerKeys()
