@@ -30,7 +30,10 @@ struct PlayerOverlay: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { browser.togglePlay() }
 
-            if let next = browser.upcoming {
+            if let reason = browser.unplayable, player.duration == 0 {
+                UnplayableCard(reason: reason)
+                    .transition(.opacity)
+            } else if let next = browser.upcoming {
                 EndCard(next: next, countdown: browser.countdown)
                     .transition(.scale(scale: 0.95).combined(with: .opacity))
             } else if player.waiting {
@@ -158,5 +161,43 @@ struct AudioOnlyCover: View {
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+}
+
+
+/// O YouTube não deixa ver este vídeo aqui: o motivo e o que se pode fazer
+private struct UnplayableCard: View {
+    @EnvironmentObject var browser: Browser
+    let reason: String
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.92)   // tapa a mensagem esbatida do próprio YouTube
+            VStack(spacing: 12) {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+                Text("Este vídeo não pode ser visto aqui")
+                    .font(.system(size: 18, weight: .bold))
+                    .foregroundStyle(.white)
+                Text(reason)
+                    .font(.system(size: 13))
+                    .foregroundStyle(.white.opacity(0.7))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                    .frame(maxWidth: 420)
+                HStack(spacing: 10) {
+                    Button("Abrir no YouTube", systemImage: "arrow.up.right.square") { browser.openFullPage() }
+                    if browser.nextVideo != nil {
+                        Button("Seguinte", systemImage: "forward.end.fill") { browser.playNext() }
+                    }
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .padding(.top, 6)
+            }
+            .padding(24)
+        }
+        .accessibilityElement(children: .contain)
     }
 }

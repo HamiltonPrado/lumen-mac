@@ -90,6 +90,10 @@ extension HomeFeed {
     private static func fromLockup(_ any: Any) -> Video? {
         guard let l = any as? [String: Any] else { return nil }
         if first(key: "feedAdMetadataViewModel", in: l["metadata"] ?? [:]) != nil { return nil }   // anúncio
+        // vídeo pago promovido ("Em destaque no YouTube" · "Experimentar por 0 €"): também é publicidade,
+        // e quase sempre é só para apoiantes do canal (não toca)
+        let styles = all(key: "badgeStyle", in: l["metadata"] ?? [:]).compactMap { $0 as? String }
+        if styles.contains("BADGE_PROMOTED") || styles.contains("BADGE_COMMERCE") { return nil }
         let type = l["contentType"] as? String ?? ""
         guard type.contains("VIDEO") || type.contains("PLAYLIST") else { return nil }
         guard let watch = first(key: "watchEndpoint", in: l) as? [String: Any],

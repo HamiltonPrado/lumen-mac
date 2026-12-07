@@ -149,10 +149,14 @@ extension Browser {
             ?? mixCursor.flatMap({ c in queue.firstIndex { $0.id == c } }) {
             return Array(queue[(i + 1)...])                       // resto do Mix, pela ordem
         }
-        let related = ChannelBlocklist.shared.filter(comments.info.videoId == id ? comments.info.related : [])
-        if !related.isEmpty { return Array(related.prefix(20)) }  // o que o YouTube relaciona com este vídeo
-        // as deste vídeo ainda não chegaram: continua as do vídeo anterior (sem repetir)
+        // o que o YouTube relaciona com este vídeo, sem os que acabaste de ver
+        // (senão "Seguinte" voltava ao vídeo anterior e ficava a saltar entre os dois)
         let played = Set(playedStack.map(\.id))
+        let allRelated = ChannelBlocklist.shared.filter(comments.info.videoId == id ? comments.info.related : [])
+        let related = allRelated.filter { !played.contains($0.id) }
+        if !related.isEmpty { return Array(related.prefix(20)) }
+        if !allRelated.isEmpty { return Array(allRelated.prefix(20)) }
+        // as deste vídeo ainda não chegaram: continua as do vídeo anterior (sem repetir)
         let carried = previousSuggestions.filter { $0.id != id && !played.contains($0.id) }
         if !carried.isEmpty { return Array(carried.prefix(20)) }
         let pool = ChannelBlocklist.shared.filter(home.hero + (home.shelves.first { $0.kind == .forYou }?.videos ?? []))

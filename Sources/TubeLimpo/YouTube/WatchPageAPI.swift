@@ -38,6 +38,8 @@ struct WatchInfo: Sendable {
     var playlist: [Video] = []
     /// Miniaturas para a barra de tempo
     var storyboard: Storyboard?
+    /// O YouTube não deixa ver este vídeo (só para apoiantes, privado, bloqueado no país…): o motivo
+    var unplayableReason: String?
 
     /// Descrição com links: sites abrem no navegador; tempos saltam no vídeo; canais abrem a página nativa.
     var attributedDescription: AttributedString {
@@ -74,6 +76,7 @@ enum CommentsAPI {
                   let root = HomeFeed.extractInitialData(html) else { return (nil, WatchInfo()) }
             var info = parseInfo(root, videoId: videoId)
             info.storyboard = Storyboard.from(html: html)
+            info.unplayableReason = unplayableReason(html)
             let version = html.range(of: #""INNERTUBE_CONTEXT_CLIENT_VERSION":"([^"]+)""#, options: .regularExpression)
                 .map { String(html[$0]).components(separatedBy: "\"")[3] } ?? "2.20261125.00.00"
             // painel "Comentários": contagem e opções de ordenação (cada uma com o seu token)
@@ -94,6 +97,22 @@ enum CommentsAPI {
             }
             return (nil, info) // sem painel: comentários desativados
         }.value
+    }
+
+    /// Estado do leitor na página ("playabilityStatus"): nil quando o vídeo se pode ver
+    static func unplayableReason(_ html: String) -> String? {
+        guard let r = html.range(of: #""playabilityStatus":\{"status":"([A-Z_]+)""#, options: .regularExpression) else { return nil }
+        let status = String(html[r]).components(separatedBy: "\"").dropLast().last ?? "OK"
+        guard status != "OK" else { return nil }
+        // o motivo vem logo a seguir, como texto JSON (com \u00e7 e afins)
+        let tail = html[r.upperBound...].prefix(600)
+        if let m = tail.range(of: #""reason":"((?:[^"\\]|\\.)*)""#, options: .regularExpression) {
+            let quoted = String(tail[m].dropFirst(#""reason":"#.count))
+            if let s = try? JSONSerialization.jsonObject(with: Data(quoted.utf8), options: .fragmentsAllowed) as? String, !s.isEmpty {
+                return s
+            }
+        }
+        return L("O YouTube não deixa ver este vídeo aqui.")
     }
 
     private static func parseInfo(_ root: Any, videoId: String) -> WatchInfo {

@@ -117,6 +117,7 @@ extension Browser {
         pendingResumeFraction = resumable && pendingResume == nil ? v.progress.flatMap { $0 > 0.02 && $0 < 0.95 ? $0 : nil } : nil
         lastSavedTime = 0
         resumedFrom = nil
+        unplayable = nil
         comments.load(videoId: v.id, playlistId: queueListId)
         actions.load(videoId: v.id, store: webView.configuration.websiteDataStore)
         loadSegments(for: v.id)
@@ -130,9 +131,23 @@ extension Browser {
         if isCastingYouTube { castCurrentVideo() }
     }
 
+    /// O YouTube recusa este vídeo (o leitor ficava preto, sem explicação).
+    /// Num Mix, na fila ou nos Shorts passa ao seguinte sozinho; senão mostra o motivo.
+    func markUnplayable(_ reason: String, id: String) {
+        withAnimation(.smooth(duration: 0.2)) { unplayable = reason }
+        TestMode.log("UNPLAYABLE \(id): \(reason.prefix(60))")
+        guard shortsMode || inMix || !userQueue.isEmpty else { return }
+        showToast(L("Vídeo indisponível: a passar ao seguinte"))
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            guard let self, self.lightVideo?.id == id, self.unplayable != nil, self.player.duration == 0 else { return }
+            if self.shortsMode { self.nextShort() } else { self.playNext() }
+        }
+    }
+
     /// Quando a página do vídeo chega: título e dono reais (com link para o canal) e, num Mix, as músicas.
     func enrich(with info: WatchInfo) {
         guard let cur = lightVideo, cur.id == info.videoId else { return }
+        if let reason = info.unplayableReason, player.duration == 0 { markUnplayable(reason, id: cur.id) }
         if queueListId != nil, queue.isEmpty, !info.playlist.isEmpty {
             withAnimation(.smooth(duration: 0.25)) { queue = info.playlist; queueTitle = info.playlistTitle }
         }

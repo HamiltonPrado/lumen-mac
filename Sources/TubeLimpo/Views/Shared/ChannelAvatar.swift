@@ -46,7 +46,8 @@ struct ChannelAvatar: View {
     }
 
     private func load() {
-        guard let url else { return }
+        // sem foto: limpar a anterior (a vista pode ser reaproveitada noutro vídeo/canal)
+        guard let url else { model.clear(); return }
         let px = Int(size * 2)   // Retina
         model.load([Self.sized(url, pixels: px), url], maxPixel: px)
     }

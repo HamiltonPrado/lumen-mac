@@ -183,6 +183,8 @@ final class Browser: NSObject, ObservableObject {
     var lastSavedTime = 0.0
     /// Aviso "A continuar de 12:34 · Recomeçar" (segundos), visível uns segundos
     @Published var resumedFrom: Double?
+    /// O vídeo aberto não se pode ver (motivo do YouTube); mostra um aviso por cima do leitor
+    @Published var unplayable: String?
     /// Sobe a cada atalho de teclado no leitor: os controlos aparecem por um instante
     @Published var controlsPing = 0
     /// Próximo vídeo mostrado no cartão final, e a contagem (nil = sem contagem: escolhe-se)

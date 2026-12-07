@@ -60,10 +60,15 @@ final class RemoteImageModel: ObservableObject {
     @Published var failed = false
     private var current: URL?
 
+    func clear() {
+        current = nil; image = nil; failed = false
+    }
+
     func load(_ urls: [URL], maxPixel requested: Int) {
         // Baixo consumo: imagens com 60% da resolução (menos rede e menos memória; quase não se nota)
         let maxPixel = ProcessInfo.processInfo.isLowPowerModeEnabled ? max(64, requested * 3 / 5) : requested
-        guard let first = urls.first, current != first else { return }
+        guard let first = urls.first else { clear(); return }
+        guard current != first else { return }
         current = first
         if let img = ImageLoader.shared.cached(first, maxPixel: maxPixel) { image = img; failed = false; return }
         image = nil; failed = false
@@ -74,7 +79,7 @@ final class RemoteImageModel: ObservableObject {
                     return
                 }
             }
-            failed = true
+            if current == first { failed = true }   // só se ainda for a imagem pedida
         }
     }
 }
