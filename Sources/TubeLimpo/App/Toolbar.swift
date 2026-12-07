@@ -49,23 +49,6 @@ struct Toolbar: ToolbarContent {
             .help("Explorar: Música, Jogos, Notícias, Desporto")
         }
 
-        // Proteção: um botão redondo, discreto como o Explorar (o número de anúncios está no painel)
-        ToolbarItem(placement: .primaryAction) {
-            Button {
-                browser.showProtection.toggle()
-            } label: {
-                Label("Proteção", systemImage: "checkmark.shield")
-                    .symbolEffect(.bounce, value: browser.adsRemoved)
-            }
-            .help(Browser.adsText(browser.adsRemoved))
-            .popover(isPresented: $browser.showProtection, arrowEdge: .bottom) {
-                ProtectionPopover()
-                    .environmentObject(browser)
-            }
-        }
-
-        ToolbarSpacer(.fixed, placement: .primaryAction)
-
         // A conta: a foto de perfil abre o menu da conta, da biblioteca e do resto
         ToolbarItem(placement: .primaryAction) {
             Menu {
@@ -93,6 +76,12 @@ struct Toolbar: ToolbarContent {
                         .disabled(!browser.isWatching)
                 }
                 Section {
+                    // a proteção deixou de ter botão na barra: o estado fica aqui e o painel abre a partir da foto
+                    Button {
+                        browser.showProtection = true
+                    } label: {
+                        Label(browser.adsRemoved > 0 ? Browser.adsText(browser.adsRemoved) : L("Proteção"), systemImage: "checkmark.shield")
+                    }
                     Picker(selection: $appearance) {
                         ForEach(Appearance.allCases) { a in
                             Label(a.title, systemImage: a.symbol).tag(a.rawValue)
@@ -120,6 +109,10 @@ struct Toolbar: ToolbarContent {
             }
             .menuIndicator(.hidden)
             .help(browser.activeAccount.map { L("Conta: %@", $0.name) } ?? L("Conta"))
+            .popover(isPresented: $browser.showProtection, arrowEdge: .bottom) {
+                ProtectionPopover()
+                    .environmentObject(browser)
+            }
         }
     }
 }

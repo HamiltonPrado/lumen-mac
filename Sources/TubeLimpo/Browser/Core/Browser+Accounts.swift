@@ -41,8 +41,8 @@ extension Browser {
         }
     }
 
-    /// Imagem de 24 pt: a foto recortada em círculo, ou a inicial num círculo de cor
-    static func roundAvatar(_ photo: NSImage?, name: String, size: CGFloat = 24) -> NSImage {
+    /// Imagem de 28 pt (enche o botão redondo da barra): a foto recortada em círculo, ou a inicial num círculo de cor
+    static func roundAvatar(_ photo: NSImage?, name: String, size: CGFloat = 28) -> NSImage {
         let img = NSImage(size: NSSize(width: size, height: size), flipped: false) { r in
             let circle = NSBezierPath(ovalIn: r)
             circle.addClip()
