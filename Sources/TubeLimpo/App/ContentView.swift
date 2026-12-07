@@ -45,6 +45,8 @@ struct ContentView: View {
                             .ignoresSafeArea(.container, edges: fs ? .all : ((light || mini) ? [] : .top))
                             .opacity(browser.nativeVisible && !mini ? 0 : 1)
                             .offset(mini ? browser.miniDrag : .zero)
+                            .scaleEffect(mini && browser.miniDrag != .zero ? 1.03 : 1)   // "levanta" ao arrastar
+                            .animation(.smooth(duration: 0.2), value: browser.miniDrag == .zero)
                         if light, let v = browser.lightVideo, !fs, !browser.shortsMode {
                             // o vídeo fica fixo; informação e comentários deslizam por baixo dele
                             ScrollView(.vertical) {

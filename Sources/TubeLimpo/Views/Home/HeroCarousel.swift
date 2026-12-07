@@ -26,6 +26,7 @@ struct HeroCarousel: View {
             ZStack(alignment: .bottomLeading) {
                 if let video {
                     RemoteImage(urls: [video.heroImage, video.heroFallback], maxPixel: 1920)
+                        .modifier(SlowZoom())
                         .frame(width: geo.size.width, height: geo.size.height)
                         .clipped()
                         .id(video.id)
@@ -170,11 +171,29 @@ struct HeroArrowStyle: ButtonStyle {
     }
 }
 
+/// A imagem do destaque aproxima-se muito devagar enquanto está à vista (como na app TV).
+/// Recomeça a cada destaque (a vista é recriada com .id) e fica parada com "Reduzir movimento".
+private final class ZoomState: ObservableObject { @Published var on = false }
+
+struct SlowZoom: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @StateObject private var state = ZoomState()
+
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(state.on ? 1.07 : 1, anchor: .center)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.linear(duration: 12)) { state.on = true }
+            }
+    }
+}
+
 // MARK: - Esqueletos de carregamento
 
 struct HeroPlaceholder: View {
     var height: CGFloat = 560
     var body: some View {
-        Rectangle().fill(.primary.opacity(0.04)).frame(height: height)
+        Rectangle().fill(.primary.opacity(0.05)).frame(height: height).shimmer()
     }
 }

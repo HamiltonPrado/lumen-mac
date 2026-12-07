@@ -129,7 +129,7 @@ extension HomeFeed {
             title: title,
             channel: lockupChannel(parts),
             meta: lockupStats(parts),
-            badge: badges.first.map(normalizeBadge),
+            badge: badges.first.map(normalizeBadge) ?? (watchingNow(lockupStats(parts)) ? "EM DIRETO" : nil),
             thumbnail: bestImage(in: l["contentImage"] ?? [:]) ?? Video.fallbackThumb(videoId),
             avatar: bestImage(in: (meta?["image"]) ?? [:]),
             progress: progress.map { $0 / 100 },
@@ -150,6 +150,10 @@ extension HomeFeed {
         var badge = text(r["lengthText"])
         if badge.isEmpty, all(key: "thumbnailOverlayTimeStatusRenderer", in: r).contains(where: {
             (($0 as? [String: Any])?["style"] as? String) == "LIVE"
+        }) { badge = "EM DIRETO" }
+        // pesquisa: os diretos às vezes só trazem "200 a ver" (e a etiqueta LIVE_NOW), sem a sobreposição
+        if badge.isEmpty, watchingNow(meta) || all(key: "style", in: r["badges"] ?? []).contains(where: {
+            ($0 as? String) == "BADGE_STYLE_TYPE_LIVE_NOW"
         }) { badge = "EM DIRETO" }
         let pct = (first(key: "thumbnailOverlayResumePlaybackRenderer", in: r) as? [String: Any])?["percentDurationWatched"] as? Double
         let thumbs = ((r["thumbnail"] as? [String: Any])?["thumbnails"] as? [[String: Any]]) ?? []
@@ -172,6 +176,11 @@ extension HomeFeed {
     /// (é assim que a app a reconhece; no ecrã aparece traduzida com L("EM DIRETO"))
     static func normalizeBadge(_ b: String) -> String {
         ["LIVE", "AO VIVO", "EN DIRECTO", "EN VIVO", "DIRECT"].contains(b.uppercased()) ? "EM DIRETO" : b
+    }
+
+    /// "200 a ver", "1,2 mil a ver", "1.2K watching": só os diretos a decorrer dizem isto
+    static func watchingNow(_ meta: String) -> Bool {
+        meta.range(of: #"(^|·\s*)\d[\d.,\s]*(mil|M|K)?\s*(a ver|watching)(\s*·|$)"#, options: .regularExpression) != nil
     }
 
     /// "873 mil", "1,3 M", "2 mM visualizações", "há 3 dias", "Transmitido há 2 h", "1,2 mil a ver"

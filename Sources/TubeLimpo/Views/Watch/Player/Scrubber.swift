@@ -57,19 +57,23 @@ struct Scrubber: View {
                         let label = Text(title.isEmpty ? PlayerState.clock(t) : "\(PlayerState.clock(t)) · \(title)")
                             .font(.system(size: 11, weight: .semibold).monospacedDigit())
                             .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(.black.opacity(0.75), in: Capsule())
+                            .background(.black.opacity(0.55), in: Capsule())
+                            .background(.ultraThinMaterial, in: Capsule())
                             .foregroundStyle(.white)
                             .lineLimit(1)
                             .fixedSize()
                         if let sb = player.storyboard, !player.live {
                             // pré-visualização do sítio para onde se vai saltar (como no YouTube)
-                            let fw = CGFloat(sb.width), fh = CGFloat(sb.height)
+                            // mostrada a 240 pt de largura, seja qual for o tamanho das imagens do YouTube
+                            let fw: CGFloat = 240, fh = 240 * CGFloat(sb.height) / CGFloat(max(sb.width, 1))
+                            let k = fw / CGFloat(max(sb.width, 1))
                             VStack(spacing: 6) {
                                 StoryboardFrame(storyboard: sb, time: t)
-                                    .frame(width: fw, height: fh)
-                                    .clipShape(.rect(cornerRadius: 8))
-                                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(.white.opacity(0.85), lineWidth: 1.5))
-                                    .shadow(color: .black.opacity(0.5), radius: 10, y: 4)
+                                    .scaleEffect(k, anchor: .topLeading)
+                                    .frame(width: fw, height: fh, alignment: .topLeading)
+                                    .clipShape(.rect(cornerRadius: 10))
+                                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(0.7), lineWidth: 1))
+                                    .shadow(color: .black.opacity(0.5), radius: 14, y: 6)
                                 label
                             }
                             .frame(width: max(fw, 220))

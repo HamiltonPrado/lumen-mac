@@ -101,6 +101,7 @@ struct NativePageView: View {
                             }
                         }
                     }
+                    .shimmer()
                     .padding(.horizontal, 40)
                 }
             }

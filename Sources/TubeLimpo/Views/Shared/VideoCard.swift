@@ -137,7 +137,7 @@ struct ThumbBadge: View {
     var body: some View {
         HStack(spacing: 4) {
             if live {
-                Circle().fill(.white).frame(width: small ? 5 : 6, height: small ? 5 : 6)
+                LiveDot(size: small ? 5 : 6)
             }
             Text(live ? L("EM DIRETO") : text)
                 .monospacedDigit()
@@ -156,6 +156,21 @@ struct ThumbBadge: View {
             }
         }
         .padding(small ? 4 : 8)
+    }
+}
+
+/// Ponto branco que pulsa devagar (diretos). Parado com "Reduzir movimento".
+struct LiveDot: View {
+    var size: CGFloat = 6
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let dot = Circle().fill(.white).frame(width: size, height: size)
+        if reduceMotion {
+            dot
+        } else {
+            dot.phaseAnimator([1.0, 0.35]) { v, phase in v.opacity(phase) } animation: { _ in .easeInOut(duration: 0.9) }
+        }
     }
 }
 

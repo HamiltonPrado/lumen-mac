@@ -34,6 +34,23 @@ struct MiniPlayerOverlay: View {
                 .transition(.opacity)
             }
 
+            // ao passar o rato: o título em baixo, sobre um degradê
+            if hover.on, let v = browser.lightVideo {
+                VStack {
+                    Spacer()
+                    Text(v.title)
+                        .font(.system(size: 12, weight: .semibold))
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 10)
+                        .padding(.top, 18)
+                        .padding(.bottom, 9)
+                        .background(LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom))
+                }
+                .allowsHitTesting(false)
+                .transition(.opacity)
+            }
+
             // progresso sempre visível, fino, em baixo
             if player.duration > 0, !player.live {
                 VStack {
@@ -48,6 +65,7 @@ struct MiniPlayerOverlay: View {
             }
         }
         .foregroundStyle(.white)
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(hover.on ? 0.25 : 0.1), lineWidth: 1))
         .onHover { h in withAnimation(.smooth(duration: 0.15)) { hover.on = h } }
         .gesture(
             DragGesture(minimumDistance: 6)

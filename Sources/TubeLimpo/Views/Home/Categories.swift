@@ -43,6 +43,7 @@ struct ChipGrid: View {
                         }
                     }
                 }
+                .shimmer()
             } else if home.chipVideos.isEmpty {
                 StateView(symbol: "square.grid.2x2", title: "Sem vídeos nesta categoria",
                           message: "Experimenta outra categoria.")

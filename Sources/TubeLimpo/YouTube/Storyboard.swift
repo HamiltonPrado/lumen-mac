@@ -12,7 +12,7 @@ struct Storyboard: Sendable, Equatable {
     let name: String            // "M$M" → M0, M1…
     let sigh: String
 
-    /// Lê o spec e escolhe o nível de 160×90 (ou o maior até 320 de largura)
+    /// Lê o spec e escolhe o maior nível até 320 de largura (imagens mais nítidas na pré-visualização)
     static func parse(_ spec: String) -> Storyboard? {
         let parts = spec.components(separatedBy: "|")
         guard parts.count > 1 else { return nil }
@@ -23,7 +23,6 @@ struct Storyboard: Sendable, Equatable {
                   let c = Int(f[3]), let r = Int(f[4]), let iv = Int(f[5]), iv > 0, c > 0, r > 0, n > 0, w <= 320 else { continue }
             let sb = Storyboard(urlTemplate: parts[0], level: i, width: w, height: h, count: n, cols: c, rows: r,
                                 intervalMs: iv, name: f[6], sigh: f[7])
-            if w == 160 { return sb }
             if best == nil || w > best!.width { best = sb }
         }
         return best

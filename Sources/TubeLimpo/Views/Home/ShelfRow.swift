@@ -46,6 +46,7 @@ struct ShelfPlaceholder: View {
             }
             .padding(.vertical, 12)
         }
+        .shimmer()
         .padding(.horizontal, 40)
     }
 }

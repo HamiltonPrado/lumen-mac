@@ -24,6 +24,7 @@ private struct GeneralSettings: View {
     var body: some View {
         Form {
             Section {
+                SettingsHeader(title: "Aspeto", symbol: "paintbrush.fill", color: .indigo)
                 Picker("Tema", selection: $appearance) {
                     ForEach(Appearance.allCases) { a in Label(a.title, systemImage: a.symbol).tag(a.rawValue) }
                 }
@@ -35,6 +36,7 @@ private struct GeneralSettings: View {
             AccountsSettings()
             HomeShelvesSettings()
             Section {
+                SettingsHeader(title: "Spotlight", symbol: "magnifyingglass", color: .gray)
                 Toggle("Os meus vídeos na pesquisa do Spotlight", isOn: $spotlight)
                     .onChange(of: spotlight) { if !spotlight { SpotlightIndex.clear() } }
             } footer: {
@@ -42,6 +44,7 @@ private struct GeneralSettings: View {
                     .font(.system(size: 12)).foregroundStyle(.secondary)
             }
             Section {
+                SettingsHeader(title: "Atualizações", symbol: "arrow.down.circle.fill", color: .blue)
                 Toggle("Avisar quando houver uma versão nova", isOn: $checkUpdates)
                 HStack {
                     Text("Versão \(updates.current)").foregroundStyle(.secondary)
@@ -54,12 +57,14 @@ private struct GeneralSettings: View {
                     .font(.system(size: 12)).foregroundStyle(.secondary)
             }
             Section {
+                SettingsHeader(title: "Barra de menus", symbol: "menubar.rectangle", color: .purple)
                 Toggle("Controlo do Lumen na barra de menus", isOn: $menuBarPlayer)
             } footer: {
                 Text("O macOS já mostra «A tocar» na barra de menus para qualquer vídeo. O controlo do Lumen junta a capa, a barra de tempo, ⟲10 / ⟳10 e «Só áudio».")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
             }
             Section {
+                SettingsHeader(title: "Notificações", symbol: "bell.badge.fill", color: .red)
                 Toggle("Avisar de vídeos novos das subscrições", isOn: $notify)
                     .onChange(of: notify) { NewVideoNotifier.shared.preferenceChanged() }
             } footer: {
@@ -81,11 +86,13 @@ private struct PlaybackSettings: View {
     var body: some View {
         Form {
             Section {
+                SettingsHeader(title: "Leitor", symbol: "play.rectangle.fill", color: .green)
                 Toggle("Leitor leve", isOn: $lightPlayer)
                 Text("Usa cerca de 3× menos memória: os vídeos abrem só com o leitor, sem o site completo.")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
             }
             Section {
+                SettingsHeader(title: "Reprodução", symbol: "play.circle.fill", color: .orange)
                 Toggle("Reprodução automática", isOn: $autoplay)
                 Toggle("Continuar num mini-leitor ao sair do vídeo", isOn: $miniPlayer)
                 Picker("Qualidade preferida", selection: $quality) {
@@ -117,10 +124,13 @@ private struct FilterSettings: View {
     var body: some View {
         Form {
             Section {
+                SettingsHeader(title: "Anúncios", symbol: "checkmark.shield.fill", color: .green)
                 Label("Os anúncios são sempre bloqueados, em todo o lado.", systemImage: "checkmark.shield.fill")
                     .foregroundStyle(.green)
             }
-            Section("Nas páginas completas do YouTube, esconder") {
+            Section {
+                SettingsHeader(title: "Páginas completas", symbol: "safari.fill", color: .blue,
+                               subtitle: "Nas páginas completas do YouTube, esconder")
                 Toggle("Shorts", isOn: $hideShorts)
                 Toggle("Comentários", isOn: $hideComments)
                 Toggle("Sugestões ao lado do vídeo", isOn: $hideRelated)
@@ -138,14 +148,13 @@ private struct SponsorBlockSettings: View {
 
     var body: some View {
         Section {
+            SettingsHeader(title: "Saltar partes dos vídeos", symbol: "forward.fill", color: .teal)
             Toggle("Saltar partes marcadas pela comunidade", isOn: $on)
             if on {
                 ForEach(SponsorBlock.Category.allCases, id: \.self) { c in
                     CategoryToggle(category: c)
                 }
             }
-        } header: {
-            Text("Saltar partes dos vídeos")
         } footer: {
             Text("Usa o SponsorBlock, uma base de dados pública feita pela comunidade. Só é enviado o início de um código do vídeo, por isso o serviço não sabe o que estás a ver. As partes aparecem marcadas na barra de tempo; cada uma só é saltada uma vez, por isso podes voltar atrás para a ver.")
                 .font(.system(size: 12)).foregroundStyle(.secondary)
@@ -178,6 +187,7 @@ private struct BlockedChannelsSettings: View {
 
     var body: some View {
         Section {
+            SettingsHeader(title: "Canais escondidos", symbol: "hand.raised.fill", color: .red)
             if list.entries.isEmpty {
                 Text("Nenhum. Para esconder um canal, clica com o botão direito num vídeo e escolhe «Não mostrar este canal».")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
@@ -189,8 +199,6 @@ private struct BlockedChannelsSettings: View {
                     Button("Mostrar de novo") { list.unblock(e) }
                 }
             }
-        } header: {
-            Text("Canais escondidos")
         } footer: {
             Text("Não aparecem no Início, nas categorias, na pesquisa nem em «A seguir». As tuas subscrições e listas não mudam.")
                 .font(.system(size: 12)).foregroundStyle(.secondary)
@@ -210,6 +218,7 @@ private struct HomeShelvesSettings: View {
 
     var body: some View {
         Section {
+            SettingsHeader(title: "Filas do Início", symbol: "house.fill", color: .blue)
             ForEach(Array(state.layout.enumerated()), id: \.element.kind) { i, item in
                 HStack {
                     Toggle(HomeModel.shelfChoices.first { $0.kind == item.kind }?.title ?? "", isOn: Binding(
@@ -225,8 +234,6 @@ private struct HomeShelvesSettings: View {
                 }
                 .buttonStyle(.borderless)
             }
-        } header: {
-            Text("Filas do Início")
         } footer: {
             Text("O destaque e as categorias ficam sempre no topo.")
                 .font(.system(size: 12)).foregroundStyle(.secondary)
@@ -247,6 +254,7 @@ private struct AccountsSettings: View {
 
     var body: some View {
         Section {
+            SettingsHeader(title: "Contas do YouTube", symbol: "person.crop.circle.fill", color: .cyan)
             ForEach(browser.accounts) { a in
                 HStack(spacing: 10) {
                     ChannelAvatar(url: a.photo.flatMap(URL.init(string:)), name: a.name, size: 32)
@@ -271,11 +279,34 @@ private struct AccountsSettings: View {
                     get: { UserDefaults.standard.bool(forKey: Pref.askProfile) },
                     set: { UserDefaults.standard.set($0, forKey: Pref.askProfile) }))
             }
-        } header: {
-            Text("Contas do YouTube")
         } footer: {
             Text("Cada conta tem a sua sessão: mudar de conta não termina nenhuma. Também podes mudar no menu ⋯ da barra.")
                 .font(.system(size: 12)).foregroundStyle(.secondary)
         }
+    }
+}
+
+/// Cabeçalho de secção como nas Definições do Sistema: ícone branco num quadrado colorido e o título.
+struct SettingsHeader: View {
+    let title: String
+    let symbol: String
+    let color: Color
+    var subtitle: String? = nil
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 26, height: 26)
+                .background(color.gradient, in: .rect(cornerRadius: 7))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(L(title)).font(.system(size: 13, weight: .semibold))
+                if let subtitle { Text(L(subtitle)).font(.system(size: 11)).foregroundStyle(.secondary) }
+            }
+        }
+        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isHeader)
     }
 }

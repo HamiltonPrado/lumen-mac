@@ -28,11 +28,23 @@ struct ContinueBar: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            RemoteImage(urls: saved.video.thumbnailURLs, maxPixel: 160)
-                .frame(width: 80, height: 45)
-                .clipShape(.rect(cornerRadius: 6))
+            // miniatura com o progresso por baixo: vê-se logo quanto já se viu
+            RemoteImage(urls: saved.video.thumbnailURLs, maxPixel: 200)
+                .frame(width: 96, height: 54)
+                .overlay(alignment: .bottom) {
+                    if saved.duration > 0 {
+                        GeometryReader { g in
+                            ZStack(alignment: .leading) {
+                                Rectangle().fill(.white.opacity(0.3))
+                                Rectangle().fill(Color.red).frame(width: g.size.width * min(1, saved.time / saved.duration))
+                            }
+                        }
+                        .frame(height: 3)
+                    }
+                }
+                .clipShape(.rect(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 2) {
-                Text("Continuar a ver").font(.system(size: 12)).foregroundStyle(.secondary)
+                Text(remaining).font(.system(size: 12)).foregroundStyle(.secondary)
                 Text(saved.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
             }
             .frame(maxWidth: 360, alignment: .leading)
@@ -54,6 +66,13 @@ struct ContinueBar: View {
         .background(.thickMaterial, in: .capsule)
         .overlay(Capsule().stroke(.primary.opacity(0.08)))
         .shadow(color: .black.opacity(0.35), radius: 20, y: 8)
+    }
+
+    /// "Continuar a ver · faltam 12 min"
+    private var remaining: String {
+        guard saved.duration > 0 else { return L("Continuar a ver") }
+        let m = Int(((saved.duration - saved.time) / 60).rounded(.up))
+        return L("Continuar a ver") + " · " + (m <= 1 ? L("falta 1 min") : L("faltam %lld min", m))
     }
 }
 

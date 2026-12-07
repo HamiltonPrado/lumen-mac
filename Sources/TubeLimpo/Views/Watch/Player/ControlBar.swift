@@ -23,8 +23,9 @@ struct ControlBar: View {
                     if !player.live {
                         IconButton(symbol: "gobackward.10", label: "Recuar 10 segundos", shortcut: "J") { browser.seek(by: -10) }
                     }
-                    IconButton(symbol: player.paused ? "play.fill" : "pause.fill", size: 20,
-                               label: player.paused ? "Reproduzir" : "Pausa", shortcut: "espaço") { browser.togglePlay() }
+                    IconButton(symbol: player.paused ? "play.fill" : "pause.fill", size: 18,
+                               label: player.paused ? "Reproduzir" : "Pausa", shortcut: "espaço", prominent: true) { browser.togglePlay() }
+                        .padding(.horizontal, 2)
                         .contentTransition(.symbolEffect(.replace))
                     if !player.live {
                         IconButton(symbol: "goforward.10", label: "Avançar 10 segundos", shortcut: "L") { browser.seek(by: 10) }
@@ -114,16 +115,28 @@ struct IconButton: View {
     var size: CGFloat = 15
     let label: String
     let shortcut: String?
+    /// Botão principal (reproduzir/pausa): num círculo claro, maior que os outros
+    var prominent = false
     let action: () -> Void
+
+    @StateObject private var hover = HoverState()
 
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: size, weight: .semibold))
-                .frame(width: 36, height: 32)
+                .frame(width: prominent ? 40 : 34, height: prominent ? 40 : 32)
+                .background {
+                    if prominent {
+                        Circle().fill(.white.opacity(hover.on ? 0.26 : 0.18))
+                    } else {
+                        Capsule().fill(.white.opacity(hover.on ? 0.14 : 0))
+                    }
+                }
                 .contentShape(Rectangle())
         }
         .buttonStyle(PressScale())
+        .onHover { h in withAnimation(.smooth(duration: 0.15)) { hover.on = h } }
         .help(shortcut.map { "\(label) (\($0))" } ?? label)
         .accessibilityLabel(label)
     }

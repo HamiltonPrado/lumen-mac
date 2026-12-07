@@ -94,7 +94,9 @@ private struct CommentRow: View {
                         .font(.system(size: 13, weight: .semibold))
                         .padding(.horizontal, comment.creator ? 8 : 0)
                         .padding(.vertical, comment.creator ? 2 : 0)
-                        .background(comment.creator ? Color.primary.opacity(0.12) : .clear, in: Capsule())
+                        .background(comment.creator ? Color.accentColor.opacity(0.18) : .clear, in: Capsule())
+                        .foregroundStyle(comment.creator ? Color.accentColor : .primary)
+                        .help(comment.creator ? L("Autor do vídeo") : "")
                     if comment.verified {
                         Image(systemName: "checkmark.seal.fill")
                             .font(.system(size: 11))
@@ -116,12 +118,16 @@ private struct CommentRow: View {
                             .accessibilityLabel("\(likes) gostos")
                     }
                     if comment.replyCount > 0, comment.replyToken != nil, !isReply {
+                        let open = model.replies[comment.id] != nil
                         Button {
-                            model.toggleReplies(comment)
+                            withAnimation(.smooth(duration: 0.25)) { model.toggleReplies(comment) }
                         } label: {
                             HStack(spacing: 4) {
-                                Image(systemName: model.replies[comment.id] == nil ? "chevron.down" : "chevron.up")
-                                Text(comment.replyCount == 1 ? "1 resposta" : "\(comment.replyCount) respostas")
+                                Image(systemName: "chevron.down")
+                                    .rotationEffect(.degrees(open ? 180 : 0))
+                                Text(open ? L("Esconder respostas")
+                                     : comment.replyCount == 1 ? L("Ver 1 resposta") : L("Ver %lld respostas", comment.replyCount))
+                                    .contentTransition(.opacity)
                             }
                             .font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(Color.accentColor)
@@ -158,7 +164,14 @@ private struct CommentRow: View {
                         ForEach(rs) { CommentRow(comment: $0, model: model, isReply: true) }
                     }
                     .padding(.top, 8)
-                    .transition(.opacity)
+                    // linha do fio: liga as respostas ao comentário, por baixo da foto dele
+                    .overlay(alignment: .leading) {
+                        Capsule().fill(.primary.opacity(0.1))
+                            .frame(width: 2)
+                            .padding(.vertical, 6)
+                            .offset(x: -31)
+                    }
+                    .transition(.opacity.combined(with: .offset(y: -6)))
                 }
             }
         }
@@ -202,6 +215,7 @@ private struct CommentSkeleton: View {
                 RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.06)).frame(width: 260, height: 12)
             }
         }
+        .shimmer()
     }
 }
 
