@@ -159,6 +159,8 @@ final class Browser: NSObject, ObservableObject {
     @Published var activeAccountId: String = Accounts.activeId { didSet { refreshAccountImage() } }
     /// Foto (redonda) da conta em uso, para o botão da conta na barra
     @Published var accountImage: NSImage?
+    /// Largura da área da foto na barra (0 = natural); ver measureAccountSlot()
+    @Published var accountSlot: CGFloat = 0
     var accountImageKey = ""
     /// Fotos pequenas de cada conta, para o menu da conta
     @Published var accountThumbs: [String: NSImage] = [:]

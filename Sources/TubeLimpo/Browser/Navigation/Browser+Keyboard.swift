@@ -76,6 +76,22 @@ extension Browser {
                     self.countdownTask?.cancel(); self.upcoming = nil
                 }
             },
+            // a barra muda com o tamanho da janela, o ecrã inteiro e o idioma: voltar a medir a área da foto
+            nc.addObserver(forName: NSWindow.didUpdateNotification, object: nil, queue: .main) { [weak self] n in
+                Task { @MainActor in
+                    guard let self, let w = n.object as? NSWindow, w === self.webView.window else { return }
+                    self.measureAccountSlot()
+                }
+            },
+            nc.addObserver(forName: NSWindow.didResizeNotification, object: nil, queue: .main) { [weak self] n in
+                Task { @MainActor in
+                    guard let self, let w = n.object as? NSWindow, w === self.webView.window else { return }
+                    self.measureAccountSlot()
+                    // a barra só se arruma depois do redimensionamento: medir outra vez a seguir
+                    try? await Task.sleep(for: .milliseconds(150))
+                    self.measureAccountSlot()
+                }
+            },
             nc.addObserver(forName: NSWindow.didEnterFullScreenNotification, object: nil, queue: .main) { [weak self] _ in
                 Task { @MainActor in withAnimation(.smooth(duration: 0.3)) { self?.playerFullscreen = true } }
             },

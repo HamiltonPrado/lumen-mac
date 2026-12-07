@@ -101,4 +101,46 @@ extension Browser {
         withAnimation(.smooth(duration: 0.3)) { showProfiles = false }
         if a.id != activeAccountId { switchAccount(to: a.id) }
     }
+
+    /// Mede o espaço livre entre o item à esquerda da foto (Explorar) e a pesquisa, para a foto
+    /// ficar encostada à pesquisa. Deixa 10 pt para cada espaço flexível; nunca menos que a foto.
+    func measureAccountSlot() {
+        guard let w = webView.window, let tb = w.toolbar, tb.isVisible,
+              let root = w.contentView?.superview else { return }
+        let items = tb.items
+        guard let s = items.firstIndex(where: { $0.itemIdentifier.rawValue.hasSuffix(".search") }), s >= 2,
+              items[s - 1].itemIdentifier == .flexibleSpace,
+              let mine = items[s - 2].view, mine.window != nil else { return }
+        func frame(_ v: NSView) -> NSRect { v.convert(v.bounds, to: nil) }
+        // o campo de pesquisa (o item da pesquisa não dá a vista): o primeiro NSSearchField da barra
+        func findSearch(_ v: NSView) -> NSView? {
+            if v is NSSearchField { return v }
+            for c in v.subviews { if let f = findSearch(c) { return f } }
+            return nil
+        }
+        // a largura normal da pesquisa e a margem à direita (guardadas quando o campo está aberto):
+        // medir a posição atual não serve, porque se a foto ocupar demasiado a pesquisa encolhe
+        if let f = findSearch(root).map(frame), f.width > 120 {
+            AccountSlotMetrics.searchWidth = max(AccountSlotMetrics.searchWidth, f.width)
+            AccountSlotMetrics.rightInset = w.frame.width - f.maxX
+        }
+        guard AccountSlotMetrics.searchWidth > 0 else { return }
+        let me = frame(mine)
+        let b = w.frame.width - AccountSlotMetrics.rightInset - AccountSlotMetrics.searchWidth
+        // o item mais à direita antes da foto (Explorar), venha de onde vier na lista
+        let a = items.compactMap { $0 === items[s - 2] ? nil : $0.view }
+            .filter { $0.window != nil }
+            .map { frame($0).maxX }
+            .filter { $0 <= me.minX + 1 }
+            .max() ?? me.minX
+        let free = (b - a - 20).rounded()
+        let slot: CGFloat = free >= 48 ? free : 0      // pouco espaço: a barra decide sozinha
+        if abs(slot - accountSlot) > 1 { accountSlot = slot }
+    }
+}
+
+/// Medidas da pesquisa na barra, guardadas para calcular a área da foto
+@MainActor enum AccountSlotMetrics {
+    static var searchWidth: CGFloat = 0
+    static var rightInset: CGFloat = 4
 }

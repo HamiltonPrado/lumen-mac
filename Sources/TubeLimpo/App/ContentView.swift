@@ -158,7 +158,7 @@ struct ContentView: View {
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         .searchable(text: $browser.query, isPresented: $browser.focusSearch,
                     placement: .toolbar,
-                    prompt: "Pesquisar vídeos e canais")   // o campo não aceita estilos: o ⌘F fica no menu Editar
+                    prompt: "Pesquisar")
         .searchSuggestions {
             if !suggest.personal.isEmpty {
                 Section("Do teu histórico") {

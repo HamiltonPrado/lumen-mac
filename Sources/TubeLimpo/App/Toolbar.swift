@@ -51,6 +51,8 @@ struct Toolbar: ToolbarContent {
 
         // A conta: a foto de perfil abre o menu da conta, da biblioteca e do resto
         ToolbarItem(placement: .primaryAction) {
+          HStack(spacing: 0) {
+            Spacer(minLength: 0)
             Menu {
                 // contas: foto, nome e @ (por baixo); a que está em uso tem o visto
                 Section {
@@ -110,15 +112,15 @@ struct Toolbar: ToolbarContent {
                     SettingsLink { Label("Definições…", systemImage: "gearshape") }
                 }
             } label: {
-                if let img = browser.accountImage {
-                    Label {
-                        Text(browser.activeAccount?.name ?? L("Conta"))
-                    } icon: {
+                // só a imagem (sem Label): o Label reservava espaço para o nome escondido e afastava a pesquisa
+                Group {
+                    if let img = browser.accountImage {
                         Image(nsImage: img).renderingMode(.original)
+                    } else {
+                        Image(systemName: "person.crop.circle")
                     }
-                } else {
-                    Label("Conta", systemImage: "person.crop.circle")
                 }
+                .accessibilityLabel(browser.activeAccount?.name ?? L("Conta"))
             }
             .menuIndicator(.hidden)
             .help(browser.activeAccount.map { L("Conta: %@", $0.name) } ?? L("Conta"))
@@ -126,6 +128,10 @@ struct Toolbar: ToolbarContent {
                 ProtectionPopover()
                     .environmentObject(browser)
             }
+          }
+          // o SwiftUI põe sempre um espaço flexível antes da pesquisa, e a foto ficava a meio caminho;
+          // a área da foto ocupa a folga (medida na janela) e a foto encosta à direita, junto da pesquisa
+          .frame(width: browser.accountSlot > 0 ? browser.accountSlot : nil, alignment: .trailing)
         }
         // sem a bolha de vidro: a foto é o próprio botão e enche o círculo todo
         .sharedBackgroundVisibility(.hidden)
@@ -133,6 +139,8 @@ struct Toolbar: ToolbarContent {
 }
 
 extension Toolbar {
+
+
     /// Item de menu com ícone (Button(_:systemImage:) não mostra o ícone nos menus da barra)
     func menuButton(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
         Button(action: action) { Label(L(title), systemImage: symbol) }

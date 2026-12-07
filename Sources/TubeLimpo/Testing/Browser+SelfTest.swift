@@ -136,6 +136,7 @@ extension Browser {
                     if i == 9 { self.togglePlay(); print("CMD play @\(Date().timeIntervalSince1970)") }
                     let p = self.player
                     print("PLAYER i=\(i) t=\(p.time) d=\(p.duration) paused=\(p.paused) live=\(p.live) q=\(p.quality) qs=\(p.qualities.count) cc=\(p.captionTracks.count) vol=\(p.volume)")
+                    print("TBSLOT \(self.accountSlot) visible=\(self.webView.window?.toolbar?.isVisible ?? false)")
                     fflush(stdout)
                 }
                 let env = ProcessInfo.processInfo.environment
@@ -314,6 +315,23 @@ extension Browser {
                         try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out))
                         print("WINSHOT \(Int(view.bounds.width))x\(Int(view.bounds.height))"); fflush(stdout)
                     }
+                }
+                if i == 4, ProcessInfo.processInfo.environment["TL_TEST_TBDUMP"] != nil,
+                   let root = self.webView.window?.contentView?.superview {
+                    // mede as vistas da barra (lado direito) para perceber espaços
+                    let winH = self.webView.window?.frame.height ?? 800
+                    @MainActor func walk(_ v: NSView, _ d: Int) {
+                        let f = v.convert(v.bounds, to: nil)
+                        if f.minY > winH - 60, f.maxX > 750, f.width < 600, d < 14 {
+                            print("TB \(String(repeating: " ", count: d))\(type(of: v)) x=\(Int(f.minX)) w=\(Int(f.width)) h=\(Int(f.height))")
+                        }
+                        v.subviews.forEach { walk($0, d + 1) }
+                    }
+                    walk(root, 0)
+                    for (n, it) in (self.webView.window?.toolbar?.items ?? []).enumerated() {
+                        print("TBI \(n) \(type(of: it)) \(it.itemIdentifier.rawValue.prefix(60)) view=\(it.view.map { "\(type(of: $0)) win=\($0.window != nil) x=\(Int($0.convert($0.bounds, to: nil).minX))" } ?? "nil")")
+                    }
+                    fflush(stdout)
                 }
                 if i == 13 {
                     self.webView.takeSnapshot(with: nil) { img, _ in
