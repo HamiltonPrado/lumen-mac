@@ -49,46 +49,19 @@ struct Toolbar: ToolbarContent {
             .help("Explorar: Música, Jogos, Notícias, Desporto")
         }
 
-        // Ferramentas: proteção (verde, com o número de anúncios bloqueados) e tema, num grupo
+        // Proteção: um botão redondo, discreto como o Explorar (o número de anúncios está no painel)
         ToolbarItem(placement: .primaryAction) {
             Button {
                 browser.showProtection.toggle()
             } label: {
-                // com anúncios bloqueados mostra o número ao lado do escudo
-                Label {
-                    Text(browser.adsRemoved > 0 ? browser.adsRemoved.formatted() : L("Proteção"))
-                        .monospacedDigit()
-                        .contentTransition(.numericText(value: Double(browser.adsRemoved)))
-                } icon: {
-                    Image(systemName: "checkmark.shield.fill")
-                        .symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, .green)
-                        .symbolEffect(.bounce, value: browser.adsRemoved)
-                }
-                .labelStyle(AdsLabelStyle(showCount: browser.adsRemoved > 0))
-                .animation(.snappy, value: browser.adsRemoved)
+                Label("Proteção", systemImage: "checkmark.shield")
+                    .symbolEffect(.bounce, value: browser.adsRemoved)
             }
             .help(Browser.adsText(browser.adsRemoved))
             .popover(isPresented: $browser.showProtection, arrowEdge: .bottom) {
                 ProtectionPopover()
                     .environmentObject(browser)
             }
-        }
-
-        ToolbarItem(placement: .primaryAction) {
-            Menu {
-                Picker("Tema", selection: $appearance) {
-                    ForEach(Appearance.allCases) { a in
-                        Label(a.title, systemImage: a.symbol).tag(a.rawValue)
-                    }
-                }
-                .pickerStyle(.inline)
-            } label: {
-                Label("Tema", systemImage: (Appearance(rawValue: appearance) ?? .system).symbol)
-                    .contentTransition(.symbolEffect(.replace))
-            }
-            .menuIndicator(.hidden)
-            .help("Tema: \((Appearance(rawValue: appearance) ?? .system).title)")
         }
 
         ToolbarSpacer(.fixed, placement: .primaryAction)
@@ -120,6 +93,14 @@ struct Toolbar: ToolbarContent {
                         .disabled(!browser.isWatching)
                 }
                 Section {
+                    Picker(selection: $appearance) {
+                        ForEach(Appearance.allCases) { a in
+                            Label(a.title, systemImage: a.symbol).tag(a.rawValue)
+                        }
+                    } label: {
+                        Label("Tema", systemImage: (Appearance(rawValue: appearance) ?? .system).symbol)
+                    }
+                    .pickerStyle(.menu)
                     Toggle("Sempre no topo", systemImage: "pin", isOn: Binding(
                         get: { browser.isFloating }, set: { _ in browser.toggleFloating() }
                     ))
@@ -139,21 +120,6 @@ struct Toolbar: ToolbarContent {
             }
             .menuIndicator(.hidden)
             .help(browser.activeAccount.map { L("Conta: %@", $0.name) } ?? L("Conta"))
-        }
-    }
-}
-
-/// Escudo sozinho, ou escudo + número quando já há anúncios bloqueados
-private struct AdsLabelStyle: LabelStyle {
-    let showCount: Bool
-    func makeBody(configuration: Configuration) -> some View {
-        if showCount {
-            HStack(spacing: 5) {
-                configuration.icon
-                configuration.title.font(.system(size: 12, weight: .semibold))
-            }
-        } else {
-            configuration.icon
         }
     }
 }
