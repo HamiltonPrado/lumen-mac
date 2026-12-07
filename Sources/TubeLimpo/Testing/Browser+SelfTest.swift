@@ -316,6 +316,12 @@ extension Browser {
                         print("WINSHOT \(Int(view.bounds.width))x\(Int(view.bounds.height))"); fflush(stdout)
                     }
                 }
+                if i == 2, ProcessInfo.processInfo.environment["TL_TEST_CONTINUE"] != nil, let v = self.home.hero.first {
+                    // barra "Continuar a ver" com valores conhecidos (11:28 de 15:30 → 74 %, faltam 5 min)
+                    self.continueOffer = LastSession.Saved(id: v.id, title: v.title, channel: v.channel,
+                                                           thumb: v.thumbnail?.absoluteString, channelPath: v.channelPath,
+                                                           time: 688, duration: 930)
+                }
                 if i == 4, ProcessInfo.processInfo.environment["TL_TEST_TBDUMP"] != nil,
                    let root = self.webView.window?.contentView?.superview {
                     // mede as vistas da barra (lado direito) para perceber espaços
