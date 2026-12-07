@@ -59,8 +59,8 @@ extension Browser {
         }
     }
 
-    /// Imagem de 28 pt (enche o botão redondo da barra): a foto recortada em círculo, ou a inicial num círculo de cor
-    static func roundAvatar(_ photo: NSImage?, name: String, size: CGFloat = 28) -> NSImage {
+    /// Imagem de 32 pt (do tamanho de um botão da barra): a foto recortada em círculo, ou a inicial num círculo de cor
+    static func roundAvatar(_ photo: NSImage?, name: String, size: CGFloat = 32) -> NSImage {
         let img = NSImage(size: NSSize(width: size, height: size), flipped: false) { r in
             let circle = NSBezierPath(ovalIn: r)
             circle.addClip()
@@ -76,6 +76,11 @@ extension Browser {
                 let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.white]
                 let ts = letter.size(withAttributes: attrs)
                 letter.draw(at: NSPoint(x: (r.width - ts.width) / 2, y: (r.height - ts.height) / 2), withAttributes: attrs)
+            }
+            // contorno fino, para a foto não se perder em fundos escuros
+            if size >= 28 {
+                NSColor.white.withAlphaComponent(0.18).setStroke()
+                let ring = NSBezierPath(ovalIn: r.insetBy(dx: 0.5, dy: 0.5)); ring.lineWidth = 1; ring.stroke()
             }
             return true
         }

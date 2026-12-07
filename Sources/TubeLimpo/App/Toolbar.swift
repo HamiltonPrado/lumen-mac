@@ -121,12 +121,17 @@ struct Toolbar: ToolbarContent {
                 }
             }
             .menuIndicator(.hidden)
+            // o macOS deixa um espaço largo antes da pesquisa: a foto encosta-se a ela,
+            // à mesma distância que a bússola tem dos separadores
+            .offset(x: 44)
             .help(browser.activeAccount.map { L("Conta: %@", $0.name) } ?? L("Conta"))
             .popover(isPresented: $browser.showProtection, arrowEdge: .bottom) {
                 ProtectionPopover()
                     .environmentObject(browser)
             }
         }
+        // sem a bolha de vidro: a foto é o próprio botão e enche o círculo todo
+        .sharedBackgroundVisibility(.hidden)
     }
 }
 
