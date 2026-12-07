@@ -121,7 +121,7 @@ private struct ChannelChip: View {
     @StateObject private var chip = ChipMenuState()
 
     /// Colaborações deste vídeo (vêm da página do vídeo)
-    private var collaborators: [(name: String, path: String)] {
+    private var collaborators: [Collaborator] {
         browser.comments.info.videoId == video.id ? browser.comments.info.collaborators : []
     }
 
@@ -130,7 +130,7 @@ private struct ChannelChip: View {
             // vários artistas: lista com cada um, para abrir o perfil que se quer.
             // (Um Menu do macOS achata o conteúdo do botão: a foto ficava quadrada e o nome só com a inicial.)
             Button { chip.open.toggle() } label: {
-                chipLabel(name: collaborators.map(\.name).joined(separator: ", "), chevron: "chevron.down")
+                collabLabel
                     .padding(.vertical, 4)
                     .padding(.leading, 4)
                     .padding(.trailing, 12)
@@ -149,8 +149,13 @@ private struct ChannelChip: View {
                             browser.openChannel(c.path, name: c.name)
                         } label: {
                             HStack(spacing: 10) {
-                                ChannelAvatar(url: nil, name: c.name, size: 28)
-                                Text(c.name).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                                ChannelAvatar(url: c.avatar, name: c.name, size: 36)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(c.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                                    if !c.subtitle.isEmpty {
+                                        Text(c.subtitle).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                                    }
+                                }
                                 Spacer(minLength: 12)
                                 Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(.tertiary)
                             }
@@ -161,25 +166,26 @@ private struct ChannelChip: View {
                     }
                 }
                 .padding(10)
-                .frame(minWidth: 220)
+                .frame(minWidth: 260)
             }
         } else {
             single
         }
     }
 
-    private func chipLabel(name: String, chevron: String) -> some View {
+    /// Fotos dos artistas sobrepostas (até 3) + nomes
+    private var collabLabel: some View {
         HStack(spacing: 8) {
-            Group {
-                if let a = video.avatar { ChannelAvatar(url: a, name: name, size: 40) }
-                else {
-                    Circle().fill(.primary.opacity(0.12))
-                        .overlay(Image(systemName: "person.2.fill").font(.system(size: 14)))
-                        .frame(width: 40, height: 40)
+            HStack(spacing: -14) {
+                ForEach(Array(collaborators.prefix(3).enumerated()), id: \.element.path) { i, c in
+                    ChannelAvatar(url: c.avatar ?? (i == 0 ? video.avatar : nil), name: c.name, size: 40)
+                        .overlay(Circle().stroke(Color.appBackground, lineWidth: 2.5))
+                        .zIndex(Double(3 - i))
                 }
             }
-            Text(name).font(.system(size: 15, weight: .semibold)).lineLimit(1)
-            Image(systemName: chevron).font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
+            Text(collaborators.map(\.name).joined(separator: ", "))
+                .font(.system(size: 15, weight: .semibold)).lineLimit(1)
+            Image(systemName: "chevron.down").font(.system(size: 11, weight: .semibold)).foregroundStyle(.secondary)
         }
     }
 

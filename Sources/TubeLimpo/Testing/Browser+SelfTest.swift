@@ -191,7 +191,7 @@ extension Browser {
                 if env["TL_TEST_MIX"] == "1" {
                     let state = { (tag: String) in
                         let v = self.lightVideo
-                        print("MIX \(tag): '\(v?.title.prefix(40) ?? "-")' canal='\(v?.channel ?? "-")' link=\(v?.channelPath ?? "-") avatar=\(v?.avatar != nil) artistas=\(self.comments.info.collaborators.map { "\($0.name)→\($0.path)" }) | fila=\(self.queue.count) '\(self.queueTitle.prefix(40))' posição=\((self.queue.firstIndex { $0.id == v?.id }).map { String($0 + 1) } ?? "-") | a seguir: " + self.upNext(excluding: v?.id ?? "").prefix(2).map { String($0.title.prefix(28)) }.joined(separator: " | "))
+                        print("MIX \(tag): '\(v?.title.prefix(40) ?? "-")' canal='\(v?.channel ?? "-")' link=\(v?.channelPath ?? "-") avatar=\(v?.avatar != nil) artistas=\(self.comments.info.collaborators.map { "\($0.name)→\($0.path) foto=\($0.avatar != nil)" }) | fila=\(self.queue.count) '\(self.queueTitle.prefix(40))' posição=\((self.queue.firstIndex { $0.id == v?.id }).map { String($0 + 1) } ?? "-") | a seguir: " + self.upNext(excluding: v?.id ?? "").prefix(2).map { String($0.title.prefix(28)) }.joined(separator: " | "))
                         fflush(stdout)
                     }
                     if i == 4 {

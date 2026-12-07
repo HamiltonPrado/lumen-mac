@@ -51,7 +51,8 @@ struct ChannelAvatar: View {
         model.load([Self.sized(url, pixels: px), url], maxPixel: px)
     }
 
-    /// As fotos de canal (yt3.ggpht.com / googleusercontent.com) escolhem o tamanho no fim do link: "=s88-c-k-…".
+    /// As fotos de canal (yt3.ggpht.com / googleusercontent.com) escolhem o tamanho no fim do link ("=s88-c-k-…")
+    /// e as fotos de conta Google no caminho (".../s48-c/photo.jpg").
     /// Troca-se pelo tamanho pedido (arredondado para cima a um tamanho comum, para aproveitar a cache).
     nonisolated static func sized(_ url: URL, pixels: Int) -> URL {
         let host = url.host ?? ""
@@ -59,7 +60,12 @@ struct ChannelAvatar: View {
         let steps = [48, 88, 176, 240, 400, 800]
         let s = steps.first { $0 >= pixels } ?? 800
         let str = url.absoluteString
-        guard let r = str.range(of: #"=s\d+"#, options: .regularExpression) else { return url }
-        return URL(string: str.replacingCharacters(in: r, with: "=s\(s)")) ?? url
+        if let r = str.range(of: #"=s\d+"#, options: .regularExpression) {
+            return URL(string: str.replacingCharacters(in: r, with: "=s\(s)")) ?? url
+        }
+        if let r = str.range(of: #"/s\d+(-c)?/"#, options: .regularExpression) {
+            return URL(string: str.replacingCharacters(in: r, with: "/s\(s)-c/")) ?? url
+        }
+        return url
     }
 }

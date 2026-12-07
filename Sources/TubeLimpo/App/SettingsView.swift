@@ -249,11 +249,7 @@ private struct AccountsSettings: View {
         Section {
             ForEach(browser.accounts) { a in
                 HStack(spacing: 10) {
-                    Group {
-                        if let p = a.photo, let u = URL(string: p) { RemoteImage(urls: [u], maxPixel: 64) }
-                        else { Circle().fill(.primary.opacity(0.1)).overlay(Image(systemName: "person.fill").foregroundStyle(.secondary)) }
-                    }
-                    .frame(width: 28, height: 28).clipShape(Circle())
+                    ChannelAvatar(url: a.photo.flatMap(URL.init(string:)), name: a.name, size: 32)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(a.name)
                         if !a.handle.isEmpty { Text(a.handle).font(.system(size: 11)).foregroundStyle(.secondary) }

@@ -32,7 +32,7 @@ struct WatchInfo: Sendable {
     var ownerAvatar: URL?
     var ownerSubs = ""
     /// Colaborações: cada artista com o seu canal (o YouTube mostra-os numa janela "Canais")
-    var collaborators: [(name: String, path: String)] = []
+    var collaborators: [Collaborator] = []
     var related: [Video] = []      // vídeos que o YouTube relaciona com este
     var playlistTitle = ""         // Mix / playlist (quando aberto com list=)
     var playlist: [Video] = []
@@ -109,13 +109,21 @@ enum CommentsAPI {
             let thumbs = J.first("thumbnails", in: o["thumbnail"] ?? [:]) as? [[String: Any]] ?? []
             var a = thumbs.last?["url"] as? String
             if a?.hasPrefix("//") == true { a = "https:" + a! }
-            w.ownerAvatar = a.flatMap(URL.init(string:))
+            // colaborações: não há "thumbnail", só uma pilha de fotos (uma por artista)
+            w.ownerAvatar = a.flatMap(URL.init(string:)) ?? J.photoURLs(in: o["avatarStack"] ?? [:]).first
             for case let item as [String: Any] in J.all("listItemViewModel", in: o) {
                 let name = ((item["title"] as? [String: Any])?["content"] as? String) ?? J.runs(item["title"])
                 guard !name.isEmpty, let be = J.first("browseEndpoint", in: item) as? [String: Any],
                       let path = (be["canonicalBaseUrl"] as? String) ?? (be["browseId"] as? String).map({ "/channel/" + $0 })
                 else { continue }
-                if !w.collaborators.contains(where: { $0.path == path }) { w.collaborators.append((name, path)) }
+                // "@nome • 949 subscritores", sem os carateres invisíveis de direção do texto
+                let sub = ((item["subtitle"] as? [String: Any])?["content"] as? String ?? "")
+                    .unicodeScalars.filter { !(0x200E...0x200F).contains($0.value) && !(0x2066...0x2069).contains($0.value) }
+                if !w.collaborators.contains(where: { $0.path == path }) {
+                    w.collaborators.append(Collaborator(name: name, path: path,
+                                                        avatar: J.photoURLs(in: item["leadingAccessory"] ?? [:]).first,
+                                                        subtitle: String(String.UnicodeScalarView(sub)).replacingOccurrences(of: "•", with: "·")))
+                }
             }
         }
         // relacionados (coluna "A seguir" do YouTube): só vídeos, sem o atual
@@ -242,8 +250,22 @@ enum CommentsAPI {
     }
 }
 
+/// Um artista de uma colaboração, com o seu canal e foto
+struct Collaborator: Equatable {
+    var name: String
+    var path: String
+    var avatar: URL?
+    var subtitle = ""
+}
+
 /// Ajudantes para percorrer o JSON do YouTube.
 enum J {
+    /// Links de fotos de canal (yt3.ggpht.com / googleusercontent.com) dentro de um nó, por ordem
+    static func photoURLs(in node: Any) -> [URL] {
+        all("url", in: node).compactMap { $0 as? String }
+            .filter { $0.contains("ggpht.com") || $0.contains("googleusercontent.com") }
+            .compactMap { URL(string: $0.hasPrefix("//") ? "https:" + $0 : $0) }
+    }
     static func first(_ key: String, in node: Any) -> Any? {
         if let d = node as? [String: Any] {
             if let v = d[key] { return v }

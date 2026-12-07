@@ -167,8 +167,8 @@ private struct ProfileTile: View {
                     Text(String(account.name.prefix(1)).uppercased())
                         .font(.system(size: 66, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
-                    if let p = account.photo, let u = URL(string: p.replacingOccurrences(of: "=s88", with: "=s400").replacingOccurrences(of: "=s108", with: "=s400")) {
-                        RemoteImage(urls: [u], maxPixel: 400)
+                    if let p = account.photo, let u = URL(string: p) {
+                        RemoteImage(urls: [ChannelAvatar.sized(u, pixels: 400), u], maxPixel: 400)
                     }
                 }
                 .frame(width: tileSize, height: tileSize)
