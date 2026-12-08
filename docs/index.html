@@ -82,9 +82,13 @@
   nav .links a { padding: 10px 10px; border-radius: 8px; transition: color .15s ease; }
   .lang {
     font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); background: var(--card);
-    border: 1px solid var(--line); border-radius: 99px; min-width: 44px; min-height: 32px; padding: 5px 12px; cursor: pointer;
+    border: 1px solid var(--line); border-radius: 99px; min-width: 44px; min-height: 32px; padding: 5px 26px 5px 12px; cursor: pointer;
     transition: color .15s ease, background-color .15s ease, transform 160ms var(--ease-out);
+    appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='m1 1 4 4 4-4' fill='none' stroke='%239a96a8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center; background-size: 9px 6px;
   }
+  .lang option { color: #111; background: #fff; }
   .lang:active { transform: scale(.96); }
 
   /* topo */
@@ -344,30 +348,31 @@
     html:not(.past-hero) .nav-cta { display: none; }
   }
 
-  /* duas línguas: só aparece a escolhida */
-  [data-l="en"] { display: none; }
-  html[lang="en"] [data-l="pt"] { display: none; }
-  html[lang="en"] [data-l="en"] { display: revert; }
+  /* várias línguas: só aparece a escolhida (português por omissão) */
+  [data-l]:not([data-l="pt"]), html:not([lang="pt"]) [data-l="pt"] { display: none; }
+  html[lang="en"] [data-l="en"], html[lang="es"] [data-l="es"], html[lang="fr"] [data-l="fr"] { display: revert; }
 </style>
 </head>
 <body>
-<a class="skip" href="#conteudo"><span data-l="pt">Saltar para o conteúdo</span><span data-l="en">Skip to content</span></a>
+<a class="skip" href="#conteudo"><span data-l="pt">Saltar para o conteúdo</span><span data-l="en">Skip to content</span><span data-l="es">Saltar al contenido</span><span data-l="fr">Aller au contenu</span></a>
 
 <nav aria-label="Principal">
   <div class="wrap">
     <a class="brand" href="#" translate="no"><img src="icon.png" alt="" width="28" height="28">Lumen</a>
     <div class="links">
-      <a href="#funcionalidades"><span data-l="pt">Funcionalidades</span><span data-l="en">Features</span></a>
-      <a class="keep" href="#instalar"><span data-l="pt">Instalar</span><span data-l="en">Install</span></a>
-      <a href="#privacidade"><span data-l="pt">Privacidade</span><span data-l="en">Privacy</span></a>
-      <a href="novidades.html"><span data-l="pt">Novidades</span><span data-l="en">What’s new</span></a>
+      <a href="#funcionalidades"><span data-l="pt">Funcionalidades</span><span data-l="en">Features</span><span data-l="es">Funciones</span><span data-l="fr">Fonctionnalités</span></a>
+      <a class="keep" href="#instalar"><span data-l="pt">Instalar</span><span data-l="en">Install</span><span data-l="es">Instalar</span><span data-l="fr">Installer</span></a>
+      <a href="#privacidade"><span data-l="pt">Privacidade</span><span data-l="en">Privacy</span><span data-l="es">Privacidad</span><span data-l="fr">Confidentialité</span></a>
+      <a href="novidades.html"><span data-l="pt">Novidades</span><span data-l="en">What’s new</span><span data-l="es">Novedades</span><span data-l="fr">Nouveautés</span></a>
       <a class="wide-only" href="https://github.com/HamiltonPrado/lumen-mac" translate="no">GitHub</a>
     </div>
     <a class="nav-cta" id="nav-cta" href="https://github.com/HamiltonPrado/lumen-mac/releases/latest" inert>
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
-      <span data-l="pt">Descarregar</span><span data-l="en">Download</span>
+      <span data-l="pt">Descarregar</span><span data-l="en">Download</span><span data-l="es">Descargar</span><span data-l="fr">Télécharger</span>
     </a>
-    <button class="lang" id="lang" type="button" aria-label="Change language to English">EN</button>
+    <select class="lang" id="lang" aria-label="Língua · Language">
+      <option value="pt" lang="pt">PT</option><option value="en" lang="en">EN</option><option value="es" lang="es">ES</option><option value="fr" lang="fr">FR</option>
+    </select>
   </div>
 </nav>
 
@@ -376,36 +381,36 @@
     <img class="appicon" src="icon.png" alt="" width="112" height="112" fetchpriority="high">
     <h1>
       <span data-l="pt">O YouTube, <span class="g">numa app<br>feita para o Mac.</span></span>
-      <span data-l="en">YouTube, <span class="g">as an app<br>made for the Mac.</span></span>
+      <span data-l="en">YouTube, <span class="g">as an app<br>made for the Mac.</span></span><span data-l="es">YouTube, <span class="g">como app<br>hecha para el Mac.</span></span><span data-l="fr">YouTube, <span class="g">en app<br>faite pour le Mac.</span></span>
     </h1>
     <p class="lead">
       <span data-l="pt"><span translate="no">Lumen</span> é leve, não tem anúncios e tem controlos próprios em Liquid Glass. Gasta bastante menos memória do que o site num navegador.</span>
-      <span data-l="en"><span translate="no">Lumen</span> is light, has no ads and comes with its own Liquid Glass controls. It uses far less memory than the website in a browser.</span>
+      <span data-l="en"><span translate="no">Lumen</span> is light, has no ads and comes with its own Liquid Glass controls. It uses far less memory than the website in a browser.</span><span data-l="es"><span translate="no">Lumen</span> es ligero, no tiene anuncios y trae sus propios controles Liquid Glass. Usa mucha menos memoria que el sitio web en un navegador.</span><span data-l="fr"><span translate="no">Lumen</span> est léger, sans publicité et a ses propres commandes Liquid Glass. Il utilise bien moins de mémoire que le site web dans un navigateur.</span>
     </p>
     <div class="cta">
       <a class="btn primary" href="https://github.com/HamiltonPrado/lumen-mac/releases/latest">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
-        <span data-l="pt">Descarregar para Mac</span><span data-l="en">Download for Mac</span>
+        <span data-l="pt">Descarregar para Mac</span><span data-l="en">Download for Mac</span><span data-l="es">Descargar para Mac</span><span data-l="fr">Télécharger pour Mac</span>
       </a>
       <button class="btn ghost share" type="button">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
-        <span data-l="pt">Enviar o link para o Mac</span><span data-l="en">Send the link to your Mac</span>
+        <span data-l="pt">Enviar o link para o Mac</span><span data-l="en">Send the link to your Mac</span><span data-l="es">Enviar el enlace a tu Mac</span><span data-l="fr">Envoyer le lien à votre Mac</span>
       </button>
       <a class="btn ghost" href="https://github.com/HamiltonPrado/lumen-mac">
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
-        <span data-l="pt">Ver o código</span><span data-l="en">View Source</span>
+        <span data-l="pt">Ver o código</span><span data-l="en">View Source</span><span data-l="es">Ver el código</span><span data-l="fr">Voir le code source</span>
       </a>
     </div>
     <p class="req">
       <span data-l="pt">Grátis e de código aberto · macOS&nbsp;26 ou posterior, Apple&nbsp;Silicon e Intel<span class="ver"></span></span>
-      <span data-l="en">Free and open source · macOS&nbsp;26 or later, Apple&nbsp;Silicon and Intel<span class="ver"></span></span>
+      <span data-l="en">Free and open source · macOS&nbsp;26 or later, Apple&nbsp;Silicon and Intel<span class="ver"></span></span><span data-l="es">Gratis y de código abierto · macOS&nbsp;26 o posterior, Apple&nbsp;Silicon e Intel<span class="ver"></span></span><span data-l="fr">Gratuit et open source · macOS&nbsp;26 ou ultérieur, Apple&nbsp;Silicon et Intel<span class="ver"></span></span>
     </p>
     <div class="shot">
       <div class="window" id="hero-window">
-        <button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image">
+        <button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image" data-label-es="Ampliar imagen" data-label-fr="Agrandir l’image">
           <img src="video.jpg" width="1600" height="1000" fetchpriority="high"
                alt="Ecrã do vídeo do Lumen, com os controlos do leitor e a coluna A seguir"
-               data-alt-en="Lumen’s video screen, with the player controls and the Up Next column">
+               data-alt-en="Lumen’s video screen, with the player controls and the Up Next column" data-alt-es="La pantalla de vídeo de Lumen, con los controles del reproductor y la columna A continuación" data-alt-fr="L’écran vidéo de Lumen, avec les commandes du lecteur et la colonne À suivre">
         </button>
       </div>
     </div>
@@ -416,23 +421,23 @@
 <section aria-labelledby="t-leve">
   <div class="wrap center">
     <div class="reveal">
-      <div class="kicker"><span data-l="pt">Mais leve</span><span data-l="en">Lighter</span></div>
-      <h2 id="t-leve"><span data-l="pt">Só o vídeo. O resto é do Mac.</span><span data-l="en">Just the video. The rest is pure Mac.</span></h2>
+      <div class="kicker"><span data-l="pt">Mais leve</span><span data-l="en">Lighter</span><span data-l="es">Más ligero</span><span data-l="fr">Plus léger</span></div>
+      <h2 id="t-leve"><span data-l="pt">Só o vídeo. O resto é do Mac.</span><span data-l="en">Just the video. The rest is pure Mac.</span><span data-l="es">Solo el vídeo. El resto es puro Mac.</span><span data-l="fr">Juste la vidéo. Le reste, c’est du pur Mac.</span></h2>
       <p class="sub">
         <span data-l="pt">O Início, as subscrições, a pesquisa e os canais são ecrãs da própria app. A página completa do YouTube só abre quando é mesmo precisa.</span>
-        <span data-l="en">Home, subscriptions, search and channels are screens of the app itself. The full YouTube page only opens when it’s truly needed.</span>
+        <span data-l="en">Home, subscriptions, search and channels are screens of the app itself. The full YouTube page only opens when it’s truly needed.</span><span data-l="es">Inicio, suscripciones, búsqueda y canales son pantallas de la propia app. La página completa de YouTube solo se abre cuando de verdad hace falta.</span><span data-l="fr">Accueil, abonnements, recherche et chaînes sont des écrans de l’app elle-même. La page YouTube complète ne s’ouvre que lorsque c’est vraiment nécessaire.</span>
       </p>
     </div>
     <div class="stats">
       <div class="stat reveal"><b>~3×</b>
         <span data-l="pt">menos memória a ver um vídeo do que no navegador</span>
-        <span data-l="en">less memory watching a video than in a browser</span></div>
+        <span data-l="en">less memory watching a video than in a browser</span><span data-l="es">menos memoria viendo un vídeo que en un navegador</span><span data-l="fr">de mémoire en moins pour regarder une vidéo que dans un navigateur</span></div>
       <div class="stat reveal" style="--d:60ms"><b>0</b>
         <span data-l="pt">anúncios. Bloqueados em todo o lado.</span>
-        <span data-l="en">ads. Blocked everywhere.</span></div>
+        <span data-l="en">ads. Blocked everywhere.</span><span data-l="es">anuncios. Bloqueados en todas partes.</span><span data-l="fr">publicité. Bloquée partout.</span></div>
       <div class="stat reveal" style="--d:110ms"><b>4&nbsp;MB</b>
         <span data-l="pt">para descarregar</span>
-        <span data-l="en">to download</span></div>
+        <span data-l="en">to download</span><span data-l="es">de descarga</span><span data-l="fr">à télécharger</span></div>
     </div>
   </div>
 </section>
@@ -440,54 +445,54 @@
 <section id="funcionalidades" aria-labelledby="t-func">
   <div class="wrap">
     <div class="reveal">
-      <div class="kicker"><span data-l="pt">Funcionalidades</span><span data-l="en">Features</span></div>
-      <h2 id="t-func"><span data-l="pt">Tudo o que usas no YouTube.<br>Sem o que te distrai.</span><span data-l="en">Everything you use on YouTube.<br>Without the distractions.</span></h2>
+      <div class="kicker"><span data-l="pt">Funcionalidades</span><span data-l="en">Features</span><span data-l="es">Funciones</span><span data-l="fr">Fonctionnalités</span></div>
+      <h2 id="t-func"><span data-l="pt">Tudo o que usas no YouTube.<br>Sem o que te distrai.</span><span data-l="en">Everything you use on YouTube.<br>Without the distractions.</span><span data-l="es">Todo lo que usas en YouTube.<br>Sin distracciones.</span><span data-l="fr">Tout ce que vous utilisez sur YouTube.<br>Sans les distractions.</span></h2>
     </div>
     <div class="grid">
       <div class="card reveal">
         <div class="ico" aria-hidden="true" style="background:linear-gradient(135deg,#34c759,#1f9d55)"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></div>
-        <h3><span data-l="pt">Sem anúncios</span><span data-l="en">No ads</span></h3>
-        <p><span data-l="pt">Bloqueados em todo o lado. Também salta patrocínios e pedidos para gostar ou subscrever, com o SponsorBlock, sem revelar o que vês.</span><span data-l="en">Blocked everywhere. It also skips sponsors and like and subscribe reminders with SponsorBlock, without revealing what you watch.</span></p>
+        <h3><span data-l="pt">Sem anúncios</span><span data-l="en">No ads</span><span data-l="es">Sin anuncios</span><span data-l="fr">Sans publicité</span></h3>
+        <p><span data-l="pt">Bloqueados em todo o lado. Também salta patrocínios e pedidos para gostar ou subscrever, com o SponsorBlock, sem revelar o que vês.</span><span data-l="en">Blocked everywhere. It also skips sponsors and like and subscribe reminders with SponsorBlock, without revealing what you watch.</span><span data-l="es">Bloqueados en todas partes. Además salta patrocinios y peticiones de Me gusta o suscripción con SponsorBlock, sin revelar lo que ves.</span><span data-l="fr">Bloquée partout. Il passe aussi les sponsors et les rappels pour aimer ou s’abonner avec SponsorBlock, sans révéler ce que vous regardez.</span></p>
       </div>
       <div class="card reveal" style="--d:50ms">
         <div class="ico" aria-hidden="true" style="background:linear-gradient(135deg,#7352ff,#4a2fd1)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3V9Z"/></svg></div>
-        <h3><span data-l="pt">Leitor com controlos próprios</span><span data-l="en">A player with its own controls</span></h3>
-        <p><span data-l="pt">Capítulos com miniaturas, legendas, velocidade lembrada por canal, escolha de qualidade, temporizador para dormir e modo só áudio.</span><span data-l="en">Chapters with thumbnails, captions, speed remembered per channel, a quality picker, a sleep timer and audio-only mode.</span></p>
+        <h3><span data-l="pt">Leitor com controlos próprios</span><span data-l="en">A player with its own controls</span><span data-l="es">Un reproductor con controles propios</span><span data-l="fr">Un lecteur avec ses propres commandes</span></h3>
+        <p><span data-l="pt">Capítulos com miniaturas, legendas, velocidade lembrada por canal, escolha de qualidade, temporizador para dormir e modo só áudio.</span><span data-l="en">Chapters with thumbnails, captions, speed remembered per channel, a quality picker, a sleep timer and audio-only mode.</span><span data-l="es">Capítulos con miniaturas, subtítulos, velocidad recordada por canal, selector de calidad, temporizador y modo solo audio.</span><span data-l="fr">Chapitres avec miniatures, sous-titres, vitesse mémorisée par chaîne, choix de la qualité, minuteur et mode audio seul.</span></p>
       </div>
       <div class="card reveal" style="--d:90ms">
         <div class="ico" aria-hidden="true" style="background:linear-gradient(135deg,#ff9f0a,#f26b1d)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><rect x="12" y="12" width="7" height="6" rx="1.5"/></svg></div>
-        <h3><span data-l="pt">Mini-leitor e imagem em imagem</span><span data-l="en">Mini player and Picture in Picture</span></h3>
-        <p><span data-l="pt">O vídeo continua num canto enquanto navegas. Arrasta-o para outro canto ou muda-lhe o tamanho pelas bordas.</span><span data-l="en">The video keeps playing in a corner while you browse. Drag it to another corner or resize it by its edges.</span></p>
+        <h3><span data-l="pt">Mini-leitor e imagem em imagem</span><span data-l="en">Mini player and Picture in Picture</span><span data-l="es">Minirreproductor e imagen dentro de imagen</span><span data-l="fr">Mini-lecteur et image dans l’image</span></h3>
+        <p><span data-l="pt">O vídeo continua num canto enquanto navegas. Arrasta-o para outro canto ou muda-lhe o tamanho pelas bordas.</span><span data-l="en">The video keeps playing in a corner while you browse. Drag it to another corner or resize it by its edges.</span><span data-l="es">El vídeo sigue en una esquina mientras navegas. Arrástralo a otra esquina o cambia su tamaño por los bordes.</span><span data-l="fr">La vidéo continue dans un coin pendant que vous naviguez. Faites-la glisser vers un autre coin ou redimensionnez-la par ses bords.</span></p>
       </div>
       <div class="card reveal">
         <div class="ico" aria-hidden="true" style="background:linear-gradient(135deg,#0a84ff,#0060df)"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5Z"/></svg></div>
-        <h3><span data-l="pt">Início estilo app de TV</span><span data-l="en">A TV-style Home</span></h3>
-        <p><span data-l="pt">Um destaque grande, categorias e filas que podes esconder e reordenar. «Continuar a ver» retoma onde paraste, incluindo o que viste noutros aparelhos.</span><span data-l="en">A large banner, categories and rows you can hide and reorder. “Continue watching” picks up where you left off, including what you watched on other devices.</span></p>
+        <h3><span data-l="pt">Início estilo app de TV</span><span data-l="en">A TV-style Home</span><span data-l="es">Un Inicio al estilo de la tele</span><span data-l="fr">Un Accueil façon TV</span></h3>
+        <p><span data-l="pt">Um destaque grande, categorias e filas que podes esconder e reordenar. «Continuar a ver» retoma onde paraste, incluindo o que viste noutros aparelhos.</span><span data-l="en">A large banner, categories and rows you can hide and reorder. “Continue watching” picks up where you left off, including what you watched on other devices.</span><span data-l="es">Un gran destacado, categorías y filas que puedes ocultar y reordenar. «Seguir viendo» retoma donde lo dejaste, también lo que viste en otros dispositivos.</span><span data-l="fr">Une grande bannière, des catégories et des rangées à masquer et réordonner. « Reprendre la lecture » repart où vous vous êtes arrêté, y compris sur vos autres appareils.</span></p>
       </div>
       <div class="card reveal" style="--d:50ms">
         <div class="ico" aria-hidden="true" style="background:linear-gradient(135deg,#ff5aa1,#e0307c)"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.3 0 4 1.4 4.5 4"/></svg></div>
-        <h3><span data-l="pt">Várias contas</span><span data-l="en">Multiple accounts</span></h3>
-        <p><span data-l="pt">Cada conta com a sua sessão e o ecrã «Quem está a ver?» ao abrir. Mudar de conta não termina a sessão das outras.</span><span data-l="en">Each account keeps its own session, with a “Who’s watching?” screen on launch. Switching never signs you out.</span></p>
+        <h3><span data-l="pt">Várias contas</span><span data-l="en">Multiple accounts</span><span data-l="es">Varias cuentas</span><span data-l="fr">Plusieurs comptes</span></h3>
+        <p><span data-l="pt">Cada conta com a sua sessão e o ecrã «Quem está a ver?» ao abrir. Mudar de conta não termina a sessão das outras.</span><span data-l="en">Each account keeps its own session, with a “Who’s watching?” screen on launch. Switching never signs you out.</span><span data-l="es">Cada cuenta mantiene su sesión, con una pantalla «¿Quién está viendo?» al abrir. Cambiar nunca cierra la sesión.</span><span data-l="fr">Chaque compte garde sa session, avec un écran « Qui regarde ? » à l’ouverture. Changer ne vous déconnecte jamais.</span></p>
       </div>
       <div class="card reveal" style="--d:90ms">
         <div class="ico" aria-hidden="true" style="background:linear-gradient(135deg,#64d2ff,#2aa7d9)"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
-        <h3><span data-l="pt">Ver na TV</span><span data-l="en">Watch on TV</span></h3>
-        <p><span data-l="pt">AirPlay para a Apple TV e smart TVs, ou envia para a app do YouTube na TV e comanda-a a partir do Mac.</span><span data-l="en">AirPlay to Apple TV and smart TVs, or send to the YouTube app on your TV and control it from your Mac.</span></p>
+        <h3><span data-l="pt">Ver na TV</span><span data-l="en">Watch on TV</span><span data-l="es">Ver en la tele</span><span data-l="fr">Regarder sur la TV</span></h3>
+        <p><span data-l="pt">AirPlay para a Apple TV e smart TVs, ou envia para a app do YouTube na TV e comanda-a a partir do Mac.</span><span data-l="en">AirPlay to Apple TV and smart TVs, or send to the YouTube app on your TV and control it from your Mac.</span><span data-l="es">AirPlay al Apple TV y a teles inteligentes, o envía a la app de YouTube de tu tele y contrólala desde el Mac.</span><span data-l="fr">AirPlay vers l’Apple TV et les TV connectées, ou envoi vers l’app YouTube de votre TV, pilotée depuis le Mac.</span></p>
       </div>
       <div class="card reveal">
         <div class="ico" aria-hidden="true" style="background:linear-gradient(135deg,#bf5af2,#8e3fd1)"><svg viewBox="0 0 24 24"><path d="M4 6h11M4 12h11M4 18h7"/><path d="m17 15 3 3-3 3"/></svg></div>
-        <h3><span data-l="pt">Fila e playlists</span><span data-l="en">Queue and playlists</span></h3>
-        <p><span data-l="pt">«Tocar a seguir» em qualquer vídeo, arrastar para mudar a ordem e playlists com reproduzir tudo e baralhar.</span><span data-l="en">“Play next” on any video, drag to reorder, and playlists with play all and shuffle.</span></p>
+        <h3><span data-l="pt">Fila e playlists</span><span data-l="en">Queue and playlists</span><span data-l="es">Cola y listas</span><span data-l="fr">File d’attente et playlists</span></h3>
+        <p><span data-l="pt">«Tocar a seguir» em qualquer vídeo, arrastar para mudar a ordem e playlists com reproduzir tudo e baralhar.</span><span data-l="en">“Play next” on any video, drag to reorder, and playlists with play all and shuffle.</span><span data-l="es">«Reproducir a continuación» en cualquier vídeo, arrastrar para reordenar y listas con reproducir todo y aleatorio.</span><span data-l="fr">« Lire ensuite » sur n’importe quelle vidéo, glisser pour réordonner, et des playlists avec tout lire et lecture aléatoire.</span></p>
       </div>
       <div class="card reveal" style="--d:50ms">
         <div class="ico" aria-hidden="true" style="background:linear-gradient(135deg,#ff453a,#d62d24)"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div>
-        <h3><span data-l="pt">Comentários, diretos e notificações</span><span data-l="en">Comments, live chat and notifications</span></h3>
-        <p><span data-l="pt">Lê e escreve comentários, vê o chat dos diretos ao lado do vídeo e recebe notificações do macOS quando um canal publica.</span><span data-l="en">Read and write comments, see live chat next to the video, and get macOS notifications when a channel posts.</span></p>
+        <h3><span data-l="pt">Comentários, diretos e notificações</span><span data-l="en">Comments, live chat and notifications</span><span data-l="es">Comentarios, chat en directo y notificaciones</span><span data-l="fr">Commentaires, chat en direct et notifications</span></h3>
+        <p><span data-l="pt">Lê e escreve comentários, vê o chat dos diretos ao lado do vídeo e recebe notificações do macOS quando um canal publica.</span><span data-l="en">Read and write comments, see live chat next to the video, and get macOS notifications when a channel posts.</span><span data-l="es">Lee y escribe comentarios, mira el chat en directo junto al vídeo y recibe notificaciones de macOS cuando un canal publica.</span><span data-l="fr">Lisez et écrivez des commentaires, suivez le chat en direct à côté de la vidéo et recevez des notifications macOS quand une chaîne publique.</span></p>
       </div>
       <div class="card reveal" style="--d:90ms">
         <div class="ico" aria-hidden="true" style="background:linear-gradient(135deg,#8e8e93,#5f5f66)"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></div>
-        <h3><span data-l="pt">Feito para o Mac</span><span data-l="en">Made for the Mac</span></h3>
-        <p><span data-l="pt">Tema claro e escuro, atalhos de teclado, os teus vídeos na pesquisa do Spotlight, controlo na barra de menus e o modo Baixo consumo do Lumen.</span><span data-l="en">Light and dark themes, keyboard shortcuts, your videos in Spotlight search, a menu bar control and Lumen’s own Low Power Mode.</span></p>
+        <h3><span data-l="pt">Feito para o Mac</span><span data-l="en">Made for the Mac</span><span data-l="es">Hecho para el Mac</span><span data-l="fr">Fait pour le Mac</span></h3>
+        <p><span data-l="pt">Tema claro e escuro, atalhos de teclado, os teus vídeos na pesquisa do Spotlight, controlo na barra de menus e o modo Baixo consumo do Lumen.</span><span data-l="en">Light and dark themes, keyboard shortcuts, your videos in Spotlight search, a menu bar control and Lumen’s own Low Power Mode.</span><span data-l="es">Temas claro y oscuro, atajos de teclado, tus vídeos en la búsqueda de Spotlight, control en la barra de menús y un modo de bajo consumo propio de Lumen.</span><span data-l="fr">Thèmes clair et sombre, raccourcis clavier, vos vidéos dans la recherche Spotlight, des commandes dans la barre des menus et un mode économie d’énergie propre à Lumen.</span></p>
       </div>
     </div>
   </div>
@@ -496,38 +501,38 @@
 <section aria-labelledby="t-dentro">
   <div class="wrap">
     <div class="reveal center">
-      <div class="kicker"><span data-l="pt">Por dentro</span><span data-l="en">A closer look</span></div>
-      <h2 id="t-dentro"><span data-l="pt">Ecrãs da app, do início ao fim.</span><span data-l="en">Real app screens, end to end.</span></h2>
+      <div class="kicker"><span data-l="pt">Por dentro</span><span data-l="en">A closer look</span><span data-l="es">Más de cerca</span><span data-l="fr">De plus près</span></div>
+      <h2 id="t-dentro"><span data-l="pt">Ecrãs da app, do início ao fim.</span><span data-l="en">Real app screens, end to end.</span><span data-l="es">Pantallas reales de la app, de principio a fin.</span><span data-l="fr">De vrais écrans de l’app, de bout en bout.</span></h2>
     </div>
     <div class="reveal">
     <div class="tabs" role="tablist" aria-label="Ecrãs da app">
-      <button class="tab" role="tab" type="button" id="tab-pesquisa" aria-controls="panel-pesquisa" aria-selected="true" tabindex="0"><span data-l="pt">Pesquisa</span><span data-l="en">Search</span></button>
-      <button class="tab" role="tab" type="button" id="tab-canal" aria-controls="panel-canal" aria-selected="false" tabindex="-1"><span data-l="pt">Canais</span><span data-l="en">Channels</span></button>
-      <button class="tab" role="tab" type="button" id="tab-perfis" aria-controls="panel-perfis" aria-selected="false" tabindex="-1"><span data-l="pt">Perfis</span><span data-l="en">Profiles</span></button>
+      <button class="tab" role="tab" type="button" id="tab-pesquisa" aria-controls="panel-pesquisa" aria-selected="true" tabindex="0"><span data-l="pt">Pesquisa</span><span data-l="en">Search</span><span data-l="es">Búsqueda</span><span data-l="fr">Recherche</span></button>
+      <button class="tab" role="tab" type="button" id="tab-canal" aria-controls="panel-canal" aria-selected="false" tabindex="-1"><span data-l="pt">Canais</span><span data-l="en">Channels</span><span data-l="es">Canales</span><span data-l="fr">Chaînes</span></button>
+      <button class="tab" role="tab" type="button" id="tab-perfis" aria-controls="panel-perfis" aria-selected="false" tabindex="-1"><span data-l="pt">Perfis</span><span data-l="en">Profiles</span><span data-l="es">Perfiles</span><span data-l="fr">Profils</span></button>
     </div>
     <div class="panels">
       <div class="panel on" role="tabpanel" id="panel-pesquisa" aria-labelledby="tab-pesquisa">
         <figure>
-          <div class="screen"><button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image">
-            <img src="pesquisa.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Pesquisa com filtros e canais" data-alt-en="Search with filters and channels">
+          <div class="screen"><button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image" data-label-es="Ampliar imagen" data-label-fr="Agrandir l’image">
+            <img src="pesquisa.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Pesquisa com filtros e canais" data-alt-en="Search with filters and channels" data-alt-es="Búsqueda con filtros y canales" data-alt-fr="Recherche avec filtres et chaînes">
           </button></div>
-          <figcaption><span data-l="pt">Sugestões do teu histórico e filtros por tipo, data e duração.</span><span data-l="en">Suggestions from your history and filters by type, date and length.</span></figcaption>
+          <figcaption><span data-l="pt">Sugestões do teu histórico e filtros por tipo, data e duração.</span><span data-l="en">Suggestions from your history and filters by type, date and length.</span><span data-l="es">Sugerencias de tu historial y filtros por tipo, fecha y duración.</span><span data-l="fr">Des suggestions tirées de votre historique et des filtres par type, date et durée.</span></figcaption>
         </figure>
       </div>
       <div class="panel" role="tabpanel" id="panel-canal" aria-labelledby="tab-canal">
         <figure>
-          <div class="screen"><button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image">
-            <img src="canal.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Página de um canal no Lumen" data-alt-en="A channel page in Lumen">
+          <div class="screen"><button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image" data-label-es="Ampliar imagen" data-label-fr="Agrandir l’image">
+            <img src="canal.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Página de um canal no Lumen" data-alt-en="A channel page in Lumen" data-alt-es="Una página de canal en Lumen" data-alt-fr="Une page de chaîne dans Lumen">
           </button></div>
-          <figcaption><span data-l="pt">A página do canal, com o botão Subscrever e os vídeos em grelha.</span><span data-l="en">The channel page, with a Subscribe button and videos in a grid.</span></figcaption>
+          <figcaption><span data-l="pt">A página do canal, com o botão Subscrever e os vídeos em grelha.</span><span data-l="en">The channel page, with a Subscribe button and videos in a grid.</span><span data-l="es">La página del canal, con botón Suscribirse y vídeos en cuadrícula.</span><span data-l="fr">La page de la chaîne, avec un bouton S’abonner et les vidéos en grille.</span></figcaption>
         </figure>
       </div>
       <div class="panel" role="tabpanel" id="panel-perfis" aria-labelledby="tab-perfis">
         <figure>
-          <div class="screen"><button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image">
-            <img src="perfis.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Ecrã «Quem está a ver?», com um perfil por conta do YouTube" data-alt-en="“Who’s watching?” screen, with one profile per YouTube account">
+          <div class="screen"><button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image" data-label-es="Ampliar imagen" data-label-fr="Agrandir l’image">
+            <img src="perfis.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Ecrã «Quem está a ver?», com um perfil por conta do YouTube" data-alt-en="“Who’s watching?” screen, with one profile per YouTube account" data-alt-es="Pantalla «¿Quién está viendo?», con un perfil por cuenta de YouTube" data-alt-fr="Écran « Qui regarde ? », avec un profil par compte YouTube">
           </button></div>
-          <figcaption><span data-l="pt">«Quem está a ver?»: um perfil por conta do YouTube, cada um com as suas recomendações.</span><span data-l="en">“Who’s watching?”: one profile per YouTube account, each with its own recommendations.</span></figcaption>
+          <figcaption><span data-l="pt">«Quem está a ver?»: um perfil por conta do YouTube, cada um com as suas recomendações.</span><span data-l="en">“Who’s watching?”: one profile per YouTube account, each with its own recommendations.</span><span data-l="es">«¿Quién está viendo?»: un perfil por cuenta de YouTube, cada uno con sus recomendaciones.</span><span data-l="fr">« Qui regarde ? » : un profil par compte YouTube, chacun avec ses recommandations.</span></figcaption>
         </figure>
       </div>
     </div>
@@ -538,32 +543,32 @@
 <section id="instalar" aria-labelledby="t-instalar">
   <div class="wrap">
     <div class="reveal center">
-      <div class="kicker"><span data-l="pt">Instalar</span><span data-l="en">Install</span></div>
-      <h2 id="t-instalar"><span data-l="pt">Pronto em menos de um minuto.</span><span data-l="en">Ready in under a minute.</span></h2>
+      <div class="kicker"><span data-l="pt">Instalar</span><span data-l="en">Install</span><span data-l="es">Instalar</span><span data-l="fr">Installer</span></div>
+      <h2 id="t-instalar"><span data-l="pt">Pronto em menos de um minuto.</span><span data-l="en">Ready in under a minute.</span><span data-l="es">Listo en menos de un minuto.</span><span data-l="fr">Prêt en moins d’une minute.</span></h2>
     </div>
     <ol class="steps">
       <li class="step reveal">
-        <h3><span data-l="pt">Descarrega</span><span data-l="en">Download</span></h3>
-        <p><span data-l="pt">Descarrega o <code translate="no">Lumen.dmg</code> da <a href="https://github.com/HamiltonPrado/lumen-mac/releases/latest">última versão</a> no GitHub.</span><span data-l="en">Download <code translate="no">Lumen.dmg</code> from the <a href="https://github.com/HamiltonPrado/lumen-mac/releases/latest">latest release</a> on GitHub.</span></p>
+        <h3><span data-l="pt">Descarrega</span><span data-l="en">Download</span><span data-l="es">Descargar</span><span data-l="fr">Télécharger</span></h3>
+        <p><span data-l="pt">Descarrega o <code translate="no">Lumen.dmg</code> da <a href="https://github.com/HamiltonPrado/lumen-mac/releases/latest">última versão</a> no GitHub.</span><span data-l="en">Download <code translate="no">Lumen.dmg</code> from the <a href="https://github.com/HamiltonPrado/lumen-mac/releases/latest">latest release</a> on GitHub.</span><span data-l="es">Descarga <code translate="no">Lumen.dmg</code> de la <a href="https://github.com/HamiltonPrado/lumen-mac/releases/latest">última versión</a> en GitHub.</span><span data-l="fr">Téléchargez <code translate="no">Lumen.dmg</code> depuis la <a href="https://github.com/HamiltonPrado/lumen-mac/releases/latest">dernière version</a> sur GitHub.</span></p>
       </li>
       <li class="step reveal" style="--d:60ms">
-        <h3><span data-l="pt">Arrasta para Aplicações</span><span data-l="en">Drag to Applications</span></h3>
-        <p><span data-l="pt">Abre o <code translate="no">.dmg</code> e arrasta o <span translate="no">Lumen</span> para a pasta Aplicações.</span><span data-l="en">Open the <code translate="no">.dmg</code> and drag <span translate="no">Lumen</span> into your Applications folder.</span></p>
+        <h3><span data-l="pt">Arrasta para Aplicações</span><span data-l="en">Drag to Applications</span><span data-l="es">Arrastrar a Aplicaciones</span><span data-l="fr">Glisser dans Applications</span></h3>
+        <p><span data-l="pt">Abre o <code translate="no">.dmg</code> e arrasta o <span translate="no">Lumen</span> para a pasta Aplicações.</span><span data-l="en">Open the <code translate="no">.dmg</code> and drag <span translate="no">Lumen</span> into your Applications folder.</span><span data-l="es">Abre el <code translate="no">.dmg</code> y arrastra <span translate="no">Lumen</span> a tu carpeta Aplicaciones.</span><span data-l="fr">Ouvrez le <code translate="no">.dmg</code> et faites glisser <span translate="no">Lumen</span> dans votre dossier Applications.</span></p>
       </li>
       <li class="step reveal" style="--d:110ms">
-        <h3><span data-l="pt">Abre e autoriza</span><span data-l="en">Open and allow</span></h3>
-        <p><span data-l="pt">Abre o <span translate="no">Lumen</span>. Como não está assinado por um programador registado na Apple, o macOS bloqueia-o da primeira vez. Vai a <em>Definições do Sistema › Privacidade e Segurança</em>, carrega em <em>Abrir na mesma</em> e confirma.</span><span data-l="en">Open <span translate="no">Lumen</span>. Because it isn’t signed by a registered Apple developer, macOS blocks it the first time. Go to <em>System Settings › Privacy &amp; Security</em>, click <em>Open Anyway</em> and confirm.</span></p>
+        <h3><span data-l="pt">Abre e autoriza</span><span data-l="en">Open and allow</span><span data-l="es">Abrir y permitir</span><span data-l="fr">Ouvrir et autoriser</span></h3>
+        <p><span data-l="pt">Abre o <span translate="no">Lumen</span>. Como não está assinado por um programador registado na Apple, o macOS bloqueia-o da primeira vez. Vai a <em>Definições do Sistema › Privacidade e Segurança</em>, carrega em <em>Abrir na mesma</em> e confirma.</span><span data-l="en">Open <span translate="no">Lumen</span>. Because it isn’t signed by a registered Apple developer, macOS blocks it the first time. Go to <em>System Settings › Privacy &amp; Security</em>, click <em>Open Anyway</em> and confirm.</span><span data-l="es">Abre <span translate="no">Lumen</span>. Como no está firmado por un desarrollador registrado de Apple, macOS lo bloquea la primera vez. Ve a <em>Ajustes del Sistema › Privacidad y seguridad</em>, haz clic en <em>Abrir igualmente</em> y confirma.</span><span data-l="fr">Ouvrez <span translate="no">Lumen</span>. Comme il n’est pas signé par un développeur Apple enregistré, macOS le bloque la première fois. Allez dans <em>Réglages Système › Confidentialité et sécurité</em>, cliquez sur <em>Ouvrir quand même</em> et confirmez.</span></p>
       </li>
     </ol>
     <p class="note">
       <span data-l="pt">Depois disso, o <span translate="no">Lumen</span> avisa quando há uma versão nova e atualiza com um clique.</span>
-      <span data-l="en">After that, <span translate="no">Lumen</span> tells you when there’s a new version and updates in one click.</span>
+      <span data-l="en">After that, <span translate="no">Lumen</span> tells you when there’s a new version and updates in one click.</span><span data-l="es">A partir de ahí, <span translate="no">Lumen</span> te avisa cuando hay una versión nueva y se actualiza con un clic.</span><span data-l="fr">Ensuite, <span translate="no">Lumen</span> vous prévient quand une nouvelle version sort et se met à jour en un clic.</span>
     </p>
     <div class="brew reveal">
-      <p class="brew-t"><span data-l="pt">Usas o <span translate="no">Homebrew</span>? Instala com um comando:</span><span data-l="en">Use <span translate="no">Homebrew</span>? Install with one command:</span></p>
+      <p class="brew-t"><span data-l="pt">Usas o <span translate="no">Homebrew</span>? Instala com um comando:</span><span data-l="en">Use <span translate="no">Homebrew</span>? Install with one command:</span><span data-l="es">¿Usas <span translate="no">Homebrew</span>? Instálalo con un comando:</span><span data-l="fr">Vous utilisez <span translate="no">Homebrew</span> ? Installez-le en une commande :</span></p>
       <div class="brew-cmd">
         <code translate="no" id="brew-cmd">brew install --cask hamiltonprado/lumen/lumen</code>
-        <button class="copy" type="button" data-copy="brew-cmd"><span data-l="pt">Copiar</span><span data-l="en">Copy</span></button>
+        <button class="copy" type="button" data-copy="brew-cmd"><span data-l="pt">Copiar</span><span data-l="en">Copy</span><span data-l="es">Copiar</span><span data-l="fr">Copier</span></button>
       </div>
     </div>
   </div>
@@ -572,29 +577,29 @@
 <section id="perguntas" aria-labelledby="t-faq">
   <div class="wrap">
     <div class="reveal center">
-      <div class="kicker"><span data-l="pt">Perguntas</span><span data-l="en">Questions</span></div>
-      <h2 id="t-faq"><span data-l="pt">Perguntas frequentes</span><span data-l="en">Frequently asked questions</span></h2>
+      <div class="kicker"><span data-l="pt">Perguntas</span><span data-l="en">Questions</span><span data-l="es">Preguntas</span><span data-l="fr">Questions</span></div>
+      <h2 id="t-faq"><span data-l="pt">Perguntas frequentes</span><span data-l="en">Frequently asked questions</span><span data-l="es">Preguntas frecuentes</span><span data-l="fr">Questions fréquentes</span></h2>
     </div>
     <div class="faq">
       <details class="reveal">
-        <summary><span data-l="pt">Preciso de uma conta do YouTube?</span><span data-l="en">Do I need a YouTube account?</span></summary>
-        <p><span data-l="pt">Não. Sem sessão podes ver e pesquisar vídeos. As subscrições, o histórico, as listas e os gostos precisam de sessão, que inicias dentro da app.</span><span data-l="en">No. Without signing in you can watch and search. Subscriptions, history, playlists and likes need you to sign in, which you do inside the app.</span></p>
+        <summary><span data-l="pt">Preciso de uma conta do YouTube?</span><span data-l="en">Do I need a YouTube account?</span><span data-l="es">¿Necesito una cuenta de YouTube?</span><span data-l="fr">Faut-il un compte YouTube ?</span></summary>
+        <p><span data-l="pt">Não. Sem sessão podes ver e pesquisar vídeos. As subscrições, o histórico, as listas e os gostos precisam de sessão, que inicias dentro da app.</span><span data-l="en">No. Without signing in you can watch and search. Subscriptions, history, playlists and likes need you to sign in, which you do inside the app.</span><span data-l="es">No. Sin iniciar sesión puedes ver y buscar. Las suscripciones, el historial, las listas y los Me gusta requieren iniciar sesión, algo que se hace dentro de la app.</span><span data-l="fr">Non. Sans connexion, vous pouvez regarder et rechercher. Les abonnements, l’historique, les playlists et les J’aime demandent de vous connecter, ce qui se fait dans l’app.</span></p>
       </details>
       <details class="reveal">
-        <summary><span data-l="pt">Funciona num Mac com Intel?</span><span data-l="en">Does it work on an Intel Mac?</span></summary>
-        <p><span data-l="pt">Sim, desde a versão 3.7.1, em qualquer Mac com o macOS 26 ou posterior, seja Apple Silicon ou Intel.</span><span data-l="en">Yes, since version 3.7.1, on any Mac running macOS 26 or later, Apple Silicon or Intel.</span></p>
+        <summary><span data-l="pt">Funciona num Mac com Intel?</span><span data-l="en">Does it work on an Intel Mac?</span><span data-l="es">¿Funciona en un Mac con Intel?</span><span data-l="fr">Est-ce que ça marche sur un Mac Intel ?</span></summary>
+        <p><span data-l="pt">Sim, desde a versão 3.7.1, em qualquer Mac com o macOS 26 ou posterior, seja Apple Silicon ou Intel.</span><span data-l="en">Yes, since version 3.7.1, on any Mac running macOS 26 or later, Apple Silicon or Intel.</span><span data-l="es">Sí, desde la versión 3.7.1, en cualquier Mac con macOS 26 o posterior, Apple Silicon o Intel.</span><span data-l="fr">Oui, depuis la version 3.7.1, sur tout Mac avec macOS 26 ou ultérieur, Apple Silicon ou Intel.</span></p>
       </details>
       <details class="reveal">
-        <summary><span data-l="pt">Porque é que o macOS bloqueia a app?</span><span data-l="en">Why does macOS block the app?</span></summary>
-        <p><span data-l="pt">O <span translate="no">Lumen</span> não está assinado por um programador registado na Apple. Só acontece da primeira vez: em <em>Definições do Sistema › Privacidade e Segurança</em>, carrega em <em>Abrir na mesma</em>. O código está todo no GitHub para quem o quiser ver.</span><span data-l="en"><span translate="no">Lumen</span> isn’t signed by a registered Apple developer. It only happens the first time: in <em>System Settings › Privacy &amp; Security</em>, click <em>Open Anyway</em>. All the code is on GitHub for anyone to check.</span></p>
+        <summary><span data-l="pt">Porque é que o macOS bloqueia a app?</span><span data-l="en">Why does macOS block the app?</span><span data-l="es">¿Por qué macOS bloquea la app?</span><span data-l="fr">Pourquoi macOS bloque-t-il l’app ?</span></summary>
+        <p><span data-l="pt">O <span translate="no">Lumen</span> não está assinado por um programador registado na Apple. Só acontece da primeira vez: em <em>Definições do Sistema › Privacidade e Segurança</em>, carrega em <em>Abrir na mesma</em>. O código está todo no GitHub para quem o quiser ver.</span><span data-l="en"><span translate="no">Lumen</span> isn’t signed by a registered Apple developer. It only happens the first time: in <em>System Settings › Privacy &amp; Security</em>, click <em>Open Anyway</em>. All the code is on GitHub for anyone to check.</span><span data-l="es"><span translate="no">Lumen</span> no está firmado por un desarrollador registrado de Apple. Solo pasa la primera vez: en <em>Ajustes del Sistema › Privacidad y seguridad</em>, haz clic en <em>Abrir igualmente</em>. Todo el código está en GitHub para que cualquiera lo revise.</span><span data-l="fr"><span translate="no">Lumen</span> n’est pas signé par un développeur Apple enregistré. Cela n’arrive que la première fois : dans <em>Réglages Système › Confidentialité et sécurité</em>, cliquez sur <em>Ouvrir quand même</em>. Tout le code est sur GitHub, vérifiable par tous.</span></p>
       </details>
       <details class="reveal">
-        <summary><span data-l="pt">Como atualizo?</span><span data-l="en">How do I update?</span></summary>
-        <p><span data-l="pt">O <span translate="no">Lumen</span> vê uma vez por dia se há versão nova e avisa no Início. Basta um clique para atualizar.</span><span data-l="en"><span translate="no">Lumen</span> checks for a new version once a day and lets you know on Home. One click updates it.</span></p>
+        <summary><span data-l="pt">Como atualizo?</span><span data-l="en">How do I update?</span><span data-l="es">¿Cómo se actualiza?</span><span data-l="fr">Comment le mettre à jour ?</span></summary>
+        <p><span data-l="pt">O <span translate="no">Lumen</span> vê uma vez por dia se há versão nova e avisa no Início. Basta um clique para atualizar.</span><span data-l="en"><span translate="no">Lumen</span> checks for a new version once a day and lets you know on Home. One click updates it.</span><span data-l="es"><span translate="no">Lumen</span> busca una versión nueva una vez al día y te avisa en Inicio. Un clic lo actualiza.</span><span data-l="fr"><span translate="no">Lumen</span> cherche une nouvelle version une fois par jour et vous prévient dans Accueil. Un clic suffit pour le mettre à jour.</span></p>
       </details>
       <details class="reveal">
-        <summary><span data-l="pt">É uma app oficial do YouTube?</span><span data-l="en">Is this an official YouTube app?</span></summary>
-        <p><span data-l="pt">Não. É um projeto pessoal, sem ligação ao YouTube nem à Google. Usa partes internas do YouTube que não são oficiais e podem mudar; quando algo muda, sai uma versão nova.</span><span data-l="en">No. It’s a personal project, not affiliated with YouTube or Google. It uses unofficial YouTube internals that may change; when something breaks, a new version follows.</span></p>
+        <summary><span data-l="pt">É uma app oficial do YouTube?</span><span data-l="en">Is this an official YouTube app?</span><span data-l="es">¿Es una app oficial de YouTube?</span><span data-l="fr">Est-ce une app officielle de YouTube ?</span></summary>
+        <p><span data-l="pt">Não. É um projeto pessoal, sem ligação ao YouTube nem à Google. Usa partes internas do YouTube que não são oficiais e podem mudar; quando algo muda, sai uma versão nova.</span><span data-l="en">No. It’s a personal project, not affiliated with YouTube or Google. It uses unofficial YouTube internals that may change; when something breaks, a new version follows.</span><span data-l="es">No. Es un proyecto personal, sin relación con YouTube ni Google. Usa mecanismos internos no oficiales de YouTube que pueden cambiar; cuando algo se rompe, llega una versión nueva.</span><span data-l="fr">Non. C’est un projet personnel, sans lien avec YouTube ni Google. Il utilise des mécanismes internes non officiels de YouTube qui peuvent changer ; quand quelque chose casse, une nouvelle version suit.</span></p>
       </details>
     </div>
   </div>
@@ -603,36 +608,36 @@
 <section id="privacidade" aria-labelledby="t-priv">
   <div class="wrap">
     <div class="reveal">
-      <div class="kicker"><span data-l="pt">Privacidade</span><span data-l="en">Privacy</span></div>
-      <h2 id="t-priv"><span data-l="pt">Sem servidores. Sem contas novas.</span><span data-l="en">No servers. No new accounts.</span></h2>
+      <div class="kicker"><span data-l="pt">Privacidade</span><span data-l="en">Privacy</span><span data-l="es">Privacidad</span><span data-l="fr">Confidentialité</span></div>
+      <h2 id="t-priv"><span data-l="pt">Sem servidores. Sem contas novas.</span><span data-l="en">No servers. No new accounts.</span><span data-l="es">Sin servidores. Sin cuentas nuevas.</span><span data-l="fr">Pas de serveurs. Pas de nouveau compte.</span></h2>
     </div>
     <div class="privacy">
       <div class="reveal">
-        <h3><span data-l="pt">A tua sessão fica no Mac</span><span data-l="en">Your session stays on your Mac</span></h3>
-        <p><span data-l="pt">Inicias sessão no YouTube dentro da app, como num navegador. O <span translate="no">Lumen</span> não tem servidores próprios.</span><span data-l="en">You sign in to YouTube inside the app, like in a browser. <span translate="no">Lumen</span> has no servers of its own.</span></p>
+        <h3><span data-l="pt">A tua sessão fica no Mac</span><span data-l="en">Your session stays on your Mac</span><span data-l="es">Tu sesión se queda en tu Mac</span><span data-l="fr">Votre session reste sur votre Mac</span></h3>
+        <p><span data-l="pt">Inicias sessão no YouTube dentro da app, como num navegador. O <span translate="no">Lumen</span> não tem servidores próprios.</span><span data-l="en">You sign in to YouTube inside the app, like in a browser. <span translate="no">Lumen</span> has no servers of its own.</span><span data-l="es">Inicias sesión en YouTube dentro de la app, como en un navegador. <span translate="no">Lumen</span> no tiene servidores propios.</span><span data-l="fr">Vous vous connectez à YouTube dans l’app, comme dans un navigateur. <span translate="no">Lumen</span> n’a aucun serveur à lui.</span></p>
       </div>
       <div class="reveal" style="--d:60ms">
-        <h3><span data-l="pt">SponsorBlock sem saber o que vês</span><span data-l="en">SponsorBlock without tracking</span></h3>
-        <p><span data-l="pt">O serviço recebe só os primeiros 4 caracteres de um código do vídeo, por isso não sabe o que estás a ver.</span><span data-l="en">The service only gets the first 4 characters of a video code, so it can’t tell what you’re watching.</span></p>
+        <h3><span data-l="pt">SponsorBlock sem saber o que vês</span><span data-l="en">SponsorBlock without tracking</span><span data-l="es">SponsorBlock sin rastreo</span><span data-l="fr">SponsorBlock sans pistage</span></h3>
+        <p><span data-l="pt">O serviço recebe só os primeiros 4 caracteres de um código do vídeo, por isso não sabe o que estás a ver.</span><span data-l="en">The service only gets the first 4 characters of a video code, so it can’t tell what you’re watching.</span><span data-l="es">El servicio solo recibe los 4 primeros caracteres del código de un vídeo, así que no puede saber qué estás viendo.</span><span data-l="fr">Le service ne reçoit que les 4 premiers caractères du code d’une vidéo : il ne peut donc pas savoir ce que vous regardez.</span></p>
       </div>
       <div class="reveal" style="--d:110ms">
-        <h3><span data-l="pt">Código aberto</span><span data-l="en">Open source</span></h3>
-        <p><span data-l="pt">Todo o código está no GitHub, com licença MIT. Podes ler, compilar e mudar o que quiseres.</span><span data-l="en">All the code is on GitHub under the MIT license. Read it, build it, change anything.</span></p>
+        <h3><span data-l="pt">Código aberto</span><span data-l="en">Open source</span><span data-l="es">Código abierto</span><span data-l="fr">Open source</span></h3>
+        <p><span data-l="pt">Todo o código está no GitHub, com licença MIT. Podes ler, compilar e mudar o que quiseres.</span><span data-l="en">All the code is on GitHub under the MIT license. Read it, build it, change anything.</span><span data-l="es">Todo el código está en GitHub con licencia MIT. Léelo, compílalo, cambia lo que quieras.</span><span data-l="fr">Tout le code est sur GitHub sous licence MIT. Lisez-le, compilez-le, modifiez ce que vous voulez.</span></p>
       </div>
     </div>
 
     <div class="final reveal">
       <img src="icon.png" alt="" width="72" height="72" loading="lazy">
-      <h2><span data-l="pt">Experimenta o <span translate="no">Lumen</span>.</span><span data-l="en">Try <span translate="no">Lumen</span>.</span></h2>
-      <p class="sub" style="margin-inline:auto"><span data-l="pt">Grátis, leve e sem anúncios.</span><span data-l="en">Free, light and ad-free.</span></p>
+      <h2><span data-l="pt">Experimenta o <span translate="no">Lumen</span>.</span><span data-l="en">Try <span translate="no">Lumen</span>.</span><span data-l="es">Prueba <span translate="no">Lumen</span>.</span><span data-l="fr">Essayez <span translate="no">Lumen</span>.</span></h2>
+      <p class="sub" style="margin-inline:auto"><span data-l="pt">Grátis, leve e sem anúncios.</span><span data-l="en">Free, light and ad-free.</span><span data-l="es">Gratis, ligero y sin anuncios.</span><span data-l="fr">Gratuit, léger et sans publicité.</span></p>
       <div class="cta">
         <a class="btn primary" href="https://github.com/HamiltonPrado/lumen-mac/releases/latest">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
-          <span data-l="pt">Descarregar para Mac</span><span data-l="en">Download for Mac</span>
+          <span data-l="pt">Descarregar para Mac</span><span data-l="en">Download for Mac</span><span data-l="es">Descargar para Mac</span><span data-l="fr">Télécharger pour Mac</span>
         </a>
         <button class="btn ghost share" type="button">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
-          <span data-l="pt">Enviar o link para o Mac</span><span data-l="en">Send the link to your Mac</span>
+          <span data-l="pt">Enviar o link para o Mac</span><span data-l="en">Send the link to your Mac</span><span data-l="es">Enviar el enlace a tu Mac</span><span data-l="fr">Envoyer le lien à votre Mac</span>
         </button>
       </div>
     </div>
@@ -644,46 +649,54 @@
   <div class="wrap">
     <p>
       <span data-l="pt">O <span translate="no">Lumen</span> é um projeto pessoal e não tem ligação ao YouTube nem à Google. Usa a tua conta através do próprio site e de partes internas do YouTube que não são oficiais e podem mudar.</span>
-      <span data-l="en"><span translate="no">Lumen</span> is a personal project and isn’t affiliated with YouTube or Google. It uses your account through the website itself and unofficial YouTube internals that may change.</span>
+      <span data-l="en"><span translate="no">Lumen</span> is a personal project and isn’t affiliated with YouTube or Google. It uses your account through the website itself and unofficial YouTube internals that may change.</span><span data-l="es"><span translate="no">Lumen</span> es un proyecto personal y no está afiliado a YouTube ni a Google. Usa tu cuenta a través del propio sitio web y mecanismos internos no oficiales de YouTube que pueden cambiar.</span><span data-l="fr"><span translate="no">Lumen</span> est un projet personnel, sans affiliation avec YouTube ni Google. Il utilise votre compte via le site lui-même et des mécanismes internes non officiels de YouTube qui peuvent changer.</span>
     </p>
     <div class="flinks">
-      <a href="#perguntas"><span data-l="pt">Perguntas</span><span data-l="en">FAQ</span></a>
-      <a href="novidades.html"><span data-l="pt">Novidades</span><span data-l="en">What’s new</span></a>
+      <a href="#perguntas"><span data-l="pt">Perguntas</span><span data-l="en">FAQ</span><span data-l="es">Preguntas</span><span data-l="fr">FAQ</span></a>
+      <a href="novidades.html"><span data-l="pt">Novidades</span><span data-l="en">What’s new</span><span data-l="es">Novedades</span><span data-l="fr">Nouveautés</span></a>
       <a href="https://github.com/HamiltonPrado/lumen-mac" translate="no">GitHub</a>
-      <a href="https://github.com/HamiltonPrado/lumen-mac/releases"><span data-l="pt">Versões</span><span data-l="en">Releases</span></a>
-      <a href="https://github.com/HamiltonPrado/lumen-mac/blob/main/LICENSE"><span data-l="pt">Licença MIT</span><span data-l="en">MIT License</span></a>
+      <a href="https://github.com/HamiltonPrado/lumen-mac/releases"><span data-l="pt">Versões</span><span data-l="en">Releases</span><span data-l="es">Versiones</span><span data-l="fr">Versions</span></a>
+      <a href="https://github.com/HamiltonPrado/lumen-mac/blob/main/LICENSE"><span data-l="pt">Licença MIT</span><span data-l="en">MIT License</span><span data-l="es">Licencia MIT</span><span data-l="fr">Licence MIT</span></a>
     </div>
   </div>
 </footer>
 
 <dialog class="lightbox" id="lightbox" aria-label="Imagem ampliada">
-  <button class="lb-close" type="button" aria-label="Fechar" data-label-en="Close">✕</button>
+  <button class="lb-close" type="button" aria-label="Fechar" data-label-en="Close" data-label-es="Cerrar" data-label-fr="Fermer">✕</button>
   <img alt="">
 </dialog>
 
 <script>
-  // língua: a escolhida no botão, senão a primeira que o navegador prefere
-  const root = document.documentElement, btn = document.getElementById('lang');
+  // língua: a escolhida no seletor, senão a primeira do navegador que o site tem (português, inglês, espanhol, francês)
+  const LANGS = ['pt', 'en', 'es', 'fr'];
+  const root = document.documentElement, picker = document.getElementById('lang');
   const store = { get: k => { try { return localStorage.getItem(k) } catch { return null } },
                   set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
-  const prefersPt = () => (navigator.languages || [navigator.language || 'pt'])
-    .map(l => l.toLowerCase()).find(l => l.startsWith('pt') || l.startsWith('en'))?.startsWith('pt') ?? true;
-  const titles = { pt: 'Lumen — YouTube para Mac, leve e sem anúncios', en: 'Lumen — YouTube for Mac, light and ad-free' };
+  const preferred = () => (navigator.languages || [navigator.language || 'pt'])
+    .map(l => l.toLowerCase().slice(0, 2)).find(l => LANGS.includes(l)) ?? 'pt';
+  const T = {   // textos fora das <span data-l>
+    title: { pt: 'Lumen — YouTube para Mac, leve e sem anúncios', en: 'Lumen — YouTube for Mac, light and ad-free',
+             es: 'Lumen — YouTube para Mac, ligero y sin anuncios', fr: 'Lumen — YouTube pour Mac, léger et sans publicité' },
+    tabs: { pt: 'Ecrãs da app', en: 'App screens', es: 'Pantallas de la app', fr: 'Écrans de l’app' },
+    copied: { pt: 'Copiado', en: 'Copied', es: 'Copiado', fr: 'Copié' },
+    version: { pt: 'Versão ', en: 'Version ', es: 'Versión ', fr: 'Version ' },
+  };
+  const cap = l => l[0].toUpperCase() + l.slice(1);   // es → dataset.altEs
   const altPt = new Map();
   document.querySelectorAll('img[data-alt-en]').forEach(img => altPt.set(img, img.alt));
   const labelPt = new Map();
   document.querySelectorAll('[data-label-en]').forEach(el => labelPt.set(el, el.getAttribute('aria-label')));
   const setLang = l => {
+    if (!LANGS.includes(l)) l = 'pt';
     root.lang = l;
-    btn.textContent = l === 'pt' ? 'EN' : 'PT';
-    btn.setAttribute('aria-label', l === 'pt' ? 'Change language to English' : 'Mudar a língua para português');
-    document.title = titles[l];
-    altPt.forEach((pt, img) => { img.alt = l === 'pt' ? pt : img.dataset.altEn; });
-    labelPt.forEach((pt, el) => el.setAttribute('aria-label', l === 'pt' ? pt : el.dataset.labelEn));
-    document.querySelector('[role=tablist]')?.setAttribute('aria-label', l === 'pt' ? 'Ecrãs da app' : 'App screens');
+    picker.value = l;
+    document.title = T.title[l];
+    altPt.forEach((pt, img) => { img.alt = l === 'pt' ? pt : img.dataset['alt' + cap(l)]; });
+    labelPt.forEach((pt, el) => el.setAttribute('aria-label', l === 'pt' ? pt : el.dataset['label' + cap(l)]));
+    document.querySelector('[role=tablist]')?.setAttribute('aria-label', T.tabs[l]);
   };
-  setLang(store.get('lumen-lang') || (prefersPt() ? 'pt' : 'en'));
-  btn.addEventListener('click', () => { const l = root.lang === 'pt' ? 'en' : 'pt'; store.set('lumen-lang', l); setLang(l); });
+  setLang(store.get('lumen-lang') || preferred());
+  picker.addEventListener('change', () => { store.set('lumen-lang', picker.value); setLang(picker.value); });
 
   // aparecer ao deslizar, uma vez
   const io = new IntersectionObserver(es => es.forEach(e => {
@@ -752,7 +765,7 @@
     const text = document.getElementById(b.dataset.copy).textContent;
     try { await navigator.clipboard.writeText(text); } catch { getSelection().selectAllChildren(document.getElementById(b.dataset.copy)); return; }
     const old = b.innerHTML;
-    b.textContent = root.lang === 'pt' ? 'Copiado' : 'Copied';
+    b.textContent = T.copied[root.lang];
     setTimeout(() => { b.innerHTML = old; }, 1600);
   }));
 
@@ -763,7 +776,7 @@
       const v = j?.tag_name?.replace(/^v/, '');
       if (!v) return;
       document.querySelectorAll('.ver').forEach(el => {
-        el.textContent = ' · ' + (el.closest('[data-l]').dataset.l === 'pt' ? 'Versão ' : 'Version ') + v;
+        el.textContent = ' · ' + T.version[el.closest('[data-l]').dataset.l] + v;
       });
     })
     .catch(() => {});

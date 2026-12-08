@@ -18,6 +18,9 @@ jobs:
       - name: Versões
         run: sw_vers && swift --version
 
+      - name: Testes (respostas guardadas do YouTube)
+        run: ./test.sh
+
       - name: App normal (release)
         run: ./build-app.sh
 

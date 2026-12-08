@@ -8,10 +8,12 @@ extension HomeFeed {
     static let userAgent =
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
 
-    /// Língua e país pedidos ao YouTube: os da app (português de Portugal, ou inglês noutras línguas)
+    /// Língua e país pedidos ao YouTube: os da app (português de Portugal, espanhol, francês, ou inglês nas outras)
     static var youtubeLanguage: (hl: String, gl: String, accept: String) {
-        if (Bundle.main.preferredLocalizations.first ?? "pt").hasPrefix("pt") { return ("pt-PT", "PT", "pt-PT,pt;q=0.9,en;q=0.6") }
+        let app = Bundle.main.preferredLocalizations.first ?? "pt"
+        if app.hasPrefix("pt") { return ("pt-PT", "PT", "pt-PT,pt;q=0.9,en;q=0.6") }
         let region = Locale.current.region?.identifier ?? "US"
+        for lang in ["es", "fr"] where app.hasPrefix(lang) { return (lang, region, "\(lang)-\(region),\(lang);q=0.9,en;q=0.6") }
         return ("en", region, "en-\(region),en;q=0.9")
     }
 

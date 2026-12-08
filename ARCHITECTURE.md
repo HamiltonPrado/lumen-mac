@@ -11,6 +11,9 @@ macOS 26, Swift 6.2 em modo de linguagem 5. Identificador `local.tubelimpo.mac` 
 ./build-app.sh --dmg      # também cria build.noindex/Lumen-<versão>.dmg (para as Releases do GitHub)
 ```
 
+Lançar uma versão: escrever `release-notes/vX.Y.md` e `git tag vX.Y && git push origin vX.Y`. O GitHub testa, compila
+o DMG universal com essa versão, publica-o e o Homebrew atualiza-se sozinho (ver `release-notes/README.md`).
+
 Instalar: fechar o Lumen, mover `/Applications/Lumen.app` para o Lixo e copiar `build.noindex/Lumen.app`.
 `build.noindex` não é indexado pelo Spotlight (só a cópia em /Applications aparece).
 
@@ -82,8 +85,23 @@ Membros usados por mais de um ficheiro ficam `internal` (o `private` do Swift é
 - **"A seguir"**: `upNext` = fila desta pessoa → resto do Mix (`mixCursor` guarda onde ia) → relacionados → Início.
 - **Pedidos com sessão**: `HomeFeed.signedPOST(endpoint, body:, store:)` (SAPISIDHASH, `hl=pt-PT`).
 - **Login Google**: UA de Firefox nas páginas `accounts.google.*`.
-- Texto da interface em português de Portugal, sempre por `L("…")`; a tradução inglesa está em
-  `Localization/en.lproj/Localizable.strings` (a chave é o texto em português).
+- Texto da interface em português de Portugal, sempre por `L("…")`; as traduções (inglês, espanhol, francês) estão em
+  `Localization/<língua>.lproj/Localizable.strings` (a chave é o texto em português). Uma frase nova vai para os três.
+- O YouTube responde na língua da app (`HomeFeed.youtubeLanguage`: pt-PT, es, fr, ou inglês nas outras). Os textos dele
+  ("1,2 mil a ver", "hace 2 h", "il y a 3 j") são reconhecidos em `isStat`/`watchingNow`: uma língua nova precisa de lá entrar.
+
+## Testes com respostas guardadas e no GitHub
+
+```bash
+./test.sh                              # leitura dos dados do YouTube com respostas reais guardadas (segundos, sem conta)
+LUMEN_LIVE=1 ./test.sh --filter LiveTests   # o mesmo contra o YouTube verdadeiro, sem sessão
+./Tests/update-fixtures.sh             # volta a buscar as respostas guardadas quando o YouTube muda o formato
+```
+
+- `test.sh` junta as opções que o Swift Testing precisa com só as Command Line Tools (sem Xcode).
+- GitHub Actions: `build.yml` corre os testes a cada push; `youtube-check.yml` corre os `LiveTests` todos os dias e,
+  se falharem, abre (ou comenta) a issue "O YouTube mudou"; `release.yml` lança uma versão a partir de uma tag
+  (ver `release-notes/README.md`). O tap do Homebrew tem o seu próprio `update.yml`, que de hora a hora apanha a versão nova.
 
 ## Testes automáticos
 

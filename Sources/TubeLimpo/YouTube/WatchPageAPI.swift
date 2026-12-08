@@ -71,32 +71,36 @@ enum CommentsAPI {
         req.setValue("SOCS=CAI", forHTTPHeaderField: "Cookie") // aviso de cookies já respondido (só o essencial)
         req.httpShouldHandleCookies = false
         let (data, _) = try await URLSession.shared.data(for: req)
-        return await Task.detached(priority: .userInitiated) { () -> (panel: Panel?, info: WatchInfo) in
-            guard let html = String(data: data, encoding: .utf8),
-                  let root = HomeFeed.extractInitialData(html) else { return (nil, WatchInfo()) }
-            var info = parseInfo(root, videoId: videoId)
-            info.storyboard = Storyboard.from(html: html)
-            info.unplayableReason = unplayableReason(html)
-            let version = html.range(of: #""INNERTUBE_CONTEXT_CLIENT_VERSION":"([^"]+)""#, options: .regularExpression)
-                .map { String(html[$0]).components(separatedBy: "\"")[3] } ?? "2.20261125.00.00"
-            // painel "Comentários": contagem e opções de ordenação (cada uma com o seu token)
-            guard let panels = (root as? [String: Any])?["engagementPanels"] as? [[String: Any]] else { return (nil, info) }
-            for p in panels {
-                guard let e = p["engagementPanelSectionListRenderer"] as? [String: Any],
-                      (e["panelIdentifier"] as? String) == "engagement-panel-comments-section" else { continue }
-                let hdr = J.first("engagementPanelTitleHeaderRenderer", in: e) as? [String: Any]
-                let count = J.runs(hdr?["contextualInfo"])
-                var sorts: [(String, String)] = []
-                if let items = J.first("subMenuItems", in: hdr ?? [:]) as? [[String: Any]] {
-                    for it in items {
-                        if let t = it["title"] as? String, let tok = J.first("token", in: it) as? String { sorts.append((t, tok)) }
-                    }
-                }
-                if sorts.isEmpty, let tok = J.first("token", in: e) as? String { sorts = [("Principais", tok)] }
-                return (Panel(count: count, sorts: sorts, clientVersion: version), info)
-            }
-            return (nil, info) // sem painel: comentários desativados
+        return await Task.detached(priority: .userInitiated) {
+            parseWatchPage(String(decoding: data, as: UTF8.self), videoId: videoId)
         }.value
+    }
+
+    /// Do HTML da página do vídeo para o painel de comentários e os detalhes (separado para os testes).
+    static func parseWatchPage(_ html: String, videoId: String) -> (panel: Panel?, info: WatchInfo) {
+        guard let root = HomeFeed.extractInitialData(html) else { return (nil, WatchInfo()) }
+        var info = parseInfo(root, videoId: videoId)
+        info.storyboard = Storyboard.from(html: html)
+        info.unplayableReason = unplayableReason(html)
+        let version = html.range(of: #""INNERTUBE_CONTEXT_CLIENT_VERSION":"([^"]+)""#, options: .regularExpression)
+            .map { String(html[$0]).components(separatedBy: "\"")[3] } ?? "2.20261125.00.00"
+        // painel "Comentários": contagem e opções de ordenação (cada uma com o seu token)
+        guard let panels = (root as? [String: Any])?["engagementPanels"] as? [[String: Any]] else { return (nil, info) }
+        for p in panels {
+            guard let e = p["engagementPanelSectionListRenderer"] as? [String: Any],
+                  (e["panelIdentifier"] as? String) == "engagement-panel-comments-section" else { continue }
+            let hdr = J.first("engagementPanelTitleHeaderRenderer", in: e) as? [String: Any]
+            let count = J.runs(hdr?["contextualInfo"])
+            var sorts: [(String, String)] = []
+            if let items = J.first("subMenuItems", in: hdr ?? [:]) as? [[String: Any]] {
+                for it in items {
+                    if let t = it["title"] as? String, let tok = J.first("token", in: it) as? String { sorts.append((t, tok)) }
+                }
+            }
+            if sorts.isEmpty, let tok = J.first("token", in: e) as? String { sorts = [("Principais", tok)] }
+            return (Panel(count: count, sorts: sorts, clientVersion: version), info)
+        }
+        return (nil, info) // sem painel: comentários desativados
     }
 
     /// Estado do leitor na página ("playabilityStatus"): nil quando o vídeo se pode ver

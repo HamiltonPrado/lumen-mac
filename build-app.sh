@@ -4,8 +4,8 @@
 #   ./build-app.sh --tests  → build.noindex/LumenTests.app  (debug, com LUMEN_TESTS e as variáveis TL_TEST_*)
 set -e
 cd "$(dirname "$0")"
-VERSION=3.7.1     # versão que aparece na app e que o aviso de atualizações compara com o GitHub
-BUILD=13
+VERSION=${LUMEN_VERSION:-3.7.1}     # versão que aparece na app e que o aviso de atualizações compara com o GitHub (no GitHub vem da tag)
+BUILD=${LUMEN_BUILD:-13}
 if [ "$1" = "--tests" ]; then CONF=debug; APP=build.noindex/LumenTests.app
 else CONF=release; APP=build.noindex/Lumen.app; fi
 # a app normal é universal (Apple Silicon e Intel); a de testes só para este Mac, que é mais rápido
@@ -27,7 +27,7 @@ if [ ! -f build.noindex/AppIcon.icns ] || [ tools/icon.swift -nt build.noindex/A
   iconutil -c icns $ICONSET -o build.noindex/AppIcon.icns
 fi
 cp build.noindex/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
-# traduções (português é a língua base; inglês em Localization/en.lproj)
+# traduções (português é a língua base; inglês, espanhol e francês em Localization/*.lproj)
 cp -R Localization/*.lproj "$APP/Contents/Resources/"
 mkdir -p "$APP/Contents/Resources/pt-PT.lproj"
 
@@ -37,7 +37,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 <plist version="1.0"><dict>
   <key>CFBundleName</key><string>Lumen</string>
   <key>CFBundleDevelopmentRegion</key><string>pt-PT</string>
-  <key>CFBundleLocalizations</key><array><string>pt-PT</string><string>pt</string><string>en</string></array>
+  <key>CFBundleLocalizations</key><array><string>pt-PT</string><string>pt</string><string>en</string><string>es</string><string>fr</string></array>
   <key>CFBundleAllowMixedLocalizations</key><true/>
   <key>CFBundleDisplayName</key><string>Lumen</string>
   <key>CFBundleIdentifier</key><string>local.tubelimpo.mac</string>

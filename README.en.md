@@ -19,7 +19,7 @@
 
 ---
 
-Lumen combines native screens (Home, Subscriptions, Library, search, channels) with a light player that shows only the video, with its own Liquid Glass controls. The full YouTube page only opens when it's really needed, so the app uses much less memory than the site in a browser. The app follows your Mac's language (English or Portuguese).
+Lumen combines native screens (Home, Subscriptions, Library, search, channels) with a light player that shows only the video, with its own Liquid Glass controls. The full YouTube page only opens when it's really needed, so the app uses much less memory than the site in a browser. The app follows your Mac's language (English, Portuguese, Spanish or French).
 
 <p align="center">
   <img src="docs/video.jpg" width="800" alt="Video screen: player in audio-only mode, with the controls and the time bar preview, and the Up next column">

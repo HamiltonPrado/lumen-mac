@@ -53,7 +53,11 @@
     background: var(--grad); border-radius: 99px; padding: 7px 14px; min-height: 32px; white-space: nowrap; }
   .nav-cta svg { width: 14px; height: 14px; }
   .lang { font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); background: var(--card);
-    border: 1px solid var(--line); border-radius: 99px; min-width: 44px; min-height: 32px; padding: 5px 12px; cursor: pointer; }
+    border: 1px solid var(--line); border-radius: 99px; min-width: 44px; min-height: 32px; padding: 5px 26px 5px 12px; cursor: pointer;
+    appearance: none; -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='m1 1 4 4 4-4' fill='none' stroke='%239a96a8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center; background-size: 9px 6px; }
+  .lang option { color: #111; background: #fff; }
   .btn-pill:focus-visible, .lang:focus-visible, .nav-cta:focus-visible { border-radius: 99px; }
 
   header { padding: 72px 0 8px; text-align: center; position: relative; }
@@ -104,9 +108,8 @@
   .flinks { display: flex; gap: 4px; flex-wrap: wrap; }
   .flinks a { padding: 6px 8px; }
 
-  [data-l="en"] { display: none; }
-  html[lang="en"] [data-l="pt"] { display: none; }
-  html[lang="en"] [data-l="en"] { display: revert; }
+  [data-l]:not([data-l="pt"]), html:not([lang="pt"]) [data-l="pt"] { display: none; }
+  html[lang="en"] [data-l="en"], html[lang="es"] [data-l="es"], html[lang="fr"] [data-l="fr"] { display: revert; }
 
   @media (hover: hover) and (pointer: fine) {
     .meta a.gh:hover, .flinks a:hover { color: var(--text); }
@@ -129,27 +132,29 @@
 </style>
 </head>
 <body>
-<a class="skip" href="#conteudo"><span data-l="pt">Saltar para o conteúdo</span><span data-l="en">Skip to content</span></a>
+<a class="skip" href="#conteudo"><span data-l="pt">Saltar para o conteúdo</span><span data-l="en">Skip to content</span><span data-l="es">Saltar al contenido</span><span data-l="fr">Aller au contenu</span></a>
 
 <nav aria-label="Principal">
   <div class="wrap">
     <a class="brand" href="./" translate="no"><img src="icon.png" alt="" width="28" height="28">Lumen</a>
     <a class="nav-cta" href="https://github.com/HamiltonPrado/lumen-mac/releases/latest">
       <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
-      <span data-l="pt">Descarregar</span><span data-l="en">Download</span>
+      <span data-l="pt">Descarregar</span><span data-l="en">Download</span><span data-l="es">Descargar</span><span data-l="fr">Télécharger</span>
     </a>
-    <button class="lang" id="lang" type="button" aria-label="Change language to English">EN</button>
+    <select class="lang" id="lang" aria-label="Língua · Language">
+      <option value="pt" lang="pt">PT</option><option value="en" lang="en">EN</option><option value="es" lang="es">ES</option><option value="fr" lang="fr">FR</option>
+    </select>
   </div>
 </nav>
 
 <main id="conteudo" tabindex="-1">
   <header>
     <div class="wrap">
-      <div class="kicker"><span data-l="pt">Novidades</span><span data-l="en">What’s new</span></div>
-      <h1><span data-l="pt">O que mudou em cada versão</span><span data-l="en">What changed in each version</span></h1>
+      <div class="kicker"><span data-l="pt">Novidades</span><span data-l="en">What’s new</span><span data-l="es">Novedades</span><span data-l="fr">Nouveautés</span></div>
+      <h1><span data-l="pt">O que mudou em cada versão</span><span data-l="en">What changed in each version</span><span data-l="es">Qué cambió en cada versión</span><span data-l="fr">Ce qui a changé à chaque version</span></h1>
       <p class="lead">
         <span data-l="pt">O <span translate="no">Lumen</span> avisa no Início quando sai uma versão nova. Atualiza-se com um clique.</span>
-        <span data-l="en"><span translate="no">Lumen</span> lets you know on Home when a new version is out. One click updates it.</span>
+        <span data-l="en"><span translate="no">Lumen</span> lets you know on Home when a new version is out. One click updates it.</span><span data-l="es"><span translate="no">Lumen</span> te avisa en Inicio cuando sale una versión nueva. Un clic lo actualiza.</span><span data-l="fr"><span translate="no">Lumen</span> vous prévient dans Accueil quand une nouvelle version sort. Un clic suffit pour le mettre à jour.</span>
       </p>
     </div>
   </header>
@@ -165,34 +170,44 @@
   <div class="wrap">
     <p>
       <span data-l="pt">O <span translate="no">Lumen</span> é um projeto pessoal e não tem ligação ao YouTube nem à Google.</span>
-      <span data-l="en"><span translate="no">Lumen</span> is a personal project and isn’t affiliated with YouTube or Google.</span>
+      <span data-l="en"><span translate="no">Lumen</span> is a personal project and isn’t affiliated with YouTube or Google.</span><span data-l="es"><span translate="no">Lumen</span> es un proyecto personal y no está afiliado a YouTube ni a Google.</span><span data-l="fr"><span translate="no">Lumen</span> est un projet personnel, sans affiliation avec YouTube ni Google.</span>
     </p>
     <div class="flinks">
-      <a href="./"><span data-l="pt">Página inicial</span><span data-l="en">Home</span></a>
+      <a href="./"><span data-l="pt">Página inicial</span><span data-l="en">Home</span><span data-l="es">Página principal</span><span data-l="fr">Accueil</span></a>
       <a href="https://github.com/HamiltonPrado/lumen-mac" translate="no">GitHub</a>
-      <a href="https://github.com/HamiltonPrado/lumen-mac/releases"><span data-l="pt">Versões no GitHub</span><span data-l="en">Releases on GitHub</span></a>
+      <a href="https://github.com/HamiltonPrado/lumen-mac/releases"><span data-l="pt">Versões no GitHub</span><span data-l="en">Releases on GitHub</span><span data-l="es">Versiones en GitHub</span><span data-l="fr">Versions sur GitHub</span></a>
     </div>
   </div>
 </footer>
 
 <script>
   // língua (a mesma escolha da página inicial)
-  const root = document.documentElement, btn = document.getElementById('lang');
+  const LANGS = ['pt', 'en', 'es', 'fr'];
+  const root = document.documentElement, picker = document.getElementById('lang');
   const store = { get: k => { try { return localStorage.getItem(k) } catch { return null } },
                   set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } };
-  const prefersPt = () => (navigator.languages || [navigator.language || 'pt'])
-    .map(l => l.toLowerCase()).find(l => l.startsWith('pt') || l.startsWith('en'))?.startsWith('pt') ?? true;
-  const titles = { pt: 'Novidades do Lumen', en: 'What’s new in Lumen' };
+  const preferred = () => (navigator.languages || [navigator.language || 'pt'])
+    .map(l => l.toLowerCase().slice(0, 2)).find(l => LANGS.includes(l)) ?? 'pt';
+  const T = {
+    title: { pt: 'Novidades do Lumen', en: 'What’s new in Lumen', es: 'Novedades de Lumen', fr: 'Nouveautés de Lumen' },
+    latest: { pt: 'Versão atual', en: 'Latest', es: 'Versión actual', fr: 'Version actuelle' },
+    github: { pt: 'Ver no GitHub', en: 'View on GitHub', es: 'Ver en GitHub', fr: 'Voir sur GitHub' },
+    download: { pt: 'Descarregar', en: 'Download', es: 'Descargar', fr: 'Télécharger' },
+    fixes: { pt: 'Correções e melhorias.', en: 'Fixes and improvements.', es: 'Correcciones y mejoras.', fr: 'Corrections et améliorations.' },
+    onlyPt: { en: 'These notes are only in Portuguese.', es: 'Estas notas solo están en portugués.', fr: 'Ces notes sont uniquement en portugais.' },
+    inEn: { es: 'Las notas de las versiones están en inglés.', fr: 'Les notes de version sont en anglais.' },
+    date: { pt: 'pt-PT', en: 'en-GB', es: 'es-ES', fr: 'fr-FR' },
+  };
   let releases = null;
   const setLang = l => {
+    if (!LANGS.includes(l)) l = 'pt';
     root.lang = l;
-    btn.textContent = l === 'pt' ? 'EN' : 'PT';
-    btn.setAttribute('aria-label', l === 'pt' ? 'Change language to English' : 'Mudar a língua para português');
-    document.title = titles[l];
+    picker.value = l;
+    document.title = T.title[l];
     if (releases) render();
   };
-  setLang(store.get('lumen-lang') || (prefersPt() ? 'pt' : 'en'));
-  btn.addEventListener('click', () => { const l = root.lang === 'pt' ? 'en' : 'pt'; store.set('lumen-lang', l); setLang(l); });
+  setLang(store.get('lumen-lang') || preferred());
+  picker.addEventListener('change', () => { store.set('lumen-lang', picker.value); setLang(picker.value); });
 
   // notas do GitHub → itens em português e inglês
   // As notas escrevem-se "**Título** · texto em português. · **Title**: English text." (ou só em português, nas mais antigas).
@@ -222,25 +237,28 @@
   const dl = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>';
   function render() {
     const l = root.lang;
-    const fmt = new Intl.DateTimeFormat(l === 'pt' ? 'pt-PT' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+    const fmt = new Intl.DateTimeFormat(T.date[l], { day: 'numeric', month: 'long', year: 'numeric' });
+    const notes = l === 'pt' ? 'pt' : 'en';   // as notas existem em português e inglês; espanhol e francês leem as inglesas
     box.innerHTML = releases.map((r, i) => {
       const v = r.tag_name.replace(/^v/, '');
       const items = parseNotes(r.body);
       const asset = (r.assets || []).find(a => a.name.endsWith('.dmg'));
       const li = items.length
-        ? items.map(it => `<li${it.ptOnly && l === 'en' ? ' lang="pt"' : ''}>${inline(l === 'pt' ? it.pt : it.en)}</li>`).join('')
-        : `<li>${l === 'pt' ? 'Correções e melhorias.' : 'Fixes and improvements.'}</li>`;
+        ? items.map(it => `<li lang="${it.ptOnly ? 'pt' : notes}">${inline(it[notes])}</li>`).join('')
+        : `<li>${T.fixes[l]}</li>`;
+      const allPt = items.length && items.every(it => it.ptOnly);
       return `<article class="rel${i === 0 ? ' latest' : ''}" aria-labelledby="v-${esc(v)}">
         <div class="meta">
           <h2 id="v-${esc(v)}" translate="no">${esc(v)}</h2>
           <time datetime="${esc(r.published_at)}">${fmt.format(new Date(r.published_at))}</time>
-          ${i === 0 ? `<span class="badge">${l === 'pt' ? 'Versão atual' : 'Latest'}</span>` : ''}
-          <a class="gh" href="${esc(r.html_url)}">${l === 'pt' ? 'Ver no GitHub' : 'View on GitHub'}</a>
+          ${i === 0 ? `<span class="badge">${T.latest[l]}</span>` : ''}
+          <a class="gh" href="${esc(r.html_url)}">${T.github[l]}</a>
         </div>
         <div>
-          ${l === 'en' && items.length && items.every(it => it.ptOnly) ? '<p class="only-pt">These notes are only in Portuguese.</p>' : ''}
+          ${l !== 'pt' && allPt ? `<p class="only-pt">${T.onlyPt[l]}</p>` : ''}
+          ${i === 0 && T.inEn[l] && !allPt ? `<p class="only-pt">${T.inEn[l]}</p>` : ''}
           <ul class="items">${li}</ul>
-          ${i === 0 && asset ? `<a class="dl" href="${esc(asset.browser_download_url)}">${dl}${l === 'pt' ? 'Descarregar' : 'Download'} ${esc(asset.name)}</a>` : ''}
+          ${i === 0 && asset ? `<a class="dl" href="${esc(asset.browser_download_url)}">${dl}${T.download[l]} ${esc(asset.name)}</a>` : ''}
         </div>
       </article>`;
     }).join('');
@@ -252,7 +270,7 @@
     .then(j => { releases = j.filter(r => !r.draft && !r.prerelease); render(); })
     .catch(() => {
       box.setAttribute('aria-busy', 'false');
-      box.innerHTML = `<p class="state"><span data-l="pt">Não foi possível carregar as versões agora. Vê-as no <a href="https://github.com/HamiltonPrado/lumen-mac/releases">GitHub</a>.</span><span data-l="en">Couldn’t load the versions right now. See them on <a href="https://github.com/HamiltonPrado/lumen-mac/releases">GitHub</a>.</span></p>`;
+      box.innerHTML = `<p class="state"><span data-l="pt">Não foi possível carregar as versões agora. Vê-as no <a href="https://github.com/HamiltonPrado/lumen-mac/releases">GitHub</a>.</span><span data-l="en">Couldn’t load the versions right now. See them on <a href="https://github.com/HamiltonPrado/lumen-mac/releases">GitHub</a>.</span><span data-l="es">No se han podido cargar las versiones ahora. Míralas en <a href="https://github.com/HamiltonPrado/lumen-mac/releases">GitHub</a>.</span><span data-l="fr">Impossible de charger les versions pour le moment. Consultez-les sur <a href="https://github.com/HamiltonPrado/lumen-mac/releases">GitHub</a>.</span></p>`;
     });
 </script>
 </body>

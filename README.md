@@ -19,7 +19,7 @@
 
 ---
 
-O Lumen junta ecrãs nativos (Início, Subscrições, Biblioteca, pesquisa, canais) a um leitor leve que mostra só o vídeo, com controlos próprios em Liquid Glass. A página completa do YouTube só abre quando é mesmo precisa. Por isso a app gasta bastante menos memória do que o site num navegador. A app segue a língua do Mac (português ou inglês).
+O Lumen junta ecrãs nativos (Início, Subscrições, Biblioteca, pesquisa, canais) a um leitor leve que mostra só o vídeo, com controlos próprios em Liquid Glass. A página completa do YouTube só abre quando é mesmo precisa. Por isso a app gasta bastante menos memória do que o site num navegador. A app segue a língua do Mac (português, inglês, espanhol ou francês).
 
 <p align="center">
   <img src="docs/video.jpg" width="800" alt="Ecrã do vídeo: leitor em modo só áudio, com os controlos e a pré-visualização da barra de tempo, e a coluna A seguir">
@@ -109,6 +109,8 @@ A app é assinada só localmente (ad-hoc). Se a copiares para outro Mac, abre-a 
 | `./build-app.sh` | Compila a app normal, sem código de teste |
 | `./build-app.sh --tests` | Compila a `LumenTests.app`, com os testes automáticos (`TL_TEST_*`) |
 | `./build-app.sh --dmg` | Também cria o instalador `.dmg` para as Releases |
+| `./test.sh` | Testa a leitura dos dados do YouTube com respostas reais guardadas |
+| `git tag v3.8 && git push origin v3.8` | Lança a versão: o GitHub compila, publica e atualiza o Homebrew ([como](release-notes/README.md)) |
 
 A organização do código, as regras a ter em conta e a lista de testes estão em [ARCHITECTURE.md](ARCHITECTURE.md).
 

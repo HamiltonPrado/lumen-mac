@@ -137,8 +137,10 @@ extension HomeFeed {
         if let cm = first(key: "contentMetadataViewModel", in: meta ?? [:]) as? [String: Any],
            let mrows = cm["metadataRows"] as? [[String: Any]] {
             for r in mrows {
-                parts += (r["metadataParts"] as? [[String: Any]] ?? []).compactMap {
-                    ($0["text"] as? [String: Any])?["content"] as? String
+                parts += (r["metadataParts"] as? [[String: Any]] ?? []).compactMap { part in
+                    // o canal pode vir junto da foto: metadataParts[].avatarStack.avatarStackViewModel.text
+                    let stack = (part["avatarStack"] as? [String: Any])?["avatarStackViewModel"] as? [String: Any]
+                    return ((part["text"] ?? stack?["text"]) as? [String: Any])?["content"] as? String
                 }.filter { !$0.isEmpty }
             }
         }
@@ -203,26 +205,33 @@ extension HomeFeed {
     // MARK: - Partes dos metadados (cada uma reconhecida pelo aspeto, não pela posição:
     //         nos resultados de pesquisa o YouTube não põe o canal em primeiro)
 
-    /// A etiqueta de direto vem na língua pedida ("EM DIRETO", "LIVE", "AO VIVO"): fica sempre "EM DIRETO"
+    /// A etiqueta de direto vem na língua pedida ("EM DIRETO", "LIVE", "EN DIRECTO", "EN DIRECT"): fica sempre "EM DIRETO"
     /// (é assim que a app a reconhece; no ecrã aparece traduzida com L("EM DIRETO"))
     static func normalizeBadge(_ b: String) -> String {
-        ["LIVE", "AO VIVO", "EN DIRECTO", "EN VIVO", "DIRECT"].contains(b.uppercased()) ? "EM DIRETO" : b
+        ["LIVE", "AO VIVO", "EN DIRECTO", "EN VIVO", "EN DIRECT", "DIRECT"].contains(b.uppercased()) ? "EM DIRETO" : b
     }
 
-    /// "200 a ver", "1,2 mil a ver", "1.2K watching": só os diretos a decorrer dizem isto
+    /// "200 a ver", "1.2K watching", "1,2 K usuarios", "9,2 k spectateurs": só os diretos a decorrer dizem isto
     static func watchingNow(_ meta: String) -> Bool {
-        meta.range(of: #"(^|·\s*)\d[\d.,\s]*(mil|M|K)?\s*(a ver|watching)(\s*·|$)"#, options: .regularExpression) != nil
+        meta.range(of: #"(^|·\s*)\d[\d.,\s]*(mil|M|K|k)?\s*(a ver|watching|usuarios|spectateurs)(\s*·|$)"#, options: .regularExpression) != nil
     }
 
     /// "873 mil", "1,3 M", "2 mM visualizações", "há 3 dias", "Transmitido há 2 h", "1,2 mil a ver"
-    private static func isStat(_ s: String) -> Bool {
-        // (português e inglês: "1.2M views", "3 days ago", "Streamed 2 hours ago", "1.2K watching")
-        s.range(of: #"^\d[\d.,\s]*(mil|M|mM|K|B)?(\s|$)|visualiza|views?$|^há |ago$|^Transmitid|^Streamed|a ver$|watching$|^\d{1,2}/\d{1,2}/\d{2,4}$"#,
+    static func isStat(_ s: String) -> Bool {
+        // inglês: "1.2M views", "3 days ago", "Streamed 2 hours ago", "1.2K watching"
+        // espanhol: "1,8 M", "hace 2 sem.", "Emitido hace 2 h", "1,2 K usuarios"
+        // francês: "1,1 Md", "il y a 10 m.", "Diffusé il y a 2 j", "161 spectateurs"
+        s.range(of: #"^\d[\d.,\s]*(mil|M|mM|Md|K|B)?(\s|$)|visualiza|views?$|vues$|^há |^hace |^il y a |ago$|^Transmitid|^Streamed|^Emitid|^Diffusé|a ver$|watching$|usuarios$|spectateurs$|^\d{1,2}/\d{1,2}/\d{2,4}$"#,
                 options: [.regularExpression, .caseInsensitive]) != nil
     }
 
+    /// "e mais 2", "and 2 more", "y 2 más", "et 2 autres": vários canais no mesmo vídeo
+    private static func isMoreChannels(_ s: String) -> Bool {
+        s.range(of: #"^(e mais|and \d+ more|y \d+ más|et \d+ autres?)"#, options: .regularExpression) != nil
+    }
+
     private static func lockupChannel(_ parts: [String]) -> String {
-        parts.first { !isStat($0) && !$0.hasPrefix("e mais") && $0.count <= 60 } ?? ""
+        parts.first { !isStat($0) && !isMoreChannels($0) && $0.count <= 60 } ?? ""
     }
 
     /// Visualizações · data (sem excertos da descrição, que vêm nos resultados de pesquisa)

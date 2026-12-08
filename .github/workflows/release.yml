@@ -1,0 +1,60 @@
+# Lançar uma versão: git tag v3.8 && git push origin v3.8
+# Testa, compila o DMG universal (Apple Silicon e Intel) com a versão da tag e publica-o nas Releases.
+# As notas vêm de release-notes/<tag>.md (ver release-notes/README.md). O Homebrew atualiza-se sozinho.
+name: Lançar versão
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag a compilar (ex.: v3.8). Ensaio: compila o DMG mas não publica."
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: Testes
+        run: ./test.sh
+
+      - name: Compilar o DMG
+        run: |
+          export LUMEN_VERSION="${TAG#v}" LUMEN_BUILD="$(git rev-list --count HEAD)"
+          ./build-app.sh --dmg
+          lipo -archs build.noindex/Lumen.app/Contents/MacOS/Lumen
+          /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' build.noindex/Lumen.app/Contents/Info.plist
+          hdiutil verify "build.noindex/Lumen-${LUMEN_VERSION}.dmg"
+
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          DMG="build.noindex/Lumen-${TAG#v}.dmg"
+          if [ -f "release-notes/$TAG.md" ]; then NOTES=(--notes-file "release-notes/$TAG.md"); else NOTES=(--generate-notes); fi
+          if [ "$DRY_RUN" = true ]; then
+            echo "Ensaio: não publico. DMG $(du -h "$DMG" | cut -f1), sha256 $(shasum -a 256 "$DMG" | cut -d' ' -f1)"
+            exit 0
+          fi
+          gh release create "$TAG" "$DMG" --title "Lumen ${TAG#v}" "${NOTES[@]}" --latest
+
+      - name: Guardar o DMG (ensaio)
+        if: env.DRY_RUN == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lumen-dmg
+          path: build.noindex/*.dmg
+          retention-days: 7
