@@ -42,6 +42,13 @@ extension Browser {
             } else { print("CRASH nenhum relatório") }
             fflush(stdout)
         }
+        if env["TL_TEST_DEMO"] == "1", i <= 1 {
+            // só em memória: contas de exemplo sem fotos, para capturas de ecrã sem dados pessoais
+            let active = activeAccount?.id ?? Accounts.defaultId
+            accounts = [YTAccount(id: active, name: "Conta principal"),
+                        YTAccount(id: "test-a", name: "Marta", handle: "@marta"),
+                        YTAccount(id: "test-b", name: "Miúdos")]
+        }
         if env["TL_TEST_PROFILES"] == "1", i == 1 {
             // só em memória: perfis de exemplo para ver o ecrã "Quem está a ver?"
             if accounts.count < 3 {

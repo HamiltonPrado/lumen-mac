@@ -21,14 +21,17 @@ procura primeiro pelo nome do tema (ex.: "fila" → `Browser+Queue.swift`, "barr
 
 | Pasta | O que tem |
 |---|---|
-| `App/` | `App.swift` (entrada, menus, `Destination`, `MenuBarExtra`), `ContentView.swift` (janela), `Toolbar.swift` (barra e escudo), `WindowOverlays.swift` (barra de carregamento, "Continuar", aviso de versão nova), `WebView.swift`, `MenuBarPlayer`, `SettingsView`, `Theme`, `Preferences` (chaves `Pref.*`), `Localization` (`L(...)`) |
+| `App/` | `App.swift` (entrada, menus, `Destination`, `MenuBarExtra`), `ContentView.swift` (janela), `Toolbar.swift` (barra e escudo), `WebView.swift`, `MenuBarPlayer`, `Theme`, `Preferences` (chaves `Pref.*`), `Localization` (`L(...)`) |
+| `App/Window/` | `WindowBehavior` (duplo clique e arrastar na barra, lembrar tamanho e posição), `WindowOverlays` (barra de carregamento, "Continuar", aviso de versão nova) |
 | `Browser/` | `Browser`, o modelo central, dividido por temas (ver abaixo) |
-| `Models/` | Dados e estado por ecrã: `Video` (+ `ChannelInfo`, `Shelf`), `HomeModel`, `HomeRecommender`, `PageModel` + `NativePage`, `PlayerState`, `CommentsModel`, `VideoActionsModel`, `PersonalLibrary`, `ResumeStore`, `LastSession`, `ChannelBlocklist`, `NewVideoNotifier`, `Accounts`, `UpdateChecker`, `SpotlightIndex`, `ShortsModel` (lista do ecrã de Shorts), `CrashReporter` (oferece enviar o relatório de crash ao reabrir) |
+| `Models/` | Dados e estado por ecrã: `Video` (+ `ChannelInfo`, `Shelf`), `HomeModel`, `HomeRecommender`, `PageModel` + `NativePage`, `PlayerState`, `CommentsModel`, `VideoActionsModel`, `PersonalLibrary`, `ResumeStore`, `LastSession`, `ChannelBlocklist`, `Accounts`, `ShortsModel` (lista do ecrã de Shorts) |
+| `Services/` | Trabalho em segundo plano que não é de um ecrã: `UpdateChecker` (versões novas no GitHub), `NewVideoNotifier` (avisos de vídeos novos), `SpotlightIndex`, `CrashReporter` (oferece enviar o relatório de crash ao reabrir) |
 | `YouTube/` | Falar com o YouTube (ver abaixo) |
 | `Views/Home` | Início: `HomeView`, `HeroCarousel` (destaque), `Categories` (chips), `ShelfRow` (filas) |
 | `Views/Pages` | Páginas nativas (`NativePagesView`), `ChannelHeader`, `SearchBars` (filtros e canais da pesquisa), `HistoryBar` |
-| `Views/Watch` | Ecrã do vídeo (`LightWatchView`), `MiniPlayer`, `CommentsView`, `LiveChatView`, `AccountButtons`, `CastViews`, `ShortsViews` (leitor vertical e painel) |
+| `Views/Watch` | Ecrã do vídeo: `LightWatchView` (`LightLayout`, `LightInfo`, botão do canal), `UpNextColumn` (coluna "A seguir"), `DescriptionCard` (descrição e capítulos), `ActionCapsule` (gosto, Ver mais tarde, partilhar); `MiniPlayer`, `CommentsView`, `LiveChatView`, `AccountButtons`, `CastViews`, `ShortsViews` (leitor vertical e painel) |
 | `Views/Watch/Player` | Controlos do leitor: `PlayerOverlay`, `ControlBar`, `Scrubber` (barra de tempo + miniaturas), `SettingsMenu`, `EndCard` |
+| `Views/Settings` | Definições (⌘,): `SettingsView` (separadores + `SettingsHeader`) e um ficheiro por separador: `GeneralSettings` (com o seletor de tema), `AccountsSettings`, `HomeShelvesSettings`, `PlaybackSettings`, `FilterSettings` (SponsorBlock, categorias, canais bloqueados) |
 | `Views/Shared` | `VideoCard`, `VideoMenu` (⋮), `SuggestVideoRow`, `ArrowScrollRow`, `ImageLoader`/`RemoteImage`, `ProfilePickerView`, `SaveToPlaylistView`, `ShortcutsView`, `ClosureItem` |
 | `Testing/` | `TestMode` e os cenários `Browser+SelfTest*.swift` (só com `LUMEN_TESTS`) |
 
@@ -40,7 +43,8 @@ procura primeiro pelo nome do tema (ex.: "fila" → `Browser+Queue.swift`, "barr
 - `AccountAPI.swift` — gosto, subscrição, Ver mais tarde; `+Playlists`, `+Comments`, `+History` (inclui "feedback").
 - `Shorts.swift` — `ShortsFeed`: Shorts do Início/Subscrições e a sequência `reel/reel_watch_sequence` (sem fim).
 - `WatchPageAPI` (página do vídeo, comentários, helpers `J`), `SearchSuggest`, `SearchFilter`, `Storyboard`,
-  `SponsorBlock`, `YouTubeTV` (DIAL/SSDP + "lounge", API não oficial), `AdBlock` (regras de rede + scripts injetados).
+  `SponsorBlock`, `YouTubeTV` (DIAL/SSDP + "lounge", API não oficial).
+- `AdBlock.swift` — regras de rede; os scripts injetados estão em `AdBlock+PageScript.swift` (mundo da página) e `AdBlock+CleanupScript.swift` (mundo isolado).
 
 ## O `Browser`
 
@@ -96,6 +100,8 @@ TL_TEST_URL=watch:dQw4w9WgXcQ TL_TEST_PLAYER=1 TL_TEST_PERSIST=1 build.noindex/L
   `UIPROBE`, `NOH264`, `DESTS`, `PIP`, `QUEUE`, `SB` (SponsorBlock), `NEWSTUFF` (filtros, bloqueio, playlists, avisos em simulação), `AUDIO`, `APIPROBE=endpoint|json` (só leitura), `PAGEPROBE=/caminho`, `COMMENTPROBE`, `ROUND3` (histórico/comentários/Início/continuar, só leitura), `STORYBOARD` (miniaturas da barra), `HOVER=0…1` (simula o rato na barra de tempo), `WINSIZE=LxA` (muda o tamanho da janela), `CHPATH` (cartões com endereço do canal), `CAST` (AirPlay), `DIAL` (procura TVs e descreve cada aparelho DIAL, só leitura), `SAVEDTV` (TVs guardadas ainda acessíveis sem código), `HOMEPICK` (o que o Início escolheu), `CASTUI` (painel e capa, sem ligar a TVs), `FOCUS`/`FOCUSFLOW` (quem tem o teclado: atalhos do leitor), `ACCOUNT` (só lê, não mexe na conta), `ACCOUNTPROBE=ID`, `WL=ID` (guarda e tira de Ver mais tarde; não mexe se já lá estava), `BUG=A|B|C`, `LIB=q1,q2`, `SUGGEST=q`, `APPEARANCE=light|dark`, `JS=código`, `PROFILES` (perfis de exemplo em memória), `GPHOTO` (foto da conta Google, só leitura), `CRASHPROBE` (lê o último relatório de crash), `STRESS` + `ACTIVE=1` (carrossel e Início a mudar com a app "à frente"), `SHORTS`/`SHORTSEQ` (ecrã dos Shorts e sequência), `SHORTSPROBE` (formato dos Shorts, só leitura).
 - Isolar problemas: `NOPAGE=1`, `NOCLEAN=1`, `NORULES=1` (desligam cada parte do bloqueio), `UA=…` (outra identidade).
 - Capturas: `TL_TEST_WINSHOT=ficheiro.png` (+ `TL_TEST_WINSHOT_AT=n`, passo de 2,5 s), `TL_TEST_SHOT` (só a WebView).
+  Para as capturas do site/README juntar `TL_TEST_DEMO=1` (contas de exemplo sem fotos: nada da conta verdadeira aparece)
+  e, no ecrã de perfis, `TL_TEST_PROFILES=1`. Janela 1280×800 → reduzir para 1600×1000 em JPEG.
 - Para acrescentar um cenário: um bloco `if env["TL_TEST_…"]` no ficheiro do tema (`Browser+SelfTestAccount/Playback/Cast/UI.swift`);
   `Browser+SelfTest.swift` tem o arranque, as capturas e o ciclo que chama esses ficheiros a cada passo.
   Fora de `Testing/`, usar só `TestMode.isOn / flag / value / log`.
