@@ -287,6 +287,7 @@ extension Browser {
                     fflush(stdout)
                 }
                 if env["TL_TEST_SETTINGS"] == "1" {
+                    if i == 2, let t = env["TL_TEST_SETTINGS_TAB"] { UserDefaults.standard.set(t, forKey: "settingsTab") }
                     if i == 3, let appMenu = NSApp.mainMenu?.items.first?.submenu,
                        let idx = appMenu.items.firstIndex(where: { $0.keyEquivalent == "," }) {
                         print("MENU '\(appMenu.items[idx].title)'"); fflush(stdout)
