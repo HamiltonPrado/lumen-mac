@@ -75,9 +75,7 @@ struct MenuBarPlayer: View {
     }
 
     private func showWindow() {
-        NSApp.activate()
-        NSApp.windows.first { $0.canBecomeMain && !($0.identifier?.rawValue.contains("Settings") ?? false) }?
-            .makeKeyAndOrderFront(nil)
+        BackgroundLaunch.shared?.show()
     }
 }
 

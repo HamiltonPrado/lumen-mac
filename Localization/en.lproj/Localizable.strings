@@ -414,3 +414,6 @@
 "Mostra os perfis cada vez que abres o Lumen." = "Shows the profiles every time you open Lumen.";
 "Anúncios bloqueados" = "Ads blocked";
 "Sempre, em todo o lado: no Início, nos vídeos e nas páginas completas." = "Always, everywhere: on Home, in videos and on full pages.";
+"Abrir ao iniciar sessão, em segundo plano" = "Open at login, in the background";
+"Falta autorizar em Definições do Sistema › Geral › Início de sessão e extensões." = "Still needs approval in System Settings › General › Login Items & Extensions.";
+"Em segundo plano, o Lumen arranca com o Mac sem janela nem ícone na Dock e continua a ver os canais com o sininho. Fechar a janela volta a escondê-lo; ⌘Q fecha-o de vez." = "In the background, Lumen starts with your Mac with no window or Dock icon and keeps checking channels with the bell on. Closing the window hides it again; ⌘Q quits it.";

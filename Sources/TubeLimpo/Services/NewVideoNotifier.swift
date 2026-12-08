@@ -134,8 +134,7 @@ final class NewVideoNotifier: NSObject, UNUserNotificationCenterDelegate {
         let id = info["id"] as? String, title = info["title"] as? String ?? "", channel = info["channel"] as? String ?? ""
         let path = info["path"] as? String, thumb = info["thumb"] as? String, open = info["open"] as? String
         await MainActor.run {
-            NSApp.activate()
-            NSApp.windows.first { $0.isVisible && $0.canBecomeMain }?.makeKeyAndOrderFront(nil)
+            BackgroundLaunch.shared?.show()   // também quando o Lumen está escondido (aberto ao iniciar sessão)
             guard let b = self.browser else { return }
             if open == "subscriptions" { b.go(.subscriptions); return }
             guard let id else { return }

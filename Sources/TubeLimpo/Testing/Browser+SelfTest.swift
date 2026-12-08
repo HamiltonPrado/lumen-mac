@@ -112,7 +112,7 @@ extension Browser {
                 w.setContentSize(NSSize(width: sz[0], height: sz[1]))
             }
             w.ignoresMouseEvents = true
-            w.orderBack(nil)
+            if !TestMode.flag("BACKGROUND") { w.orderBack(nil) }   // TL_TEST_BACKGROUND: arranque escondido, fica fora do ecrã
             // só em teste: continuar a desenhar a página mesmo com a janela tapada
             let sel = NSSelectorFromString("_setWindowOcclusionDetectionEnabled:")
             if let wv = self?.webView, let m = class_getInstanceMethod(type(of: wv), sel) {

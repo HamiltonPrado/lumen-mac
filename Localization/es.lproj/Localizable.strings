@@ -414,3 +414,6 @@
 "Mostra os perfis cada vez que abres o Lumen." = "Muestra los perfiles cada vez que abres Lumen.";
 "Anúncios bloqueados" = "Anuncios bloqueados";
 "Sempre, em todo o lado: no Início, nos vídeos e nas páginas completas." = "Siempre, en todas partes: en Inicio, en los vídeos y en las páginas completas.";
+"Abrir ao iniciar sessão, em segundo plano" = "Abrir al iniciar sesión, en segundo plano";
+"Falta autorizar em Definições do Sistema › Geral › Início de sessão e extensões." = "Falta autorizarlo en Ajustes del Sistema › General › Ítems de inicio y extensiones.";
+"Em segundo plano, o Lumen arranca com o Mac sem janela nem ícone na Dock e continua a ver os canais com o sininho. Fechar a janela volta a escondê-lo; ⌘Q fecha-o de vez." = "En segundo plano, Lumen arranca con el Mac sin ventana ni icono en el Dock y sigue revisando los canales con la campana. Cerrar la ventana vuelve a ocultarlo; ⌘Q lo cierra del todo.";

@@ -3,6 +3,7 @@ import WebKit
 
 @main
 struct TubeLimpoApp: App {
+    @NSApplicationDelegateAdaptor(BackgroundLaunch.self) private var background
     @StateObject private var browser = Browser()
     @AppStorage(Pref.appearance) private var appearance = Appearance.system.rawValue
     @AppStorage(Pref.menuBarPlayer) private var menuBarPlayer = false
@@ -70,6 +71,7 @@ struct TubeLimpoApp: App {
         Settings {
             SettingsView()
                 .environmentObject(browser)
+                .environmentObject(background)
                 .onAppear { Appearance.apply() }
         }
     }
