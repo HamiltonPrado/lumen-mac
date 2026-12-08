@@ -12,6 +12,8 @@ struct ProfilePickerView: View {
     var body: some View {
         ZStack {
             background
+                .gesture(WindowDragGesture())   // a barra está escondida: o fundo arrasta a janela
+                .allowsWindowActivationEvents(true)
 
             VStack(spacing: 0) {
                 VStack(spacing: 10) {

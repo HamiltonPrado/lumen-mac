@@ -18,6 +18,8 @@ struct ContentView: View {
             let layout = LightLayout(size: geo.size, fullscreen: fs)
             let shortsUI = light && !fs && browser.shortsMode
             let shortSize = ShortsLayout.playerSize(in: geo.size)
+            let miniMax = max(MiniPlayerOverlay.minWidth, min(720, geo.size.width * 0.55, (geo.size.height - 120) * 16 / 9))
+            let miniW = min(browser.miniWidth, miniMax)
             let next = browser.lightVideo.map { browser.upNext(excluding: $0.id) } ?? []
             let afterQueue = browser.lightVideo.map { browser.upNextAfterQueue(excluding: $0.id) } ?? []
             ZStack(alignment: .top) {
@@ -29,14 +31,14 @@ struct ContentView: View {
                             .id(browser.webGeneration) // troca de WKWebView quando a memória é libertada
                             // ecrã inteiro: sem tamanho fixo — ocupa o ecrã todo (o tamanho calculado
                             // não contava com a barra escondida e deixava uma faixa em baixo)
-                            .frame(width: mini ? 320 : (shortsUI ? shortSize.width : (light && !fs ? layout.playerWidth : nil)),
-                                   height: mini ? 180 : (shortsUI ? shortSize.height : (light && !fs ? layout.playerHeight : nil)))
+                            .frame(width: mini ? miniW : (shortsUI ? shortSize.width : (light && !fs ? layout.playerWidth : nil)),
+                                   height: mini ? miniW * 9 / 16 : (shortsUI ? shortSize.height : (light && !fs ? layout.playerHeight : nil)))
                             .frame(maxWidth: fs ? .infinity : nil, maxHeight: fs ? .infinity : nil)
                             .allowsHitTesting(!browser.nativeVisible && !light && !mini) // leitor: os cliques são da app
                             .overlay {
                                 if shortsUI { ShortsOverlay(player: browser.player) }
                                 else if light { PlayerOverlay(player: browser.player) }
-                                else if mini { MiniPlayerOverlay(player: browser.player) }
+                                else if mini { MiniPlayerOverlay(player: browser.player, maxWidth: miniMax) }
                             }
                             .background(.black)
                             .clipShape(.rect(cornerRadius: mini ? 12 : (light && !fs ? 16 : 0)))
@@ -138,6 +140,14 @@ struct ContentView: View {
                 }
             }
             .overlay(alignment: .top) {
+                // zonas vazias da barra de cima: duplo clique amplia, arrastar move a janela
+                if geo.safeAreaInsets.top > 0 {
+                    TitlebarBand()
+                        .frame(height: geo.safeAreaInsets.top)
+                        .ignoresSafeArea(.container, edges: .top)
+                }
+            }
+            .overlay(alignment: .top) {
                 if let t = browser.toast {
                     Label(t, systemImage: "checkmark.circle.fill")
                         .font(.system(size: 13, weight: .semibold))
@@ -151,7 +161,11 @@ struct ContentView: View {
             }
         }
         .background((browser.playerFullscreen && browser.lightVideo != nil && !browser.miniPlayer
-                     ? Color.black : Color.appBackground).ignoresSafeArea())   // ecrã inteiro: fundo preto
+                     ? Color.black : Color.appBackground)
+                        .gesture(WindowDragGesture())   // o fundo vazio (à volta do vídeo) também arrasta a janela
+                        .allowsWindowActivationEvents(true)
+                        .ignoresSafeArea())   // ecrã inteiro: fundo preto
+        .background(WindowReader { WindowMemory.attach($0) })
         .navigationTitle(browser.title)           // continua no menu Janela / Mission Control
         .toolbar(removing: .title)                // mas não repete o separador na barra
         .toolbar { Toolbar() }

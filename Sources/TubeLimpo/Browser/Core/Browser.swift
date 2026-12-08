@@ -98,6 +98,11 @@ final class Browser: NSObject, ObservableObject {
     /// Canto onde o mini-leitor está e o arrasto em curso
     @Published var miniCorner: Alignment = .bottomTrailing
     @Published var miniDrag: CGSize = .zero
+    /// Largura do mini-leitor (arrasta-se a pega do canto de dentro); fica guardada
+    @Published var miniWidth: CGFloat = {
+        let v = TestMode.defaults.double(forKey: "miniWidth")
+        return v >= MiniPlayerOverlay.minWidth ? v : 320
+    }()
     /// Ecrã dos Shorts: leitor vertical ao centro, ↑ ↓ mudam de Short (Playback/Browser+Shorts.swift)
     @Published var shortsMode = false
     /// Leitor em ecrã inteiro (janela em full screen, só o vídeo)

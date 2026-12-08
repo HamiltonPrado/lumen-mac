@@ -4,7 +4,11 @@ import SwiftUI
 struct MiniPlayerOverlay: View {
     @EnvironmentObject var browser: Browser
     @ObservedObject var player: PlayerState
+    /// Largura máxima nesta janela
+    var maxWidth: CGFloat = 720
     @StateObject private var hover = HoverState()
+    @StateObject private var resize = MiniResizeState()
+    static let minWidth: CGFloat = 240
 
     var body: some View {
         ZStack {
@@ -64,6 +68,10 @@ struct MiniPlayerOverlay: View {
                 .allowsHitTesting(false)
             }
         }
+        // bordas viradas para o meio da janela: arrastar muda o tamanho (como as bordas de uma janela)
+        .overlay(alignment: trailing ? .leading : .trailing) { resizeZone(.vertical).frame(width: 6) }
+        .overlay(alignment: bottom ? .top : .bottom) { resizeZone(.horizontal).frame(height: 6) }
+        .overlay(alignment: innerCorner) { resizeZone(.corner).frame(width: 16, height: 16) }
         .foregroundStyle(.white)
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(.white.opacity(hover.on ? 0.25 : 0.1), lineWidth: 1))
         .onHover { h in withAnimation(.smooth(duration: 0.15)) { hover.on = h } }
@@ -85,10 +93,66 @@ struct MiniPlayerOverlay: View {
                     }
                 }
         )
-        .help("Clica para voltar ao vídeo · arrasta para mudar de canto")
+        .help("Clica para voltar ao vídeo · arrasta para mudar de canto · arrasta a borda para mudar o tamanho")
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Mini-leitor: \(browser.lightVideo?.title ?? "")")
     }
+
+    private var trailing: Bool { browser.miniCorner == .bottomTrailing || browser.miniCorner == .topTrailing }
+    private var bottom: Bool { browser.miniCorner == .bottomTrailing || browser.miniCorner == .bottomLeading }
+    /// O canto virado para o meio da janela: é por aí que o mini-leitor cresce
+    private var innerCorner: Alignment {
+        bottom ? (trailing ? .topLeading : .topTrailing) : (trailing ? .bottomLeading : .bottomTrailing)
+    }
+
+    enum ResizeEdge { case vertical, horizontal, corner }
+
+    /// Zona invisível na borda: arrastar para o meio da janela aumenta, para o canto diminui
+    private func resizeZone(_ edge: ResizeEdge) -> some View {
+        Color.clear
+            .contentShape(Rectangle())
+            .pointerStyle(.frameResize(position: position(edge)))
+            .highPriorityGesture(
+                DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                    .onChanged { g in
+                        if resize.start == nil { resize.start = browser.miniWidth }
+                        let dx = (trailing ? -1 : 1) * g.translation.width
+                        let dy = (bottom ? -1 : 1) * g.translation.height * 16 / 9
+                        let delta: CGFloat = switch edge {
+                        case .vertical: dx
+                        case .horizontal: dy
+                        case .corner: abs(dx) > abs(dy) ? dx : dy
+                        }
+                        let w = min(maxWidth, max(Self.minWidth, (resize.start ?? 320) + delta))
+                        var t = Transaction(); t.disablesAnimations = true
+                        withTransaction(t) { browser.miniWidth = w }
+                    }
+                    .onEnded { _ in
+                        resize.start = nil
+                        browser.miniWidth = min(maxWidth, browser.miniWidth)
+                        TestMode.defaults.set(Double(browser.miniWidth), forKey: "miniWidth")
+                    }
+            )
+            .accessibilityHidden(true)
+    }
+
+    private func position(_ edge: ResizeEdge) -> FrameResizePosition {
+        switch edge {
+        case .vertical: trailing ? .leading : .trailing
+        case .horizontal: bottom ? .top : .bottom
+        case .corner: frameResizePosition
+        }
+    }
+
+    private var frameResizePosition: FrameResizePosition {
+        bottom ? (trailing ? .topLeading : .topTrailing) : (trailing ? .bottomLeading : .bottomTrailing)
+    }
+}
+
+/// Largura no início do arrasto da pega (nil quando não se está a redimensionar)
+@MainActor
+final class MiniResizeState: ObservableObject {
+    @Published var start: CGFloat?
 }
 
 private struct MiniButton: View {

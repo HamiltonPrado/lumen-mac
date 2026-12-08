@@ -359,6 +359,7 @@ extension Browser {
         playbackTestSteps(i, env)
         castTestSteps(i, env)
         uiTestSteps(i, env)
+        windowTestSteps(i, env)
     }
 }
 #endif
