@@ -77,6 +77,14 @@ Lumen combines native screens (Home, Subscriptions, Library, search, channels) w
 
 **Easiest:** download `Lumen-<version>.dmg` from [Releases](https://github.com/HamiltonPrado/lumen-mac/releases/latest), open it and drag Lumen to Applications. The app isn't signed by a registered Apple developer, so macOS blocks it the first time: go to **System Settings → Privacy & Security** and click **Open Anyway**. Later versions install from inside the app.
 
+**With Homebrew:**
+
+```bash
+brew install --cask hamiltonprado/lumen/lumen
+```
+
+Runs on Apple Silicon and Intel Macs (macOS 26 or later).
+
 **From source:** requires macOS 26 and Apple's Command Line Tools (`xcode-select --install`).
 
 ```bash

@@ -4,15 +4,18 @@
 #   ./build-app.sh --tests  → build.noindex/LumenTests.app  (debug, com LUMEN_TESTS e as variáveis TL_TEST_*)
 set -e
 cd "$(dirname "$0")"
-VERSION=3.7     # versão que aparece na app e que o aviso de atualizações compara com o GitHub
-BUILD=12
+VERSION=3.7.1     # versão que aparece na app e que o aviso de atualizações compara com o GitHub
+BUILD=13
 if [ "$1" = "--tests" ]; then CONF=debug; APP=build.noindex/LumenTests.app
 else CONF=release; APP=build.noindex/Lumen.app; fi
-swift build -c $CONF
+# a app normal é universal (Apple Silicon e Intel); a de testes só para este Mac, que é mais rápido
+if [ $CONF = release ]; then ARCHS=(--arch arm64 --arch x86_64); else ARCHS=(); fi
+swift build -c $CONF $ARCHS
+BIN="$(swift build -c $CONF $ARCHS --show-bin-path)/TubeLimpo"
 mkdir -p build.noindex
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp .build/$CONF/TubeLimpo "$APP/Contents/MacOS/Lumen"
+cp "$BIN" "$APP/Contents/MacOS/Lumen"
 
 if [ ! -f build.noindex/AppIcon.icns ] || [ tools/icon.swift -nt build.noindex/AppIcon.icns ]; then
   swift tools/icon.swift build.noindex/icon-1024.png
@@ -92,7 +95,7 @@ tell application "Finder"
     set text size of opts to 13
     -- a pasta escondida do fundo às vezes demora a aparecer ao Finder: tenta durante uns segundos
     set done to false
-    repeat with k from 1 to 8
+    repeat with k from 1 to 20
       try
         set background picture of opts to file ".background:fundo.tiff"
         set done to true

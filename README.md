@@ -80,6 +80,14 @@ O Lumen junta ecrãs nativos (Início, Subscrições, Biblioteca, pesquisa, cana
 
 **Mais fácil:** descarrega o `Lumen-<versão>.dmg` em [Releases](https://github.com/HamiltonPrado/lumen-mac/releases/latest), abre-o e arrasta o Lumen para Aplicações. Como a app não é assinada por um programador registado na Apple, na primeira vez o macOS bloqueia-a: vai a **Definições do Sistema → Privacidade e Segurança** e carrega em **Abrir na mesma**. O Lumen avisa quando houver uma versão nova.
 
+**Com o Homebrew:**
+
+```bash
+brew install --cask hamiltonprado/lumen/lumen
+```
+
+Funciona em Macs com Apple Silicon e Intel (macOS 26 ou posterior).
+
 **A partir do código:** precisa de macOS 26 e das Command Line Tools da Apple (`xcode-select --install`).
 
 ```bash

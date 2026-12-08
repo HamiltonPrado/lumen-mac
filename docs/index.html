@@ -175,6 +175,17 @@
   }
   .note { margin-top: 18px; color: var(--muted); font-size: 14px; text-align: center; }
 
+  /* homebrew */
+  .brew { max-width: 640px; margin: 28px auto 0; text-align: center; }
+  .brew-t { color: var(--muted); font-size: 14.5px; }
+  .brew-cmd { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 6px 6px 6px 16px;
+    background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 14px; text-align: left; }
+  .brew-cmd code { flex: 1; min-width: 0; background: none; border: 0; padding: 0; font-size: 14px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  .copy { flex: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; min-height: 36px; min-width: 76px;
+    padding: 6px 14px; border-radius: 10px; background: rgba(255,255,255,.08); border: 1px solid var(--line); transition: background-color .15s ease, transform 160ms var(--ease-out); }
+  .copy:active { transform: scale(.96); }
+  @media (hover: hover) and (pointer: fine) { .copy:hover { background: rgba(255,255,255,.14); } }
+
   /* privacidade */
   .privacy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
   .privacy div { border-top: 1px solid var(--line); padding-top: 18px; }
@@ -349,6 +360,7 @@
       <a href="#funcionalidades"><span data-l="pt">Funcionalidades</span><span data-l="en">Features</span></a>
       <a class="keep" href="#instalar"><span data-l="pt">Instalar</span><span data-l="en">Install</span></a>
       <a href="#privacidade"><span data-l="pt">Privacidade</span><span data-l="en">Privacy</span></a>
+      <a href="novidades.html"><span data-l="pt">Novidades</span><span data-l="en">What’s new</span></a>
       <a class="wide-only" href="https://github.com/HamiltonPrado/lumen-mac" translate="no">GitHub</a>
     </div>
     <a class="nav-cta" id="nav-cta" href="https://github.com/HamiltonPrado/lumen-mac/releases/latest" inert>
@@ -385,8 +397,8 @@
       </a>
     </div>
     <p class="req">
-      <span data-l="pt">Grátis e de código aberto · macOS&nbsp;26 ou posterior, Mac com Apple&nbsp;Silicon<span class="ver"></span></span>
-      <span data-l="en">Free and open source · macOS&nbsp;26 or later, Mac with Apple&nbsp;Silicon<span class="ver"></span></span>
+      <span data-l="pt">Grátis e de código aberto · macOS&nbsp;26 ou posterior, Apple&nbsp;Silicon e Intel<span class="ver"></span></span>
+      <span data-l="en">Free and open source · macOS&nbsp;26 or later, Apple&nbsp;Silicon and Intel<span class="ver"></span></span>
     </p>
     <div class="shot">
       <div class="window" id="hero-window">
@@ -547,6 +559,13 @@
       <span data-l="pt">Depois disso, o <span translate="no">Lumen</span> avisa quando há uma versão nova e atualiza com um clique.</span>
       <span data-l="en">After that, <span translate="no">Lumen</span> tells you when there’s a new version and updates in one click.</span>
     </p>
+    <div class="brew reveal">
+      <p class="brew-t"><span data-l="pt">Usas o <span translate="no">Homebrew</span>? Instala com um comando:</span><span data-l="en">Use <span translate="no">Homebrew</span>? Install with one command:</span></p>
+      <div class="brew-cmd">
+        <code translate="no" id="brew-cmd">brew install --cask hamiltonprado/lumen/lumen</code>
+        <button class="copy" type="button" data-copy="brew-cmd"><span data-l="pt">Copiar</span><span data-l="en">Copy</span></button>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -563,7 +582,7 @@
       </details>
       <details class="reveal">
         <summary><span data-l="pt">Funciona num Mac com Intel?</span><span data-l="en">Does it work on an Intel Mac?</span></summary>
-        <p><span data-l="pt">Não. O <span translate="no">Lumen</span> precisa de um Mac com Apple Silicon (M1 ou mais recente) e do macOS 26 ou posterior.</span><span data-l="en">No. <span translate="no">Lumen</span> needs a Mac with Apple Silicon (M1 or later) and macOS 26 or later.</span></p>
+        <p><span data-l="pt">Sim, desde a versão 3.7.1, em qualquer Mac com o macOS 26 ou posterior, seja Apple Silicon ou Intel.</span><span data-l="en">Yes, since version 3.7.1, on any Mac running macOS 26 or later, Apple Silicon or Intel.</span></p>
       </details>
       <details class="reveal">
         <summary><span data-l="pt">Porque é que o macOS bloqueia a app?</span><span data-l="en">Why does macOS block the app?</span></summary>
@@ -629,6 +648,7 @@
     </p>
     <div class="flinks">
       <a href="#perguntas"><span data-l="pt">Perguntas</span><span data-l="en">FAQ</span></a>
+      <a href="novidades.html"><span data-l="pt">Novidades</span><span data-l="en">What’s new</span></a>
       <a href="https://github.com/HamiltonPrado/lumen-mac" translate="no">GitHub</a>
       <a href="https://github.com/HamiltonPrado/lumen-mac/releases"><span data-l="pt">Versões</span><span data-l="en">Releases</span></a>
       <a href="https://github.com/HamiltonPrado/lumen-mac/blob/main/LICENSE"><span data-l="pt">Licença MIT</span><span data-l="en">MIT License</span></a>
@@ -726,6 +746,15 @@
     document.querySelectorAll('.share').forEach(b => b.addEventListener('click', () =>
       navigator.share({ title: document.title, url: location.href.split('#')[0] }).catch(() => {})));
   }
+
+  // copiar o comando do Homebrew
+  document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+    const text = document.getElementById(b.dataset.copy).textContent;
+    try { await navigator.clipboard.writeText(text); } catch { getSelection().selectAllChildren(document.getElementById(b.dataset.copy)); return; }
+    const old = b.innerHTML;
+    b.textContent = root.lang === 'pt' ? 'Copiado' : 'Copied';
+    setTimeout(() => { b.innerHTML = old; }, 1600);
+  }));
 
   // versão atual, do GitHub (se não responder, fica só o requisito)
   fetch('https://api.github.com/repos/HamiltonPrado/lumen-mac/releases/latest')
