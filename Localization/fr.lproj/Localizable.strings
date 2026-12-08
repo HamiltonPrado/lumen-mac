@@ -14,8 +14,8 @@
 "Uma vez por dia, o Lumen vê no GitHub se há uma versão nova e avisa no Início. Não envia nada sobre ti." = "Une fois par jour, Lumen vérifie sur GitHub s’il existe une nouvelle version et vous prévient dans Accueil. Rien n’est envoyé à votre sujet.";
 "Controlo do Lumen na barra de menus" = "Commandes de Lumen dans la barre des menus";
 "O macOS já mostra «A tocar» na barra de menus para qualquer vídeo. O controlo do Lumen junta a capa, a barra de tempo, ⟲10 / ⟳10 e «Só áudio»." = "macOS affiche déjà « À l’écoute » dans la barre des menus pour toute vidéo. Les commandes de Lumen ajoutent la vignette, la barre de progression, ⟲10 / ⟳10 et « Audio seul ».";
-"Avisar de vídeos novos das subscrições" = "Me prévenir des nouvelles vidéos de mes abonnements";
-"Enquanto o Lumen estiver aberto, vê as tuas subscrições a cada 30 minutos e mostra um aviso do macOS por cada vídeo novo ou direto. Clicar no aviso abre o vídeo." = "Tant que Lumen est ouvert, il consulte vos abonnements toutes les 30 minutes et affiche une notification macOS pour chaque nouvelle vidéo ou direct. Cliquer sur la notification ouvre la vidéo.";
+"Avisar de vídeos novos dos canais com o sininho" = "Me prévenir des nouvelles vidéos des chaînes avec la cloche";
+"Só dos canais em que o sininho do YouTube está em «Todas». Enquanto o Lumen estiver aberto, vê-os a cada 30 minutos e mostra um aviso do macOS por cada vídeo novo ou direto. Clicar no aviso abre o vídeo." = "Uniquement les chaînes dont la cloche YouTube est sur « Toutes ». Tant que Lumen est ouvert, il les consulte toutes les 30 minutes et affiche une notification macOS pour chaque nouvelle vidéo ou direct. Cliquer sur la notification ouvre la vidéo.";
 "Leitor leve" = "Lecteur léger";
 "Usa cerca de 3× menos memória: os vídeos abrem só com o leitor, sem o site completo." = "Utilise environ 3× moins de mémoire : les vidéos s’ouvrent avec le lecteur seul, sans le site complet.";
 "Reprodução automática" = "Lecture automatique";

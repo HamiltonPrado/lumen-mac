@@ -2,9 +2,10 @@ import AppKit
 import UserNotifications
 import WebKit
 
-/// Avisos do macOS quando um canal subscrito publica (ou fica em direto).
+/// Avisos do macOS quando um canal com o sininho em "Todas" publica (ou fica em direto), como no YouTube.
 /// Vê as Subscrições a cada 30 min enquanto o Lumen está aberto; só avisa de vídeos recentes
 /// (minutos/horas) que ainda não tinha visto. Clicar no aviso abre o vídeo.
+/// A lista dos canais com sininho vem de "Gerir subscrições" e renova-se de 2 em 2 horas.
 @MainActor
 final class NewVideoNotifier: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NewVideoNotifier()
@@ -14,6 +15,15 @@ final class NewVideoNotifier: NSObject, UNUserNotificationCenterDelegate {
     private let seenKey = "notifiedVideos"
     private let defaults = TestMode.defaults
     private var checking = false
+    private var bell: (channels: BellChannels, at: Date)?
+
+    /// Canais com o sininho (guardados 2 h, para não ler a lista de subscrições a cada verificação)
+    private func bellChannels(_ store: WKWebsiteDataStore) async -> BellChannels? {
+        if let bell, Date().timeIntervalSince(bell.at) < 2 * 3600 { return bell.channels }
+        guard let fresh = await AccountAPI.bellChannels(store: store) else { return bell?.channels }
+        bell = (fresh, Date())
+        return fresh
+    }
 
     var enabled: Bool { UserDefaults.standard.bool(forKey: Pref.notifyNewVideos) }
 
@@ -41,8 +51,10 @@ final class NewVideoNotifier: NSObject, UNUserNotificationCenterDelegate {
         Task {
             let (cookie, loggedIn) = await HomeFeed.cookieHeader(from: store)
             let feed = (try? await HomeFeed.fetch(path: "/feed/subscriptions", cookie: cookie)) ?? []
-            let recent = feed.filter { $0.playlistId == nil && Self.isRecent($0) }
-            TestMode.log("NOTIFY sessão=\(loggedIn) feed=\(feed.count) recentes=\(recent.count): " +
+            let bell = await self.bellChannels(store)
+            let recent = feed.filter { $0.playlistId == nil && Self.isRecent($0) && bell?.contains($0) == true }
+            let fromBell = feed.filter { bell?.contains($0) == true }
+            TestMode.log("NOTIFY sessão=\(loggedIn) feed=\(feed.count) sininho=\(bell?.count ?? -1) do-sininho-no-feed=\(fromBell.count) recentes=\(recent.count): " +
                          recent.prefix(4).map { "\($0.channel.prefix(16)) «\($0.title.prefix(24))» [\($0.meta)]" }.joined(separator: " | ") +
                          " · mais antigo do feed: [\(feed.last?.meta ?? "-")]")
         }
@@ -54,26 +66,29 @@ final class NewVideoNotifier: NSObject, UNUserNotificationCenterDelegate {
         Task {
             defer { checking = false }
             let (cookie, loggedIn) = await HomeFeed.cookieHeader(from: store)
-            guard loggedIn, let feed = try? await HomeFeed.fetch(path: "/feed/subscriptions", cookie: cookie) else { return }
+            guard loggedIn, let feed = try? await HomeFeed.fetch(path: "/feed/subscriptions", cookie: cookie),
+                  let bell = await self.bellChannels(store) else { return }
             var seen = Set(defaults.stringArray(forKey: seenKey) ?? [])
             let firstRun = seen.isEmpty
             let fresh = feed.filter { v in
-                !seen.contains(v.id) && v.playlistId == nil && !ChannelBlocklist.shared.isBlocked(v) && Self.isRecent(v)
+                !seen.contains(v.id) && v.playlistId == nil && bell.contains(v) && !ChannelBlocklist.shared.isBlocked(v) && Self.isRecent(v)
             }
             seen.formUnion(feed.map(\.id))
             defaults.set(Array(seen.suffix(600)), forKey: seenKey)
-            TestMode.log("NOTIFY feed=\(feed.count) novos=\(fresh.count) primeira=\(firstRun)")
+            TestMode.log("NOTIFY feed=\(feed.count) sininho=\(bell.count) novos=\(fresh.count) primeira=\(firstRun)")
             guard !firstRun, !fresh.isEmpty else { return }   // na primeira vez só aprende o que já existe
             for v in fresh.prefix(4) { await post(v) }
             if fresh.count > 4 { await postSummary(fresh.count - 4) }
         }
     }
 
-    /// Publicado há minutos/horas, ou em direto agora ("há 2 horas", "há 15 minutos")
-    static func isRecent(_ v: Video) -> Bool {
+    /// Publicado há minutos/horas, ou em direto agora ("há 2 horas", "hace 15 minutos", "il y a 3 heures")
+    nonisolated static func isRecent(_ v: Video) -> Bool {
         if v.badge == "EM DIRETO" { return true }
-        let m = PersonalLibrary.normalize(v.meta)
-        return ["segundo", "minuto", "hora", "second", "minute", "hour"].contains { m.contains($0) }
+        let m = v.meta.folding(options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: Locale(identifier: "pt_PT"))
+        if ["segundo", "minuto", "hora", "second", "minute", "hour", "heure"].contains(where: { m.contains($0) }) { return true }
+        // abreviado: "hace 5 h", "il y a 12 min", "há 3 h", "5h ago"
+        return m.range(of: #"(^|\s|·)(ha|hace|il y a)\s+\d+\s*(s|min|h)\b|\b\d+\s*(s|min|h) ago\b"#, options: .regularExpression) != nil
     }
 
     private func post(_ v: Video) async {

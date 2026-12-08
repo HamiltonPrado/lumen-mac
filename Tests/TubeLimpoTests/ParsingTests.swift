@@ -100,3 +100,57 @@ struct ParsingTests {
     }
 }
 
+
+/// Sininho: só os canais com o sininho em "Todas" (estrutura igual à de /feed/channels, sem dados reais)
+@Suite("Canais com o sininho")
+struct BellTests {
+    static func channel(_ id: String, handle: String, name: String, icon: String) -> [String: Any] {
+        let states: [[String: Any]] = [("NOTIFICATIONS_ACTIVE", 2), ("NOTIFICATIONS_NONE", 3), ("NOTIFICATIONS_OFF", 0)].map {
+            ["stateId": $0.1, "nextStateId": $0.1, "state": ["buttonRenderer": ["icon": ["iconType": $0.0]]]]
+        }
+        let current = ["NOTIFICATIONS_ACTIVE": 2, "NOTIFICATIONS_NONE": 3, "NOTIFICATIONS_OFF": 0][icon]!
+        return ["channelRenderer": [
+            "channelId": id, "title": ["simpleText": name],
+            "navigationEndpoint": ["browseEndpoint": ["browseId": id, "canonicalBaseUrl": "/@" + handle]],
+            "subscribeButton": ["subscribeButtonRenderer": ["notificationPreferenceButton": [
+                "subscriptionNotificationToggleButtonRenderer": ["currentStateId": current, "states": states]]]],
+        ]]
+    }
+
+    @Test("Lê o estado do sininho e o token da página seguinte")
+    func parse() {
+        let root: [String: Any] = ["contents": [
+            Self.channel("UCaaa", handle: "Todas", name: "Canal Todas", icon: "NOTIFICATIONS_ACTIVE"),
+            Self.channel("UCbbb", handle: "Personal", name: "Canal Personalizadas", icon: "NOTIFICATIONS_NONE"),
+            Self.channel("UCccc", handle: "Nenhuma", name: "Canal Nenhuma", icon: "NOTIFICATIONS_OFF"),
+            ["continuationItemRenderer": ["continuationEndpoint": ["continuationCommand": ["token": "seguinte"]]]],
+        ]]
+        let page = AccountAPI.parseBellChannels(root)
+        #expect(page.total == 3)
+        #expect(page.bell.count == 1)
+        #expect(page.next == "seguinte")
+        func video(_ path: String?, _ name: String) -> Video {
+            Video(id: "dQw4w9WgXcQ", playlistId: nil, title: "t", channel: name, meta: "há 2 horas", badge: nil,
+                  thumbnail: nil, avatar: nil, progress: nil, channelPath: path)
+        }
+        #expect(page.bell.contains(video("/@Todas", "")))
+        #expect(page.bell.contains(video("/channel/UCaaa", "")))
+        #expect(page.bell.contains(video(nil, "Canal Todas")))
+        #expect(!page.bell.contains(video("/@Personal", "Canal Personalizadas")))
+        #expect(!page.bell.contains(video("/@Nenhuma", "Canal Nenhuma")))
+    }
+
+    @Test("Vídeos recentes em várias línguas")
+    func recent() {
+        func v(_ meta: String) -> Video {
+            Video(id: "dQw4w9WgXcQ", playlistId: nil, title: "t", channel: "c", meta: meta, badge: nil, thumbnail: nil, avatar: nil, progress: nil)
+        }
+        for meta in ["1,2 mil visualizações · há 2 horas", "3K views · 15 minutes ago", "93 K visualizaciones · hace 9 horas",
+                     "1,8\u{a0}M · hace 5 h", "il y a 3\u{a0}heures", "12\u{a0}k vues · il y a 5\u{a0}h", "il y a 12 min"] {
+            #expect(NewVideoNotifier.isRecent(v(meta)), "\(meta)")
+        }
+        for meta in ["há 2 dias", "3 days ago", "hace 1 m", "il y a 10 m.", "il y a 2\u{a0}j", "hace 2 sem."] {
+            #expect(!NewVideoNotifier.isRecent(v(meta)), "\(meta)")
+        }
+    }
+}

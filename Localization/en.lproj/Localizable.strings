@@ -14,8 +14,8 @@
 "Uma vez por dia, o Lumen vê no GitHub se há uma versão nova e avisa no Início. Não envia nada sobre ti." = "Once a day, Lumen checks GitHub for a new version and lets you know on Home. It sends nothing about you.";
 "Controlo do Lumen na barra de menus" = "Lumen control in the menu bar";
 "O macOS já mostra «A tocar» na barra de menus para qualquer vídeo. O controlo do Lumen junta a capa, a barra de tempo, ⟲10 / ⟳10 e «Só áudio»." = "macOS already shows “Now Playing” in the menu bar for any video. Lumen’s control adds the cover, the time bar, ⟲10 / ⟳10 and “Audio only”.";
-"Avisar de vídeos novos das subscrições" = "Notify me of new videos from subscriptions";
-"Enquanto o Lumen estiver aberto, vê as tuas subscrições a cada 30 minutos e mostra um aviso do macOS por cada vídeo novo ou direto. Clicar no aviso abre o vídeo." = "While Lumen is open, it checks your subscriptions every 30 minutes and shows a macOS notification for each new video or live stream. Clicking it opens the video.";
+"Avisar de vídeos novos dos canais com o sininho" = "Notify me of new videos from channels with the bell on";
+"Só dos canais em que o sininho do YouTube está em «Todas». Enquanto o Lumen estiver aberto, vê-os a cada 30 minutos e mostra um aviso do macOS por cada vídeo novo ou direto. Clicar no aviso abre o vídeo." = "Only channels whose YouTube bell is set to “All”. While Lumen is open, it checks them every 30 minutes and shows a macOS notification for each new video or live stream. Clicking it opens the video.";
 "Leitor leve" = "Light player";
 "Usa cerca de 3× menos memória: os vídeos abrem só com o leitor, sem o site completo." = "Uses about 3× less memory: videos open with just the player, without the full site.";
 "Reprodução automática" = "Autoplay";

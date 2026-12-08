@@ -50,12 +50,12 @@ struct GeneralSettings: View {
                     .font(.system(size: 12)).foregroundStyle(.secondary)
             }
             Section {
-                Toggle("Avisar de vídeos novos das subscrições", isOn: $notify)
+                Toggle("Avisar de vídeos novos dos canais com o sininho", isOn: $notify)
                     .onChange(of: notify) { NewVideoNotifier.shared.preferenceChanged() }
             } header: {
                 SettingsHeader(title: "Notificações", symbol: "bell.badge.fill", color: .red)
             } footer: {
-                Text("Enquanto o Lumen estiver aberto, vê as tuas subscrições a cada 30 minutos e mostra um aviso do macOS por cada vídeo novo ou direto. Clicar no aviso abre o vídeo.")
+                Text("Só dos canais em que o sininho do YouTube está em «Todas». Enquanto o Lumen estiver aberto, vê-os a cada 30 minutos e mostra um aviso do macOS por cada vídeo novo ou direto. Clicar no aviso abre o vídeo.")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
             }
         }
