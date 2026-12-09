@@ -52,11 +52,22 @@ struct ChannelAvatar: View {
         // sem foto: limpar a anterior (a vista pode ser reaproveitada noutro vídeo/canal)
         guard let url else {
             model.clear()
-            guard let path = channelPath, !name.isEmpty else { return }
-            let px = Int(size * 2)
+            guard !name.isEmpty else { return }
+            let px = Int(size * 2), name = name, path = channelPath, model = model
             Task {
-                guard let found = await AvatarResolver.shared.avatar(channelPath: path, name: name),
-                      self.url == nil, self.channelPath == path else { return }
+                // a foto deste canal pode chegar daqui a pouco (outra secção da página ainda a carregar)
+                for wait in [0.0, 1.5, 4.0] {
+                    if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+                    if model.image != nil { return }
+                    if let m = AvatarMemory.shared.avatar(for: name) {
+                        TestMode.log("FOTO memória após \(wait) s")
+                        model.load([Self.sized(m, pixels: px), m], maxPixel: px); return
+                    }
+                }
+                // sem nada: procurar o canal (só com o endereço dele, para não trazer a foto de outro)
+                if path == nil { TestMode.log("FOTO sem canal nem memória") }
+                guard let path, model.image == nil,
+                      let found = await AvatarResolver.shared.avatar(channelPath: path, name: name) else { return }
                 model.load([Self.sized(found, pixels: px), found], maxPixel: px)
             }
             return

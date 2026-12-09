@@ -64,7 +64,7 @@ enum SearchAPI {
         ]
         req.httpBody = try? JSONSerialization.data(withJSONObject: body)
         guard let (data, _) = try? await URLSession.shared.data(for: req) else { return [] }
-        return await Task.detached(priority: .userInitiated) { () -> [ChannelResult] in
+        let found = await Task.detached(priority: .userInitiated) { () -> [ChannelResult] in
             guard let root = try? JSONSerialization.jsonObject(with: data) else { return [] }
             return J.all("channelRenderer", in: root).compactMap { any -> ChannelResult? in
                 guard let c = any as? [String: Any] else { return nil }
@@ -85,6 +85,9 @@ enum SearchAPI {
                                      channelId: c["channelId"] as? String)
             }.prefix(limit).map { $0 }
         }.value
+        // os canais encontrados ensinam a foto (vídeos do histórico e de cartões vêm sem ela)
+        AvatarMemory.shared.remember(Dictionary(found.compactMap { c in c.avatar.map { (c.name, $0) } }) { a, _ in a })
+        return found
     }
 }
 
