@@ -4,8 +4,8 @@
 #   ./build-app.sh --tests  → build.noindex/LumenTests.app  (debug, com LUMEN_TESTS e as variáveis TL_TEST_*)
 set -e
 cd "$(dirname "$0")"
-VERSION=${LUMEN_VERSION:-3.9}     # versão que aparece na app e que o aviso de atualizações compara com o GitHub (no GitHub vem da tag)
-BUILD=${LUMEN_BUILD:-15}
+VERSION=${LUMEN_VERSION:-3.9.1}     # versão que aparece na app e que o aviso de atualizações compara com o GitHub (no GitHub vem da tag)
+BUILD=${LUMEN_BUILD:-16}
 if [ "$1" = "--tests" ]; then CONF=debug; APP=build.noindex/LumenTests.app
 else CONF=release; APP=build.noindex/Lumen.app; fi
 # a app normal é universal (Apple Silicon e Intel); a de testes só para este Mac, que é mais rápido
