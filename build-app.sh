@@ -54,7 +54,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSBonjourServices</key><array><string>_airplay._tcp</string></array>
 </dict></plist>
 PLIST
-codesign --force --deep --sign - "$APP" 2>/dev/null
+# runtime reforçado: o macOS não deixa outros programas injetarem código no Lumen nem ligarem-se a ele
+codesign --force --deep --options runtime --sign - "$APP" 2>/dev/null
 echo "Pronto: $APP"
 
 # ./build-app.sh --dmg → também cria build.noindex/Lumen-$VERSION.dmg com uma janela arranjada:

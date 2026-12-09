@@ -154,3 +154,51 @@ struct BellTests {
         }
     }
 }
+
+/// Proteções: endereços, identificadores e origens que chegam do YouTube ou de páginas
+@Suite("Segurança")
+struct SecurityTests {
+    @Test("Os cookies só vão para www.youtube.com")
+    func youtubePaths() {
+        #expect(HomeFeed.youtubeURL("/@RickAstleyYT")?.host() == "www.youtube.com")
+        #expect(HomeFeed.youtubeURL("/feed/history")?.absoluteString == "https://www.youtube.com/feed/history")
+        for bad in ["@evil.com/x", "//evil.com/x", "evil.com", "", ".evil.com/", "/\\evil.com", ":80@evil.com/"] {
+            #expect(HomeFeed.youtubeURL(bad) == nil, "\(bad)")
+        }
+    }
+
+    @Test("Identificadores de vídeo e de playlist")
+    func ids() {
+        #expect(Browser.isVideoId("dQw4w9WgXcQ"))
+        #expect(Browser.isVideoId("a-b_c123456"))
+        for bad in ["dQw4w9WgXc", "dQw4w9WgXcQQ", "abc\"><scrip", "dQw4w9WgX'Q", "dQw4w9WgX Q", "ñQw4w9WgXcQ"] {
+            #expect(!Browser.isVideoId(bad), "\(bad)")
+        }
+        #expect(Browser.isPlaylistId("PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG"))
+        #expect(Browser.isPlaylistId("WL"))
+        #expect(!Browser.isPlaylistId("PL\"><script>"))
+        #expect(!Browser.isPlaylistId(""))
+    }
+
+    @Test("Só o YouTube e o leitor leve falam com a app")
+    func origins() {
+        for ok in ["www.youtube.com", "youtube.com", "m.youtube.com", "player.tubelimpo.local", "www.youtube-nocookie.com"] {
+            #expect(Browser.isTrustedOrigin(ok), "\(ok)")
+        }
+        for bad in ["evilyoutube.com", "youtube.com.evil.com", "doubleclick.net", "googleads.g.doubleclick.net", ""] {
+            #expect(!Browser.isTrustedOrigin(bad), "\(bad)")
+        }
+    }
+
+    @Test("Atualizações só do repositório do Lumen")
+    func updates() {
+        let ok = URL(string: "https://github.com/HamiltonPrado/lumen-mac/releases/download/v3.8/Lumen-3.8.dmg")!
+        #expect(UpdateChecker.isFromRepo(ok, under: "/releases/download/"))
+        for bad in ["http://github.com/HamiltonPrado/lumen-mac/releases/download/v3.8/Lumen-3.8.dmg",
+                    "https://github.com/outro/lumen-mac/releases/download/v3.8/Lumen-3.8.dmg",
+                    "https://github.com.evil.com/HamiltonPrado/lumen-mac/releases/download/v3.8/Lumen-3.8.dmg",
+                    "https://evil.com/HamiltonPrado/lumen-mac/releases/download/x.dmg"] {
+            #expect(!UpdateChecker.isFromRepo(URL(string: bad)!, under: "/releases/download/"), "\(bad)")
+        }
+    }
+}

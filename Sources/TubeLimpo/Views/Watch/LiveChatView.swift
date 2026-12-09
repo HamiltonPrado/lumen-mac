@@ -79,7 +79,7 @@ private struct LiveChatWebView: NSViewRepresentable {
             guard let u = action.request.url, action.navigationType == .linkActivated,
                   action.targetFrame?.isMainFrame ?? true else { decisionHandler(.allow); return }
             if u.path().hasPrefix("/live_chat") { decisionHandler(.allow); return }
-            NSWorkspace.shared.open(u)
+            Browser.openExternally(u)   // só http/https
             decisionHandler(.cancel)
         }
     }

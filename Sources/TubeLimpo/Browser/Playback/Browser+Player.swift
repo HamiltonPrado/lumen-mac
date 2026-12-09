@@ -35,9 +35,11 @@ extension Browser {
     }
 
     func playerCommand(_ op: String, _ value: Double? = nil, _ text: String? = nil) {
-        var arg = ""
-        if let value { arg = ", v: \(value)" } else if let text { arg = ", v: '\(text)'" }
-        webView.evaluateJavaScript("document.querySelector('iframe')?.contentWindow.postMessage({ tl: 'cmd', op: '\(op)'\(arg) }, '*')")
+        // o texto (código de legendas, qualidade) vem do YouTube: vai codificado em JSON, nunca colado no código
+        var msg: [String: Any] = ["tl": "cmd", "op": op]
+        if let value, value.isFinite { msg["v"] = value } else if let text { msg["v"] = text }
+        guard let data = try? JSONSerialization.data(withJSONObject: msg), let json = String(data: data, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("document.querySelector('iframe')?.contentWindow.postMessage(\(json), '*')")
     }
 
     func togglePlay() {

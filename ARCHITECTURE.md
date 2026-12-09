@@ -90,6 +90,15 @@ Membros usados por mais de um ficheiro ficam `internal` (o `private` do Swift é
 - O YouTube responde na língua da app (`HomeFeed.youtubeLanguage`: pt-PT, es, fr, ou inglês nas outras). Os textos dele
   ("1,2 mil a ver", "hace 2 h", "il y a 3 j") são reconhecidos em `isStat`/`watchingNow`: uma língua nova precisa de lá entrar.
 
+## Segurança (regras para quem mexer no código)
+
+- Links para fora da app: sempre `Browser.openExternally` (só http/https), nunca `NSWorkspace.shared.open` com um URL vindo de uma página.
+- Pedidos ao YouTube a partir de um caminho: `HomeFeed.youtubeURL` (o caminho tem de começar por "/"), para os cookies da sessão nunca irem para outro servidor.
+- Identificadores que entram em HTML ou JavaScript: validar (`Browser.isVideoId`, `isPlaylistId`) e passar valores ao JavaScript por JSON, nunca colados no código.
+- A ponte página → app (`tubelimpo`) corre num mundo isolado e só aceita mensagens de páginas do YouTube e do leitor leve (`Browser.isTrustedOrigin`).
+- Atualizações: só ficheiros do repositório do Lumen (`UpdateChecker.isFromRepo`), com o identificador, a versão e a assinatura verificados.
+- A app é assinada com o runtime reforçado (`--options runtime`). Os testes de segurança estão em `Tests/TubeLimpoTests` (suite "Segurança").
+
 ## Testes com respostas guardadas e no GitHub
 
 ```bash

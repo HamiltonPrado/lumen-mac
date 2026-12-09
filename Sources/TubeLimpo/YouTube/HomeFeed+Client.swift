@@ -65,8 +65,17 @@ extension HomeFeed {
         return data
     }
 
+    /// Endereço no www.youtube.com a partir de um caminho ("/@canal", "/feed/history"). nil se o caminho
+    /// pudesse levar a outro servidor ("@outro.com", "//outro.com"): os cookies da sessão nunca saem do YouTube.
+    nonisolated static func youtubeURL(_ path: String) -> URL? {
+        guard path.hasPrefix("/"), !path.hasPrefix("//"), !path.contains("\\"),
+              let u = URL(string: "https://www.youtube.com" + path), u.host() == "www.youtube.com" else { return nil }
+        return u
+    }
+
     static func fetchRoot(path: String, cookie: String) async throws -> Any? {
-        var req = URLRequest(url: URL(string: "https://www.youtube.com" + path)!)
+        guard let url = youtubeURL(path) else { throw URLError(.badURL) }
+        var req = URLRequest(url: url)
         req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         req.setValue(youtubeLanguage.accept, forHTTPHeaderField: "Accept-Language")
         if !cookie.isEmpty { req.setValue(cookie, forHTTPHeaderField: "Cookie") }

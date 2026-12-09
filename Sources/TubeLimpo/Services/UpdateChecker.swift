@@ -6,7 +6,7 @@ import Foundation
 @MainActor
 final class UpdateChecker: ObservableObject {
     static let shared = UpdateChecker()
-    static let repo = "HamiltonPrado/lumen-mac"
+    nonisolated static let repo = "HamiltonPrado/lumen-mac"
 
     struct Release: Equatable { let version: String; let url: URL; let notes: String; let dmg: URL? }
     @Published var available: Release?
@@ -41,7 +41,8 @@ final class UpdateChecker: ObservableObject {
             guard let (data, resp) = try? await URLSession.shared.data(for: req),
                   (resp as? HTTPURLResponse)?.statusCode == 200,
                   let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-                  let tag = o["tag_name"] as? String, let page = (o["html_url"] as? String).flatMap(URL.init(string:)) else {
+                  let tag = o["tag_name"] as? String, let page = (o["html_url"] as? String).flatMap(URL.init(string:)),
+                  Self.isFromRepo(page, under: "/releases/") else {
                 if manual { alert(L("Não foi possível verificar"), L("Tenta mais tarde.")) }
                 return
             }
@@ -51,11 +52,17 @@ final class UpdateChecker: ObservableObject {
                 let dmg = (o["assets"] as? [[String: Any]] ?? [])
                     .first { ($0["name"] as? String)?.hasSuffix(".dmg") == true }
                     .flatMap { ($0["browser_download_url"] as? String).flatMap(URL.init(string:)) }
+                    .flatMap { Self.isFromRepo($0, under: "/releases/download/") ? $0 : nil }
                 available = Release(version: version, url: page, notes: o["body"] as? String ?? "", dmg: dmg)
             } else if manual {
                 alert(L("O Lumen está atualizado"), L("Tens a versão %@, a mais recente.", String(describing: current)))
             }
         }
+    }
+
+    /// Só endereços https do github.com deste repositório (o que a API devolve é verificado, não assumido)
+    nonisolated static func isFromRepo(_ u: URL, under section: String) -> Bool {
+        u.scheme == "https" && u.host() == "github.com" && u.path().hasPrefix("/\(repo)\(section)")
     }
 
     func skip() {
@@ -123,19 +130,20 @@ final class UpdateChecker: ObservableObject {
 
     /// Um pequeno script espera que esta app feche, troca-a pela nova e abre-a.
     nonisolated static func relaunch(replacing current: URL, with staged: URL) throws {
-        let pid = ProcessInfo.processInfo.processIdentifier
-        let dest = current.path, old = current.path + ".antiga"
+        // os caminhos vão como argumentos ($1 $2 $3), nunca colados no texto do script
+        let pid = String(ProcessInfo.processInfo.processIdentifier)
         let script = """
-        while kill -0 \(pid) 2>/dev/null; do sleep 0.3; done
-        rm -rf "\(old)"
-        mv "\(dest)" "\(old)" && mv "\(staged.path)" "\(dest)" || { mv "\(old)" "\(dest)"; exit 1; }
-        xattr -dr com.apple.quarantine "\(dest)" 2>/dev/null
-        rm -rf "\(old)"
-        open "\(dest)"
+        pid=$1 dest=$2 staged=$3 old="$2.antiga"
+        while kill -0 "$pid" 2>/dev/null; do sleep 0.3; done
+        rm -rf "$old"
+        mv "$dest" "$old" && mv "$staged" "$dest" || { mv "$old" "$dest"; exit 1; }
+        xattr -dr com.apple.quarantine "$dest" 2>/dev/null
+        rm -rf "$old"
+        open "$dest"
         """
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
-        p.arguments = ["-c", script]
+        p.arguments = ["-c", script, "lumen-update", pid, current.path, staged.path]
         try p.run()
     }
 

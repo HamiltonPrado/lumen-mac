@@ -7,6 +7,9 @@ import WebKit
 extension Browser {
     /// Leitor leve: só o vídeo (embed do YouTube num iframe), sem o site completo.
     func loadLightPlayer(_ videoId: String, playlistId: String? = nil) {
+        // os identificadores entram no HTML: só letras, números, - e _ (um link com aspas ou <script> fica de fora)
+        guard Browser.isVideoId(videoId) else { return }
+        let playlistId = playlistId.flatMap { Browser.isPlaylistId($0) ? $0 : nil }
         playerFrame = nil   // o frame do vídeo anterior deixa de existir
         var src = "https://www.youtube.com/embed/\(videoId)?autoplay=1&rel=0&playsinline=1&modestbranding=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&enablejsapi=1&origin=\(Self.lightOrigin)"
         if let playlistId { src += "&list=\(playlistId)" }
@@ -40,7 +43,7 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
                  decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
         if let url = action.request.url, action.targetFrame?.isMainFrame ?? true,
            ["http", "https"].contains(url.scheme ?? ""), !Self.isInternal(url) {
-            NSWorkspace.shared.open(url)
+            Self.openExternally(url)
             decisionHandler(.cancel)
             return
         }
@@ -108,7 +111,7 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         if let url = action.request.url {
-            if Self.isInternal(url) { webView.load(URLRequest(url: url)) } else { NSWorkspace.shared.open(url) }
+            if Self.isInternal(url) { webView.load(URLRequest(url: url)) } else { Self.openExternally(url) }
         }
         return nil
     }
@@ -116,6 +119,8 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
 
 extension Browser: WKScriptMessageHandler {
     func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
+        // a ponte corre num mundo isolado, mas também em iframes: ignora tudo o que não venha do YouTube ou do leitor leve
+        guard Self.isTrustedOrigin(message.frameInfo.securityOrigin.host) else { return }
         if let body = message.body as? [String: Any], let st = body["player"] as? [String: Any] {
             playerFrame = message.frameInfo
             if TestMode.flag("PLAYER") {

@@ -171,6 +171,8 @@ extension Browser {
     /// Abre um vídeo de que só sabemos o id (links dentro das páginas do YouTube);
     /// o título e o canal chegam depois via oEmbed (pedido pequeno).
     func openWatch(id: String, playlistId: String?) {
+        guard Browser.isVideoId(id) else { return }
+        let playlistId = playlistId.flatMap { Browser.isPlaylistId($0) ? $0 : nil }
         let stub = Video(id: id, playlistId: playlistId, title: "", channel: "", meta: "",
                          badge: nil, thumbnail: nil, avatar: nil, progress: nil)
         open(stub)
@@ -197,10 +199,11 @@ extension Browser {
 
     /// Abre uma página no site completo do YouTube, de propósito (sem a trocar pela nativa).
     func openWebPath(_ path: String) {
+        guard let url = HomeFeed.youtubeURL(path) else { return }
         leaveNative()
         lightVideo = nil
         allowFullWatchOnce = true
-        webView.load(URLRequest(url: URL(string: "https://www.youtube.com" + path)!))
+        webView.load(URLRequest(url: url))
     }
 
     /// Página completa do vídeo atual (comentários, descrição) — mais pesada.
@@ -214,9 +217,10 @@ extension Browser {
     func openPath(_ path: String) {
         if path == "/" { showHome(); return }
         if let p = NativePage.forPath(path) { show(p); return }
+        guard let url = HomeFeed.youtubeURL(path) else { return }
         leaveNative()
         lightVideo = nil
-        webView.load(URLRequest(url: URL(string: "https://www.youtube.com" + path)!))
+        webView.load(URLRequest(url: url))
     }
 
     /// Mostra o Início nativo e descarrega a página do YouTube (liberta a maior parte da RAM).

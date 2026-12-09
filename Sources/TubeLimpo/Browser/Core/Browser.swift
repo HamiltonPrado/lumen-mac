@@ -436,6 +436,33 @@ final class Browser: NSObject, ObservableObject {
             || (h.hasSuffix("google.com") && url.path().hasPrefix("/signin"))
     }
 
+    /// Identificador de vídeo do YouTube: 11 carateres (letras, números, - e _)
+    nonisolated static func isVideoId(_ s: String) -> Bool {
+        s.count == 11 && s.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
+    }
+
+    /// Identificador de playlist (PL…, RD…, WL, LL…): só letras, números, - e _
+    nonisolated static func isPlaylistId(_ s: String) -> Bool {
+        !s.isEmpty && s.count <= 64 && s.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
+    }
+
+    /// Páginas que podem falar com a app (mensagens da ponte)
+    nonisolated static func isTrustedOrigin(_ host: String) -> Bool {
+        let h = host.lowercased()
+        return h == "player.tubelimpo.local" || h == "youtube.com" || h.hasSuffix(".youtube.com")
+            || h == "youtube-nocookie.com" || h.hasSuffix(".youtube-nocookie.com")
+    }
+
+    /// Abre no navegador só endereços web: uma página nunca consegue abrir ficheiros locais nem outras apps
+    /// (file:, smb:, esquemas de outras apps…) através do Lumen.
+    static func openExternally(_ url: URL) {
+        guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
+            NSLog("Lumen: link ignorado (esquema \(url.scheme ?? "-"))")
+            return
+        }
+        NSWorkspace.shared.open(url)
+    }
+
     static func isInternal(_ url: URL) -> Bool {
         guard let h = url.host()?.lowercased() else { return true }
         if h == "player.tubelimpo.local" { return true }
