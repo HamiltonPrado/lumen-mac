@@ -31,6 +31,8 @@ final class Browser: NSObject, ObservableObject {
 
     @Published var title = "Lumen"
     @Published var url: URL?
+    /// Fechou o aviso da chave de segurança neste login (volta a aparecer no próximo)
+    @Published var keyHintDismissed = false
     @Published var canGoBack = false
     @Published var canGoForward = false
     @Published var isLoading = false
@@ -364,7 +366,10 @@ final class Browser: NSObject, ObservableObject {
                 }
             },
             webView.observe(\.url) { [weak self] wv, _ in
-                Task { @MainActor in self?.url = wv.url }
+                Task { @MainActor in
+                    self?.url = wv.url
+                    if let u = wv.url, !Self.isGoogleLogin(u) { self?.keyHintDismissed = false }
+                }
             },
             webView.observe(\.canGoBack) { [weak self] wv, _ in
                 Task { @MainActor in self?.canGoBack = wv.canGoBack }
@@ -428,6 +433,14 @@ final class Browser: NSObject, ObservableObject {
         if t.hasSuffix(" - YouTube") { t.removeLast(10) }
         if let r = t.range(of: #"^\(\d+\) "#, options: .regularExpression) { t.removeSubrange(r) }
         return t == "YouTube" ? "Início" : t
+    }
+
+    /// Passo do login da Google que pede chave de segurança ou passkey ("…/challenge/sk", "…/challenge/pk").
+    /// O macOS só deixa usar chaves a apps assinadas por um programador registado: no Lumen falha sempre.
+    nonisolated static func isSecurityKeyChallenge(_ url: URL?) -> Bool {
+        guard let url, let h = url.host()?.lowercased(), h.hasPrefix("accounts.google.") else { return false }
+        let p = url.path().lowercased()
+        return ["/challenge/sk", "/challenge/pk", "/challenge/securitykey", "/challenge/passkey"].contains { p.contains($0) }
     }
 
     static func isGoogleLogin(_ url: URL) -> Bool {

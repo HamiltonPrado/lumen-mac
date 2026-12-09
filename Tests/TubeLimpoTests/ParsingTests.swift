@@ -202,3 +202,57 @@ struct SecurityTests {
         }
     }
 }
+
+@Suite("Novidades, links lumen:// e login")
+struct FeaturesTests {
+    static let notes = """
+    ## Novidades · What's new
+
+    - **Espanhol e francês** · a app passa a estar em espanhol. · **Spanish and French**: the app is now in Spanish.
+    - **Correções** · o `brew` funciona. · **Fixes**: `brew` works.
+
+    ## Instalar · Install
+
+    - **Não é novidade** · isto não entra.
+    """
+
+    @Test("Notas da versão em português e inglês")
+    func whatsNew() {
+        let pt = WhatsNew.parse(Self.notes, portuguese: true)
+        #expect(pt.count == 2)
+        #expect(pt.first == .init(title: "Espanhol e francês", text: "A app passa a estar em espanhol."))
+        let en = WhatsNew.parse(Self.notes, portuguese: false)
+        #expect(en.map(\.title) == ["Spanish and French", "Fixes"])
+        #expect(en.last?.text == "`brew` works.")
+        #expect(WhatsNew.parse("sem secção", portuguese: true).isEmpty)
+    }
+
+    @Test("Links lumen://")
+    func links() {
+        func a(_ s: String) -> Browser.LinkAction? { Browser.linkAction(URL(string: s)!) }
+        #expect(a("lumen://search?q=lofi%20girl") == .search("lofi girl"))
+        #expect(a("lumen://search?q=") == nil)
+        #expect(a("lumen://open/subscriptions") == .go(.subscriptions))
+        #expect(a("lumen://abrir/ver-mais-tarde") == .go(.watchLater))
+        #expect(a("lumen://open?to=historico") == .go(.history))
+        #expect(a("lumen://open/qualquer-coisa") == nil)
+        #expect(a("lumen://continue") == .resume)
+        #expect(a("lumen://watch?v=dQw4w9WgXcQ") == .watch(id: "dQw4w9WgXcQ", list: nil))
+        #expect(a("lumen://watch?url=https%3A%2F%2Fyoutu.be%2FdQw4w9WgXcQ") == .watch(id: "dQw4w9WgXcQ", list: nil))
+        #expect(a("lumen://watch?url=https%3A%2F%2Fwww.youtube.com%2Fshorts%2FdQw4w9WgXcQ") == .watch(id: "dQw4w9WgXcQ", list: nil))
+        // nada que não seja navegação, nem identificadores estranhos, nem outros sites
+        #expect(a("lumen://watch?v=abc%22%3E%3Cscript%3E") == nil)
+        #expect(a("lumen://watch?url=https%3A%2F%2Fevil.com%2Fwatch%3Fv%3DdQw4w9WgXcQ") == nil)
+        #expect(a("lumen://subscribe?channel=x") == nil)
+        #expect(a("https://lumen/search?q=x") == nil)
+    }
+
+    @Test("Passo do login que pede chave de segurança")
+    func securityKeyPage() {
+        #expect(Browser.isSecurityKeyChallenge(URL(string: "https://accounts.google.com/v3/signin/challenge/sk?TL=x")))
+        #expect(Browser.isSecurityKeyChallenge(URL(string: "https://accounts.google.com/signin/v2/challenge/pk")))
+        #expect(!Browser.isSecurityKeyChallenge(URL(string: "https://accounts.google.com/v3/signin/challenge/pwd")))
+        #expect(!Browser.isSecurityKeyChallenge(URL(string: "https://evil.com/challenge/sk")))
+        #expect(!Browser.isSecurityKeyChallenge(nil))
+    }
+}

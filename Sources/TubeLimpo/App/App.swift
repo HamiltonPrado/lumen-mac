@@ -12,6 +12,8 @@ struct TubeLimpoApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(browser)
+                // links lumen:// vão para a janela que já existe (sem isto o SwiftUI abre outra)
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
                 .frame(minWidth: 760, minHeight: 480)
                 .onAppear { Appearance.apply() }
         }

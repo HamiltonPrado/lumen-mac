@@ -102,6 +102,19 @@ A app fica em `build.noindex/Lumen.app`. Para a instalar, arrasta-a para Aplica�
 
 A app é assinada só localmente (ad-hoc). Se a copiares para outro Mac, abre-a com o botão direito → Abrir.
 
+## Atalhos e Siri
+
+Na app **Atalhos**, a ação **Abrir URL** com um link `lumen://` controla o Lumen (e o atalho pode ser dito à Siri ou ter uma tecla):
+
+| Link | Faz |
+|---|---|
+| `lumen://search?q=lofi` | Pesquisa |
+| `lumen://open/subscriptions` | Abre Subscrições (também `history`, `watch-later`, `liked`, `playlists`, `library`, `music`, `shorts`…) |
+| `lumen://continue` | Continua o último vídeo onde ficou |
+| `lumen://watch?url=https://youtu.be/…` | Abre um vídeo do YouTube (ou `?v=ID`) |
+
+Os links só navegam: nenhum mexe na conta.
+
 ## Desenvolvimento
 
 | Comando | O que faz |

@@ -1,0 +1,10 @@
+# Avisa (com um pull request) quando há versões novas das ações usadas nos workflows.
+# As ações estão fixadas a um commit exato; o Dependabot atualiza o commit e o comentário com a versão.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "Ações do GitHub"

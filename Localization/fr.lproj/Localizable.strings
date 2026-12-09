@@ -417,3 +417,5 @@
 "Abrir ao iniciar sessão, em segundo plano" = "Ouvrir à l’ouverture de session, en arrière-plan";
 "Falta autorizar em Definições do Sistema › Geral › Início de sessão e extensões." = "Autorisation requise dans Réglages Système › Général › Ouverture et extensions.";
 "Em segundo plano, o Lumen arranca com o Mac sem janela nem ícone na Dock e continua a ver os canais com o sininho. Fechar a janela volta a escondê-lo; ⌘Q fecha-o de vez." = "En arrière-plan, Lumen démarre avec le Mac sans fenêtre ni icône dans le Dock et continue de surveiller les chaînes avec la cloche. Fermer la fenêtre le masque à nouveau ; ⌘Q le quitte complètement.";
+"Chaves de segurança e passkeys não funcionam no Lumen" = "Les clés de sécurité et les passkeys ne fonctionnent pas dans Lumen";
+"Carrega em «Tentar de outra forma» e escolhe o aviso no telemóvel, um código ou SMS. Só tens de o fazer uma vez: a sessão fica guardada." = "Cliquez sur « Essayer une autre méthode » et choisissez la notification sur votre téléphone, un code ou un SMS. Une seule fois suffit : la session reste enregistrée.";

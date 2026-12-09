@@ -8,6 +8,7 @@ struct ContentView: View {
         removal: .opacity)
 
     @EnvironmentObject var browser: Browser
+    @ObservedObject private var whatsNew = WhatsNew.shared
     @StateObject private var suggest = SearchSuggestModel()
 
     var body: some View {
@@ -132,6 +133,11 @@ struct ContentView: View {
                 UpdateBanner(checker: UpdateChecker.shared)
                     .padding(.top, geo.safeAreaInsets.top + 12)
             }
+            .overlay(alignment: .top) {
+                SecurityKeyHint()
+                    .padding(.top, geo.safeAreaInsets.top + 12)
+                    .animation(.smooth(duration: 0.25), value: browser.url)
+            }
             .overlay(alignment: .bottom) {
                 if let s = browser.continueOffer, browser.showingHome, browser.lightVideo == nil {
                     ContinueBar(saved: s)
@@ -231,6 +237,16 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $browser.showShortcuts) { ShortcutsView() }
+        // depois de atualizar: o que mudou (no Início, sem interromper um vídeo)
+        .sheet(isPresented: Binding(get: { whatsNew.showing && browser.showingHome && browser.lightVideo == nil && !browser.showProfiles },
+                                    set: { if !$0 { whatsNew.dismiss() } })) {
+            WhatsNewSheet(model: whatsNew)
+        }
+        .task {
+            try? await Task.sleep(for: .seconds(2))
+            whatsNew.checkOnLaunch()
+        }
+        .onOpenURL { browser.handleLink($0) }   // lumen://… (Atalhos, Siri)
         .onContinueUserActivity(CSSearchableItemActionType) { activity in
             // resultado do Spotlight: abre o vídeo
             guard let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String else { return }

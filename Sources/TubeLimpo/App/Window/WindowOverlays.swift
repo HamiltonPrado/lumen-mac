@@ -99,6 +99,35 @@ struct ContinueBar: View {
     }
 }
 
+/// No passo do login que pede chave de segurança ou passkey: explica que no Lumen não dá e o que fazer.
+struct SecurityKeyHint: View {
+    @EnvironmentObject var browser: Browser
+
+    var body: some View {
+        if Browser.isSecurityKeyChallenge(browser.url), !browser.keyHintDismissed, !browser.nativeVisible {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "key.slash").font(.system(size: 20)).foregroundStyle(.orange)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Chaves de segurança e passkeys não funcionam no Lumen").font(.system(size: 13, weight: .semibold))
+                    Text("Carrega em «Tentar de outra forma» e escolhe o aviso no telemóvel, um código ou SMS. Só tens de o fazer uma vez: a sessão fica guardada.")
+                        .font(.system(size: 12)).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: 420, alignment: .leading)
+                Button { browser.keyHintDismissed = true } label: { Image(systemName: "xmark") }
+                    .buttonStyle(.borderless)
+                    .help("Fechar")
+                    .accessibilityLabel("Fechar")
+            }
+            .padding(12).padding(.horizontal, 4)
+            .background(.thickMaterial, in: .rect(cornerRadius: 16))
+            .shadow(color: .black.opacity(0.25), radius: 14, y: 6)
+            .transition(.move(edge: .top).combined(with: .opacity))
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
 /// "Lumen 3.2 disponível": aparece por cima, no Início, quando há versão nova no GitHub.
 struct UpdateBanner: View {
     @EnvironmentObject var browser: Browser

@@ -29,6 +29,8 @@ fi
 cp build.noindex/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 # traduções (português é a língua base; inglês, espanhol e francês em Localization/*.lproj)
 cp -R Localization/*.lproj "$APP/Contents/Resources/"
+# notas desta versão, para o cartão "Novidades" depois de atualizar
+[ -f "release-notes/v$VERSION.md" ] && cp "release-notes/v$VERSION.md" "$APP/Contents/Resources/ReleaseNotes.md"
 mkdir -p "$APP/Contents/Resources/pt-PT.lproj"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
@@ -51,6 +53,10 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSHighResolutionCapable</key><true/>
   <key>NSPrincipalClass</key><string>NSApplication</string>
   <key>NSLocalNetworkUsageDescription</key><string>O Lumen procura na tua rede televisões com a app do YouTube, para poderes ver lá os vídeos.</string>
+  <key>CFBundleURLTypes</key><array><dict>
+    <key>CFBundleURLName</key><string>Lumen</string>
+    <key>CFBundleURLSchemes</key><array><string>lumen</string></array>
+  </dict></array>
   <key>NSBonjourServices</key><array><string>_airplay._tcp</string></array>
 </dict></plist>
 PLIST
