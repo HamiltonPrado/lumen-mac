@@ -8,6 +8,7 @@ struct ChannelResult: Identifiable, Hashable, Sendable {
     let handle: String    // "@LinusTechTips"
     let subscribers: String
     let avatar: URL?
+    var channelId: String? = nil   // "UC…"
     var id: String { path }
 }
 
@@ -80,7 +81,8 @@ enum SearchAPI {
                 let thumbs = J.first("thumbnails", in: c["thumbnail"] ?? [:]) as? [[String: Any]] ?? []
                 var avatar = (thumbs.last?["url"] as? String)
                 if avatar?.hasPrefix("//") == true { avatar = "https:" + avatar! }
-                return ChannelResult(path: path, name: name, handle: handle, subscribers: subs, avatar: avatar.flatMap(URL.init(string:)))
+                return ChannelResult(path: path, name: name, handle: handle, subscribers: subs, avatar: avatar.flatMap(URL.init(string:)),
+                                     channelId: c["channelId"] as? String)
             }.prefix(limit).map { $0 }
         }.value
     }

@@ -15,8 +15,12 @@ extension Browser {
                 const e = document.querySelector('.ytp-error-content-wrap-reason');
                 window.webkit.messageHandlers.tubelimpo.postMessage({ debug: location.host + location.pathname.slice(0, 20) +
                   ' t=' + v.currentTime.toFixed(1) + ' paused=' + v.paused + ' pip=' + v.webkitPresentationMode + ' codec=' + (document.documentElement.dataset.tlCodec || '?') + ' ' + v.videoWidth + 'x' + v.videoHeight + ' ad=' +
-                  !!document.querySelector('.ad-showing') + ' erro=' + (e ? e.innerText.slice(0, 50) : '-') }); }, 2500);
+                  !!document.querySelector('.ad-showing') + ' erro=' + (e ? e.innerText.slice(0, 50) : '-') + ' sessao=' + (document.documentElement.dataset.tlLogged || '?') }); }, 2500);
             """, injectionTime: .atDocumentEnd, forMainFrameOnly: false, in: .defaultClient))
+            // só em teste: o YouTube vê este frame com sessão iniciada? (ytcfg só existe no mundo da página)
+            ucc.addUserScript(WKUserScript(source: """
+              setInterval(() => { try { document.documentElement.dataset.tlLogged = String(window.ytcfg && ytcfg.get('LOGGED_IN')); } catch (_) {} }, 2000);
+            """, injectionTime: .atDocumentEnd, forMainFrameOnly: false, in: .page))
             if env["TL_TEST_UIPROBE"] == "1" {
                 ucc.addUserScript(WKUserScript(source: """
                   if (window.top !== window) setTimeout(() => {

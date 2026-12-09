@@ -272,3 +272,43 @@ struct AvatarTests {
         #expect(v.first?.avatar?.absoluteString == "https://yt3.ggpht.com/abc=s88-c-k-c0x00ffffff-no-rj")
     }
 }
+
+@Suite("Histórico e fotos por canal")
+struct HistoryAvatarTests {
+    @Test("Endereço de registo no histórico: só YouTube, com ver=2 e cpn")
+    func markURL() {
+        let u = WatchHistory.markURL("https://s.youtube.com/api/stats/playback?cl=1&docid=dQw4w9WgXcQ&ver=1")
+        let items = URLComponents(url: u!, resolvingAgainstBaseURL: false)!.queryItems!
+        #expect(items.first { $0.name == "ver" }?.value == "2")
+        #expect(items.first { $0.name == "cpn" }?.value?.count == 16)
+        #expect(items.first { $0.name == "docid" }?.value == "dQw4w9WgXcQ")
+        #expect(WatchHistory.markURL("https://evil.com/api/stats/playback") == nil)
+        #expect(WatchHistory.markURL("http://s.youtube.com/api/stats/playback") == nil)
+        #expect(WatchHistory.playbackURL(in: ["playbackTracking": ["videostatsPlaybackUrl": ["baseUrl": "https://s.youtube.com/x"]]]) == "https://s.youtube.com/x")
+    }
+
+    @Test("Foto de canal procurada: só o mesmo canal")
+    func sameChannel() {
+        let c = ChannelResult(path: "/@SorrisoMaroto", name: "Sorriso Maroto", handle: "@SorrisoMaroto", subscribers: "", avatar: nil, channelId: "UClqmzNx7-xd-5_MzdSotYKw")
+        #expect(AvatarResolver.same(c, "/channel/UClqmzNx7-xd-5_MzdSotYKw"))
+        #expect(AvatarResolver.same(c, "/@sorrisomaroto"))
+        #expect(!AvatarResolver.same(c, "/channel/UC3rE94rPZnS9wUbAZ1pE9Uw"))
+    }
+
+    @Test("Foto: ignora listas de ícones sem endereço")
+    func iconListsSkipped() {
+        let root: [String: Any] = ["lockupViewModel": [
+            "contentType": "LOCKUP_CONTENT_TYPE_VIDEO",
+            "rendererContext": ["commandContext": ["onTap": ["innertubeCommand": ["watchEndpoint": ["videoId": "dQw4w9WgXcQ"]]]]],
+            "contentImage": ["thumbnailViewModel": ["image": ["sources": [["url": "https://i.ytimg.com/vi/dQw4w9WgXcQ/hq.jpg", "width": 480]]]]],
+            "metadata": ["lockupMetadataViewModel": [
+                "title": ["content": "Vídeo"],
+                "image": ["avatarStackViewModel": [
+                    "rendererContext": ["x": ["trailingImage": ["sources": [["clientResource": ["imageName": "chevron_right"]]]]]],
+                    "avatars": [["avatarViewModel": ["image": ["sources": [["url": "https://yt3.ggpht.com/a=s88-c", "width": 68]]]]]],
+                ]],
+            ]],
+        ]]
+        #expect(HomeFeed.parse(root).first?.avatar?.absoluteString == "https://yt3.ggpht.com/a=s88-c")
+    }
+}

@@ -96,6 +96,9 @@ extension HomeFeed {
                                  "reelShelfRenderer", "promotedSparklesWebRenderer", "statementBannerRenderer",
                                  "frameworkUpdates", "topbar", "header"]
 
+        // fotos de canal que aparecem fora dos vídeos (ex.: o cartão oficial de um artista na pesquisa,
+        // cuja fila de vídeos não traz foto nenhuma)
+        var cardAvatars: [String: URL] = [:]
         func walk(_ node: Any) {
             if let arr = node as? [Any] { arr.forEach(walk); return }
             guard let dict = node as? [String: Any] else { return }
@@ -103,6 +106,13 @@ extension HomeFeed {
                 if skip.contains(key) { continue }
                 var v: Video?
                 switch key {
+                case "officialCardViewModel":
+                    let header = (value as? [String: Any])?["header"] ?? [:]
+                    let name = (first(key: "content", in: first(key: "title", in: header) ?? [:]) as? String) ?? ""
+                    if !name.isEmpty, let a = first(key: "avatarViewModel", in: header).flatMap({ bestImage(in: $0) }) {
+                        cardAvatars[name] = a
+                    }
+                    walk(value); continue
                 case "lockupViewModel": v = fromLockup(value)
                 case "videoRenderer", "gridVideoRenderer", "compactVideoRenderer", "playlistVideoRenderer",
                      "playlistPanelVideoRenderer":   // músicas de um Mix / playlist na página do vídeo
@@ -113,6 +123,13 @@ extension HomeFeed {
             }
         }
         walk(root)
+        // vídeos sem foto: a do mesmo canal noutro vídeo desta página, a do cartão, ou uma já vista antes
+        var byChannel = cardAvatars
+        for v in out { if let a = v.avatar, !v.channel.isEmpty, byChannel[v.channel] == nil { byChannel[v.channel] = a } }
+        AvatarMemory.shared.remember(byChannel)
+        for i in out.indices where out[i].avatar == nil && !out[i].channel.isEmpty && out[i].playlistId == nil {
+            out[i].avatar = byChannel[out[i].channel] ?? AvatarMemory.shared.avatar(for: out[i].channel)
+        }
         TestMode.log("PARSE videos=\(out.count) semFoto=\(out.filter { $0.avatar == nil && !$0.channel.isEmpty }.count)")
         return out
     }
@@ -165,7 +182,8 @@ extension HomeFeed {
             meta: lockupStats(parts),
             badge: badges.first.map(normalizeBadge) ?? (watchingNow(lockupStats(parts)) ? "EM DIRETO" : nil),
             thumbnail: bestImage(in: l["contentImage"] ?? [:]) ?? Video.fallbackThumb(videoId),
-            avatar: bestImage(in: (meta?["image"]) ?? [:]),
+            avatar: first(key: "avatarViewModel", in: meta?["image"] ?? [:]).flatMap { bestImage(in: ($0 as? [String: Any])?["image"] ?? $0) }
+                ?? bestImage(in: (meta?["image"]) ?? [:]),
             progress: progress.map { $0 / 100 },
             channelPath: channelPath(in: meta?["image"]) ?? channelPath(in: meta?["metadata"])
         )
@@ -276,9 +294,12 @@ extension HomeFeed {
         return out
     }
 
+    /// A primeira lista de imagens com endereço. Não basta a primeira lista "sources": ao lado da foto pode
+    /// haver ícones sem endereço (ex.: a seta do menu de canais de um vídeo com vários canais), e a ordem
+    /// das chaves num dicionário muda a cada arranque, por isso às vezes calhava o ícone e a foto ficava em branco.
     private static func bestImage(in node: Any, smallest: Bool = false) -> URL? {
-        guard let sources = first(key: "sources", in: node) as? [[String: Any]] ?? first(key: "thumbnails", in: node) as? [[String: Any]]
-        else { return nil }
+        let lists = (all(key: "sources", in: node) + all(key: "thumbnails", in: node)).compactMap { $0 as? [[String: Any]] }
+        guard let sources = lists.first(where: { $0.contains { ($0["url"] as? String)?.isEmpty == false } }) else { return nil }
         return smallest ? smallestImage(sources) : largest(sources)
     }
 
@@ -338,5 +359,26 @@ extension HomeFeed {
         let thumb = ((endpoint["thumbnail"] as? [String: Any])?["thumbnails"] as? [[String: Any]])?.first?["url"] as? String
         return Video(id: id, playlistId: nil, title: title, channel: "", meta: meta, badge: "Short",
                      thumbnail: url(thumb) ?? URL(string: "https://i.ytimg.com/vi/\(id)/frame0.jpg"), avatar: nil, progress: nil)
+    }
+}
+
+
+/// Fotos de canal já vistas (nome → foto), para preencher vídeos que vêm sem foto
+/// (prateleiras de um só canal, cartões de artista). Só em memória, enquanto a app está aberta.
+final class AvatarMemory: @unchecked Sendable {
+    static let shared = AvatarMemory()
+    private let lock = NSLock()
+    private var map: [String: URL] = [:]
+
+    func remember(_ new: [String: URL]) {
+        guard !new.isEmpty else { return }
+        lock.lock(); defer { lock.unlock() }
+        if map.count > 3000 { map.removeAll(keepingCapacity: true) }
+        map.merge(new) { old, _ in old }
+    }
+
+    func avatar(for channel: String) -> URL? {
+        lock.lock(); defer { lock.unlock() }
+        return map[channel]
     }
 }

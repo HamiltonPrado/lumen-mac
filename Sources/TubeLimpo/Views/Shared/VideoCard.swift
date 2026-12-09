@@ -15,7 +15,7 @@ struct VideoCard: View {
                 HStack(alignment: .top, spacing: 8) {
                     // nas playlists sem foto não se mostra a inicial (era sempre a da própria pessoa)
                     if video.avatar != nil || (!video.channel.isEmpty && !isPlaylist) {
-                        ChannelAvatar(url: video.avatar, name: video.channel, size: 36)
+                        ChannelAvatar(url: video.avatar, name: video.channel, size: 36, channelPath: video.channelPath)
                             .modifier(OpensChannel(video: video))
                     }
                     VStack(alignment: .leading, spacing: 4) {

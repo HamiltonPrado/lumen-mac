@@ -7,6 +7,8 @@ struct ChannelAvatar: View {
     let url: URL?
     let name: String
     let size: CGFloat
+    /// Sem foto mas com o canal: vai buscá-la (AvatarResolver)
+    var channelPath: String? = nil
     @StateObject private var model = RemoteImageModel()
 
     var body: some View {
@@ -25,6 +27,7 @@ struct ChannelAvatar: View {
         .accessibilityHidden(true)
         .onAppear(perform: load)
         .onChange(of: url) { load() }
+        .onChange(of: channelPath) { load() }
     }
 
     private var placeholder: some View {
@@ -47,7 +50,17 @@ struct ChannelAvatar: View {
 
     private func load() {
         // sem foto: limpar a anterior (a vista pode ser reaproveitada noutro vídeo/canal)
-        guard let url else { model.clear(); return }
+        guard let url else {
+            model.clear()
+            guard let path = channelPath, !name.isEmpty else { return }
+            let px = Int(size * 2)
+            Task {
+                guard let found = await AvatarResolver.shared.avatar(channelPath: path, name: name),
+                      self.url == nil, self.channelPath == path else { return }
+                model.load([Self.sized(found, pixels: px), found], maxPixel: px)
+            }
+            return
+        }
         let px = Int(size * 2)   // Retina
         model.load([Self.sized(url, pixels: px), url], maxPixel: px)
     }

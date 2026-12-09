@@ -127,6 +127,10 @@ extension Browser: WKScriptMessageHandler {
                 TestMode.log("ST @\(Date().timeIntervalSince1970) t=\(st["t"] ?? "") paused=\(st["paused"] ?? "") waiting=\(st["waiting"] ?? "")")
             }
             player.apply(st)
+            if let v = lightVideo, !isCastingYouTube {   // histórico do YouTube (o embed não leva a sessão)
+                WatchHistory.shared.observe(videoId: v.id, time: player.time, paused: player.paused,
+                                            store: webView.configuration.websiteDataStore)
+            }
             if isCastingYouTube, !player.paused { playerCommand("pause") }   // a ver na TV: o Mac fica calado
             if player.live, let id = lightVideo?.id, liveVideoId != id { liveVideoId = id }
             skipSegmentIfNeeded()

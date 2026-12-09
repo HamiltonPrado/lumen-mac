@@ -10,7 +10,7 @@ struct Video: Identifiable, Hashable, Sendable {
     let meta: String        // "1,2 M visualizações · há 3 dias"
     let badge: String?      // "15:49", "Mix", "EM DIRETO"
     let thumbnail: URL?
-    let avatar: URL?
+    var avatar: URL?
     let progress: Double?   // 0...1 já visto
     var channelPath: String? = nil  // "/@canal" ou "/channel/UC…"
     /// "Sem interesse" e "Não recomendar canal" do YouTube (só nas recomendações; dizem-lhe para não sugerir)
