@@ -25,9 +25,20 @@ final class ImageLoader {
         if let img = cache.object(forKey: key) { return img }
         if let t = inflight[key] { return await t.value }
         let task = Task<NSImage?, Never> {
-            guard let (data, resp) = try? await URLSession.shared.data(from: url),
-                  (resp as? HTTPURLResponse)?.statusCode ?? 200 < 400 else { return nil }
-            return await Task.detached(priority: .utility) { Self.downsample(data, maxPixel: maxPixel) }.value
+            // até 3 tentativas: o servidor de fotos do YouTube às vezes recusa (429) ou corta quando
+            // uma página pede dezenas de imagens de uma vez; as repetições não usam a cache
+            for attempt in 0..<3 {
+                if attempt > 0 { try? await Task.sleep(for: .milliseconds(attempt * 700)) }
+                var req = URLRequest(url: url)
+                if attempt > 0 { req.cachePolicy = .reloadIgnoringLocalCacheData }
+                guard let (data, resp) = try? await URLSession.shared.data(for: req) else { continue }
+                let code = (resp as? HTTPURLResponse)?.statusCode ?? 200
+                if code == 404 || code == 410 { return nil }   // não existe: não vale a pena repetir
+                guard code < 400 else { continue }
+                if let img = await Task.detached(priority: .utility, operation: { Self.downsample(data, maxPixel: maxPixel) }).value { return img }
+            }
+            TestMode.log("IMAGEM falhou \(url.host() ?? "")")
+            return nil
         }
         inflight[key] = task
         let img = await task.value
@@ -68,7 +79,8 @@ final class RemoteImageModel: ObservableObject {
         // Baixo consumo: imagens com 60% da resolução (menos rede e menos memória; quase não se nota)
         let maxPixel = ProcessInfo.processInfo.isLowPowerModeEnabled ? max(64, requested * 3 / 5) : requested
         guard let first = urls.first else { clear(); return }
-        guard current != first else { return }
+        // a mesma imagem: nada a fazer, a não ser que tenha falhado (volta a tentar quando a vista reaparece)
+        guard current != first || failed else { return }
         current = first
         if let img = ImageLoader.shared.cached(first, maxPixel: maxPixel) { image = img; failed = false; return }
         image = nil; failed = false

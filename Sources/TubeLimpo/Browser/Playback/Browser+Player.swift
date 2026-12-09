@@ -58,10 +58,18 @@ extension Browser {
         seek(to: player.time + d)
     }
     func setVolume(_ v: Double) {
+        let v = (min(1, max(0, v)) * 100).rounded() / 100
+        player.volumeHeldUntil = Date().addingTimeInterval(1.5)
         player.volume = v; player.muted = v == 0
         playerCommand("volume", v)
     }
-    func toggleMute() { player.muted ? playerCommand("unmute") : playerCommand("mute"); player.muted.toggle() }
+    func toggleMute() {
+        // ativar o som com a barra no zero ficava em silêncio: repõe metade
+        if player.muted, player.volume == 0 { setVolume(0.5); return }
+        player.volumeHeldUntil = Date().addingTimeInterval(1.5)
+        player.muted ? playerCommand("unmute") : playerCommand("mute")
+        player.muted.toggle()
+    }
     func setRate(_ r: Double) { player.rate = r; playerCommand("rate", r); rememberRate(r) }
     func setQuality(_ q: String) { player.quality = q; playerCommand("quality", nil, q) }
 

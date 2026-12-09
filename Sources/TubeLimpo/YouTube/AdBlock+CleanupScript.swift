@@ -35,11 +35,18 @@ extension AdBlock {
             v.addEventListener('webkitplaybacktargetavailabilitychanged', (e) => { window.__tlAirAvail = e.availability === 'available'; });
           }
           const b = v.buffered;
+          // volume do leitor do YouTube (0–100), não o do <video>: esse vem reduzido pela normalização de som
+          // (100 % aparece como 0,89), e a barra de volume saltava para trás depois de mexer
+          // (o script da página escreve-o em data-tl-vol / data-tl-muted)
+          const ds = document.documentElement.dataset;
+          const apiVol = ds.tlVol === undefined ? NaN : Number(ds.tlVol);
+          const vol = isFinite(apiVol) ? Math.round(apiVol) / 100 : Math.round(v.volume * 100) / 100;
+          const muted = ds.tlMuted === undefined ? v.muted : ds.tlMuted === '1';
           const st = {
             t: Math.round(v.currentTime * 10) / 10,
             d: isFinite(v.duration) ? Math.round(v.duration * 10) / 10 : 0,
             buf: b.length ? Math.round(b.end(b.length - 1)) : 0,
-            paused: v.paused, ended: v.ended, vol: Math.round(v.volume * 100) / 100, muted: v.muted,
+            paused: v.paused, ended: v.ended, vol: vol, muted: muted,
             rate: v.playbackRate, waiting: !v.paused && v.readyState < 3,
             live: v.duration === Infinity, // NaN = ainda a carregar, não é direto
             ad: !!document.querySelector('.ad-showing'),

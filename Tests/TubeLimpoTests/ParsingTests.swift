@@ -256,3 +256,19 @@ struct FeaturesTests {
         #expect(!Browser.isSecurityKeyChallenge(nil))
     }
 }
+
+@Suite("Fotos dos canais")
+struct AvatarTests {
+    @Test("Vídeo só com o formato novo da foto (avatar → avatarViewModel)")
+    func newAvatarFormat() {
+        let root: [String: Any] = ["videoRenderer": [
+            "videoId": "dQw4w9WgXcQ",
+            "title": ["runs": [["text": "Vídeo"]]],
+            "ownerText": ["runs": [["text": "Canal"]]],
+            "avatar": ["decoratedAvatarViewModel": ["avatar": ["avatarViewModel": ["image": ["sources": [
+                ["url": "https://yt3.ggpht.com/abc=s88-c-k-c0x00ffffff-no-rj", "width": 68, "height": 68]]]]]]],
+        ]]
+        let v = HomeFeed.parse(root)
+        #expect(v.first?.avatar?.absoluteString == "https://yt3.ggpht.com/abc=s88-c-k-c0x00ffffff-no-rj")
+    }
+}

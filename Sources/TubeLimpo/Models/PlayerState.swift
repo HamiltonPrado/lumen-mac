@@ -38,6 +38,8 @@ final class PlayerState: ObservableObject {
     @Published var loop = false
     /// Enquanto se arrasta a barra de tempo, ignora o tempo relatado (evita saltos)
     var scrubbing = false
+    /// Até quando ignorar o volume que vem da página (a pessoa acabou de mexer; o leitor ainda não aplicou)
+    var volumeHeldUntil = Date.distantPast
 
     func reset() {
         time = 0; duration = 0; buffered = 0; paused = true; ended = false; waiting = false
@@ -50,8 +52,10 @@ final class PlayerState: ObservableObject {
         if let v = d["buf"] as? Double { buffered = v }
         if let v = d["paused"] as? Bool { paused = v }
         if let v = d["ended"] as? Bool { ended = v }
-        if let v = d["vol"] as? Double { volume = v }
-        if let v = d["muted"] as? Bool { muted = v }
+        if Date() >= volumeHeldUntil {
+            if let v = d["vol"] as? Double, abs(v - volume) > 0.005 { volume = v }
+            if let v = d["muted"] as? Bool, v != muted { muted = v }
+        }
         if let v = d["rate"] as? Double { rate = v }
         if let v = d["waiting"] as? Bool { waiting = v }
         if let v = d["live"] as? Bool { liveFromVideo = v; live = liveFromVideo || liveFromAPI }

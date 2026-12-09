@@ -113,6 +113,7 @@ extension HomeFeed {
             }
         }
         walk(root)
+        TestMode.log("PARSE videos=\(out.count) semFoto=\(out.filter { $0.avatar == nil && !$0.channel.isEmpty }.count)")
         return out
     }
 
@@ -190,7 +191,11 @@ extension HomeFeed {
         }) { badge = "EM DIRETO" }
         let pct = (first(key: "thumbnailOverlayResumePlaybackRenderer", in: r) as? [String: Any])?["percentDurationWatched"] as? Double
         let thumbs = ((r["thumbnail"] as? [String: Any])?["thumbnails"] as? [[String: Any]]) ?? []
-        let avatar = (first(key: "channelThumbnailWithLinkRenderer", in: r)).flatMap { bestImage(in: $0) }
+        // foto do canal: o formato antigo (channelThumbnailWithLinkRenderer) ou o novo ("avatar" →
+        // decoratedAvatarViewModel → avatarViewModel); com a sessão iniciada o YouTube às vezes só manda o novo
+        let avatar = first(key: "channelThumbnailWithLinkRenderer", in: r).flatMap { bestImage(in: $0) }
+            ?? r["avatar"].flatMap { bestImage(in: $0) }
+            ?? first(key: "avatarViewModel", in: r).flatMap { bestImage(in: $0) }
         var v = Video(
             id: videoId, playlistId: nil, title: title, channel: channel, meta: meta,
             badge: badge.isEmpty ? nil : badge,

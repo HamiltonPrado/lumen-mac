@@ -61,6 +61,15 @@ extension AdBlock {
       if (window.top !== window && location.pathname.startsWith('/embed/')) {
         const P = () => document.getElementById('movie_player');
         const V = () => document.querySelector('video');
+        // volume do leitor (0–100) num atributo: o script que relata o estado corre num mundo isolado
+        // e não vê as funções do leitor; o volume do <video> vem reduzido pela normalização de som
+        setInterval(() => {
+          const p = P();
+          if (!p || typeof p.getVolume !== 'function') return;
+          const el = document.documentElement;
+          el.dataset.tlVol = String(p.getVolume());
+          el.dataset.tlMuted = typeof p.isMuted === 'function' && p.isMuted() ? '1' : '0';
+        }, 250);
         const emitQuality = () => {
           const p = P();
           if (!p || !p.getAvailableQualityLevels) return;
