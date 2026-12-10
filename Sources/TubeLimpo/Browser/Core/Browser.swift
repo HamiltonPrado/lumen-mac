@@ -93,6 +93,7 @@ final class Browser: NSObject, ObservableObject {
         didSet {
             if lightVideo == nil { miniPlayer = false; shortsMode = false }
             if lightVideo == nil, oldValue != nil { LastSession.clear() }   // só quando se sai mesmo de um vídeo
+            if lightVideo?.id != oldValue?.id { WatchHistory.shared.finish() }   // último troço visto → YouTube
         }
     }
     /// Mini-leitor: o vídeo continua num canto enquanto se navega (mesma WebView, só mais pequena)

@@ -287,6 +287,18 @@ struct HistoryAvatarTests {
         #expect(WatchHistory.playbackURL(in: ["playbackTracking": ["videostatsPlaybackUrl": ["baseUrl": "https://s.youtube.com/x"]]]) == "https://s.youtube.com/x")
     }
 
+    @Test("Tempo visto: troço, posição, duração e estado")
+    func watchtime() {
+        let u = WatchHistory.watchtimeURL("https://www.youtube.com/api/stats/watchtime?docid=dQw4w9WgXcQ&cl=1&st=9",
+                                          cpn: "abcdefghijklmnop", start: 10, end: 30.5, duration: 213, state: "playing", elapsed: 21, final: false)
+        let q = Dictionary(uniqueKeysWithValues: URLComponents(url: u!, resolvingAgainstBaseURL: false)!.queryItems!.map { ($0.name, $0.value ?? "") })
+        #expect(q["st"] == "10.000" && q["et"] == "30.500" && q["cmt"] == "30.500")
+        #expect(q["len"] == "213.000" && q["state"] == "playing" && q["ver"] == "2" && q["cpn"] == "abcdefghijklmnop")
+        #expect(q["docid"] == "dQw4w9WgXcQ" && q["final"] == nil)
+        #expect(WatchHistory.watchtimeURL("https://evil.com/api/stats/watchtime", cpn: "x", start: 0, end: 1, duration: 1,
+                                          state: "paused", elapsed: 1, final: true) == nil)
+    }
+
     @Test("Foto de canal procurada: só o mesmo canal")
     func sameChannel() {
         let c = ChannelResult(path: "/@SorrisoMaroto", name: "Sorriso Maroto", handle: "@SorrisoMaroto", subscribers: "", avatar: nil, channelId: "UClqmzNx7-xd-5_MzdSotYKw")
@@ -310,5 +322,17 @@ struct HistoryAvatarTests {
             ]],
         ]]
         #expect(HomeFeed.parse(root).first?.avatar?.absoluteString == "https://yt3.ggpht.com/a=s88-c")
+    }
+}
+
+@Suite("Canal a partir da foto")
+struct ChannelLabelTests {
+    @Test("Nome do canal na descrição de acessibilidade da foto")
+    func label() {
+        func node(_ s: String) -> Any { ["avatarStackViewModel": ["avatars": [["avatarViewModel": ["a11yLabel": s]]]]] }
+        #expect(HomeFeed.channelFromAvatarLabel(node("Ir para o canal Ferrugem")) == "Ferrugem")
+        #expect(HomeFeed.channelFromAvatarLabel(node("Go to channel Warner Music Brasil")) == "Warner Music Brasil")
+        #expect(HomeFeed.channelFromAvatarLabel(node("Uma descrição qualquer")) == "")
+        #expect(HomeFeed.channelFromAvatarLabel(nil) == "")
     }
 }

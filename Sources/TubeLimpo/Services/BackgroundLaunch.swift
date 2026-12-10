@@ -52,6 +52,12 @@ final class BackgroundLaunch: NSObject, ObservableObject, NSApplicationDelegate 
     }
 
     /// Abrir o Lumen enquanto está escondido (Finder, Spotlight, Dock)
+    /// A fechar a app: envia o último troço visto ao histórico do YouTube
+    func applicationWillTerminate(_ notification: Notification) {
+        MainActor.assumeIsolated { WatchHistory.shared.finish() }
+        Thread.sleep(forTimeInterval: 0.4)   // dá tempo ao pedido de sair
+    }
+
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if hidden || !flag { show(); return false }
         return true

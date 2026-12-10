@@ -178,7 +178,7 @@ extension HomeFeed {
             id: videoId,
             playlistId: type.contains("PLAYLIST") ? (watch["playlistId"] as? String) : nil,
             title: title,
-            channel: lockupChannel(parts),
+            channel: { let c = lockupChannel(parts); return c.isEmpty ? channelFromAvatarLabel(meta?["image"]) : c }(),
             meta: lockupStats(parts),
             badge: badges.first.map(normalizeBadge) ?? (watchingNow(lockupStats(parts)) ? "EM DIRETO" : nil),
             thumbnail: bestImage(in: l["contentImage"] ?? [:]) ?? Video.fallbackThumb(videoId),
@@ -253,6 +253,19 @@ extension HomeFeed {
         s.range(of: #"^(e mais|and \d+ more|y \d+ más|et \d+ autres?)"#, options: .regularExpression) != nil
     }
 
+    /// Sem linha do canal (ex.: algumas prateleiras do Início e "Do teu histórico"): o nome vem na descrição
+    /// de acessibilidade da foto, "Ir para o canal Ferrugem" / "Go to channel …"
+    nonisolated static func channelFromAvatarLabel(_ node: Any?) -> String {
+        let prefixes = ["Ir para o canal ", "Aceder ao canal ", "Ir al canal ", "Go to channel ", "Accéder à la chaîne ", "Aller sur la chaîne "]
+        for case let label as String in all(key: "a11yLabel", in: node ?? [:]) + all(key: "accessibilityText", in: node ?? [:]) {
+            if let p = prefixes.first(where: { label.hasPrefix($0) }) {
+                let name = label.dropFirst(p.count).trimmingCharacters(in: .whitespaces)
+                if !name.isEmpty, name.count <= 60 { return name }
+            }
+        }
+        return ""
+    }
+
     private static func lockupChannel(_ parts: [String]) -> String {
         parts.first { !isStat($0) && !isMoreChannels($0) && $0.count <= 60 } ?? ""
     }
@@ -282,7 +295,7 @@ extension HomeFeed {
         return nil
     }
 
-    private static func all(key: String, in node: Any) -> [Any] {
+    nonisolated private static func all(key: String, in node: Any) -> [Any] {
         var out: [Any] = []
         func go(_ n: Any) {
             if let d = n as? [String: Any] {
@@ -363,22 +376,53 @@ extension HomeFeed {
 }
 
 
-/// Fotos de canal já vistas (nome → foto), para preencher vídeos que vêm sem foto
-/// (prateleiras de um só canal, cartões de artista). Só em memória, enquanto a app está aberta.
+/// Fotos de canal já vistas (nome → foto), para preencher vídeos que vêm sem foto (prateleiras de um só
+/// canal, cartões de artista, "Do teu histórico"). Fica guardada na cache do Lumen, para as fotos aparecerem
+/// logo ao abrir a app. Só fotos públicas de canais; o macOS pode apagar a cache quando precisar de espaço.
 final class AvatarMemory: @unchecked Sendable {
     static let shared = AvatarMemory()
     private let lock = NSLock()
     private var map: [String: URL] = [:]
+    private var saveScheduled = false
+    private let file: URL? = {
+        guard let dir = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
+            .appendingPathComponent(Bundle.main.bundleIdentifier ?? "local.tubelimpo.mac", isDirectory: true) else { return nil }
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir.appendingPathComponent(TestMode.isOn ? "fotos-canais-testes.json" : "fotos-canais.json")
+    }()
+
+    private init() {
+        guard let file, let data = try? Data(contentsOf: file),
+              let saved = try? JSONDecoder().decode([String: String].self, from: data) else { return }
+        map = saved.compactMapValues { s in
+            URL(string: s).flatMap { u in ["yt3.ggpht.com", "yt3.googleusercontent.com"].contains(u.host() ?? "") && u.scheme == "https" ? u : nil }
+        }
+    }
 
     func remember(_ new: [String: URL]) {
         guard !new.isEmpty else { return }
         lock.lock(); defer { lock.unlock() }
+        let before = map.count
         if map.count > 3000 { map.removeAll(keepingCapacity: true) }
-        map.merge(new) { old, _ in old }
+        map.merge(new) { _, latest in latest }   // a foto mais recente (o canal pode tê-la mudado)
+        if map.count != before || !saveScheduled { scheduleSave() }
     }
 
     func avatar(for channel: String) -> URL? {
         lock.lock(); defer { lock.unlock() }
         return map[channel]
+    }
+
+    /// Grava no máximo a cada 5 s (as páginas trazem dezenas de fotos de uma vez)
+    private func scheduleSave() {
+        guard !saveScheduled, file != nil else { return }
+        saveScheduled = true
+        DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 5) { [self] in
+            lock.lock()
+            let snapshot = map.mapValues(\.absoluteString)
+            saveScheduled = false
+            lock.unlock()
+            if let file, let data = try? JSONEncoder().encode(snapshot) { try? data.write(to: file, options: .atomic) }
+        }
     }
 }

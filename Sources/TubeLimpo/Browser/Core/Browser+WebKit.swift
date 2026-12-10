@@ -128,8 +128,8 @@ extension Browser: WKScriptMessageHandler {
             }
             player.apply(st)
             if let v = lightVideo, !isCastingYouTube {   // histórico do YouTube (o embed não leva a sessão)
-                WatchHistory.shared.observe(videoId: v.id, time: player.time, paused: player.paused,
-                                            store: webView.configuration.websiteDataStore)
+                WatchHistory.shared.observe(videoId: v.id, time: player.time, duration: player.duration,
+                                            paused: player.paused || player.waiting, store: webView.configuration.websiteDataStore)
             }
             if isCastingYouTube, !player.paused { playerCommand("pause") }   // a ver na TV: o Mac fica calado
             if player.live, let id = lightVideo?.id, liveVideoId != id { liveVideoId = id }
