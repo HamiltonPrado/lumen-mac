@@ -16,13 +16,7 @@ struct DescriptionCard: View {
                         .font(.system(size: 13, weight: .semibold))
                     if !info.chapters.isEmpty {
                         // fechado: o capítulo que está a tocar; aberto: quantos há
-                        Group {
-                            if !state.expanded, let now = browser.player.chapter(at: browser.player.time) {
-                                Label(now.title, systemImage: "list.bullet")
-                            } else {
-                                Label("\(info.chapters.count) capítulos", systemImage: "list.bullet")
-                            }
-                        }
+                        CurrentChapterLabel(player: browser.player, count: info.chapters.count, showCurrent: !state.expanded)
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -128,6 +122,21 @@ private struct ChapterStrip: View {
             .help("Saltar para “\(c.title)”")
             .accessibilityLabel("\(c.title), \(PlayerState.spoken(c.start))")
             .accessibilityAddTraits(isCurrent ? .isSelected : [])
+        }
+    }
+}
+
+/// Fechado: o capítulo que está a tocar (acompanha o leitor); aberto: quantos capítulos há
+private struct CurrentChapterLabel: View {
+    @ObservedObject var player: PlayerState
+    let count: Int
+    let showCurrent: Bool
+
+    var body: some View {
+        if showCurrent, let now = player.chapter(at: player.time) {
+            Label(now.title, systemImage: "list.bullet")
+        } else {
+            Label("\(count) capítulos", systemImage: "list.bullet")
         }
     }
 }

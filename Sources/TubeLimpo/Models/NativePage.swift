@@ -162,6 +162,12 @@ final class PageModel: ObservableObject {
     @Published private(set) var tabPages: [String: ChannelTabPage] = [:]
     @Published private(set) var loadingMore = false
     @Published private(set) var sorting = false
+    /// A pesquisa no canal está à espera da resposta
+    @Published private(set) var searchingChannel = false
+    /// Separadores que não deu para carregar (mostram "Tentar novamente"; não ficam guardados como vazios)
+    @Published private(set) var failedTabs: Set<String> = []
+    /// Muda a cada ordenação: respostas de "carregar mais" pedidas antes já não contam
+    private var tabGeneration: [String: Int] = [:]
     /// Pesquisa no canal: nil = sem pesquisa; [] enquanto não chega
     @Published private(set) var channelResults: [Video]?
     @Published var channelQuery = ""
@@ -188,6 +194,7 @@ final class PageModel: ObservableObject {
 
     private func clearTabs() {
         tabs = []; tab = ""; tabPages = [:]; channelResults = nil; channelQuery = ""; browseId = nil; searchParams = nil
+        failedTabs = []; searchingChannel = false; tabGeneration = [:]
     }
 
     private func saveTabs() {
@@ -196,13 +203,15 @@ final class PageModel: ObservableObject {
     }
 
     func selectTab(_ name: String, store: WKWebsiteDataStore) {
-        channelResults = nil; channelQuery = ""
+        channelResults = nil; channelQuery = ""; searchingChannel = false
+        failedTabs.remove(name)
         withAnimation(.smooth(duration: 0.2)) { tab = name }
         guard tabPages[name] == nil, let id = browseId, let t = tabs.first(where: { $0.name == name }) else { saveTabs(); return }
         let key = current
         Task {
-            let page = await HomeFeed.channelTab(browseId: id, tab: t, store: store) ?? ChannelTabPage()
+            let page = await HomeFeed.channelTab(browseId: id, tab: t, store: store)
             guard current == key else { return }
+            guard let page else { failedTabs.insert(name); return }   // falhou: pode tentar outra vez
             withAnimation(.easeOut(duration: 0.2)) { tabPages[name] = page }
             saveTabs()
         }
@@ -213,10 +222,12 @@ final class PageModel: ObservableObject {
         guard !loadingMore, channelResults == nil, let page = tabPages[tab], let token = page.next else { return }
         loadingMore = true
         let name = tab, key = current, shorts = tabs.first { $0.name == name }?.isShorts ?? false
+        let gen = tabGeneration[name, default: 0]
         Task {
             let more = await HomeFeed.channelMore(token: token, shorts: shorts, store: store)
             loadingMore = false
-            guard current == key, var p = tabPages[name] else { return }
+            // entretanto mudou a ordenação: esta página era da lista antiga
+            guard current == key, tabGeneration[name, default: 0] == gen, var p = tabPages[name] else { return }
             let known = Set(p.videos.map(\.id))
             p.videos += (more?.videos ?? []).filter { !known.contains($0.id) }
             p.next = more?.next
@@ -233,10 +244,13 @@ final class PageModel: ObservableObject {
         p.videos = []; p.next = nil
         tabPages[name] = p
         sorting = true
+        let gen = tabGeneration[name, default: 0] + 1
+        tabGeneration[name] = gen
         Task {
             let fresh = await HomeFeed.channelMore(token: s.token, shorts: shorts, store: store)
+            // carregou noutra ordenação entretanto: fica a mais recente
+            guard current == key, tabGeneration[name, default: 0] == gen, var q = tabPages[name] else { return }
             sorting = false
-            guard current == key, var q = tabPages[name] else { return }
             q.videos = fresh?.videos ?? []; q.next = fresh?.next
             withAnimation(.easeOut(duration: 0.2)) { tabPages[name] = q }
             saveTabs()
@@ -248,15 +262,27 @@ final class PageModel: ObservableObject {
         let q = channelQuery.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty, let id = browseId, let params = searchParams else { channelResults = nil; return }
         channelResults = []
+        searchingChannel = true
         let key = current
         Task {
             let found = await HomeFeed.channelSearch(browseId: id, params: params, query: q, store: store) ?? []
             guard current == key, channelQuery.trimmingCharacters(in: .whitespaces) == q else { return }
+            searchingChannel = false
             withAnimation(.easeOut(duration: 0.2)) { channelResults = found }
         }
     }
 
-    func clearChannelSearch() { channelQuery = ""; channelResults = nil }
+    func clearChannelSearch() { channelQuery = ""; channelResults = nil; searchingChannel = false }
+
+    /// Linhas de vídeos para andar com as setas (o que está no ecrã: separador do canal ou canal escolhido)
+    func navigationRows(columns: Int) -> [[Video]]? {
+        if let r = channelResults { return r.chunked(columns) }
+        if !tabs.isEmpty, let p = tabPages[tab] {
+            return p.sections.isEmpty ? p.videos.chunked(columns) : p.sections.map(\.videos)
+        }
+        if channelFilter != nil { return visibleVideos.chunked(columns) }
+        return nil
+    }
 
     /// Os vídeos a mostrar, com o canal escolhido nas Subscrições
     var visibleVideos: [Video] {

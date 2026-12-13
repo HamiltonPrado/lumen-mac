@@ -10,6 +10,7 @@ extension Browser {
             return ([home.hero] + home.shelves.map(\.videos)).filter { !$0.isEmpty }
         }
         guard nativePage != nil else { return [] }
+        if let rows = pages.navigationRows(columns: gridColumns) { return rows.filter { !$0.isEmpty } }
         if !pages.shelves.isEmpty { return pages.shelves.map(\.videos).filter { !$0.isEmpty } }
         return pages.videos.chunked(gridColumns)
     }

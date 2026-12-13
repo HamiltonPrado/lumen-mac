@@ -37,6 +37,9 @@ struct ChannelTabBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            // em janelas estreitas os separadores deslizam (altura fixa: uma fila horizontal sem altura
+            // dentro da página entra em ciclo de layout)
+            ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 24) {
                 ForEach(model.tabs) { t in
                     let on = model.tab == t.name && model.channelResults == nil
@@ -54,9 +57,11 @@ struct ChannelTabBar: View {
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
                 if model.canSearchChannel { search }
-                Spacer(minLength: 0)
             }
             .padding(.horizontal, 40)
+            .fixedSize()
+            }
+            .frame(height: 42)
             Divider().padding(.horizontal, 40)
         }
         .animation(.smooth(duration: 0.2), value: model.tab)
@@ -109,8 +114,12 @@ struct ChannelTabContent: View {
 
     var body: some View {
         if let results = model.channelResults {
-            if results.isEmpty && !model.channelQuery.isEmpty {
+            if model.searchingChannel {
                 placeholderGrid
+            } else if results.isEmpty {
+                StateView(symbol: "magnifyingglass", title: L("Sem resultados para “%@”", model.channelQuery),
+                          message: L("Experimenta outras palavras.")) { EmptyView() }
+                    .padding(.top, 24)
             } else {
                 grid(results, shorts: false)
             }
@@ -146,6 +155,13 @@ struct ChannelTabContent: View {
                     }
                 }
             }
+        } else if model.failedTabs.contains(model.tab) {
+            StateView(symbol: "wifi.exclamationmark", title: L("Não foi possível carregar %@", current?.title ?? ""),
+                      message: L("Verifica a ligação à Internet e tenta novamente."), tint: .orange) {
+                Button("Tentar novamente", systemImage: "arrow.clockwise") { model.selectTab(model.tab, store: store) }
+                    .buttonStyle(.borderedProminent)
+            }
+            .padding(.top, 24)
         } else {
             placeholderGrid
         }

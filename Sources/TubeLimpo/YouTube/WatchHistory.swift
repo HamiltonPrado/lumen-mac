@@ -30,6 +30,8 @@ final class WatchHistory {
     }
     private var marked: Set<String> = []
     private var session: Session?
+    /// O último vídeo que começou a ser registado (a resposta do YouTube pode chegar depois de se mudar de vídeo)
+    private var pending: String?
 
     /// Chamado a cada atualização do leitor
     func observe(videoId: String, time: Double, duration: Double, paused: Bool, store: WKWebsiteDataStore) {
@@ -37,6 +39,7 @@ final class WatchHistory {
         if session == nil {
             guard !paused, time >= Self.minimumSeconds, !marked.contains(videoId) else { return }
             marked.insert(videoId)
+            pending = videoId
             Task { await start(videoId, time: time, duration: duration, store: store) }
             return
         }
@@ -61,6 +64,7 @@ final class WatchHistory {
     func finish() {
         guard var s = session else { return }
         session = nil
+        pending = nil
         marked.remove(s.id)   // voltar a este vídeo mais tarde conta como reprodução nova (como no site)
         if !s.lastPaused { send(&s, end: s.lastTime, state: "paused", final: true) }
     }
@@ -76,8 +80,10 @@ final class WatchHistory {
         let cpn = Self.newCPN()
         let header = cookies.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
         if let url = Self.markURL(base, cpn: cpn) { fire(url, cookies: header, what: "HISTORICO") }
-        // o leitor pode já ter mudado de vídeo enquanto se esperava pela resposta
-        guard session == nil else { return }
+        // o leitor pode já ter mudado de vídeo enquanto se esperava pela resposta: então este fica só marcado
+        // como visto (a sessão de tempo é do vídeo que está a tocar)
+        guard session == nil, pending == id else { return }
+        pending = nil
         session = Session(id: id, cpn: cpn, watchtime: Self.trackingURL(in: root, "videostatsWatchtimeUrl"),
                           cookies: header, segmentStart: time, lastTime: time, duration: duration)
     }

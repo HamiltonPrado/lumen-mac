@@ -135,7 +135,8 @@ struct NativePageView: View {
             .padding(.bottom, 40)
         }
         .onChange(of: browser.keySelection) {
-            guard let id = browser.keySelection, model.videos.contains(where: { $0.id == id }) else { return }
+            let shown = model.navigationRows(columns: 1).map { Array($0.joined()) } ?? model.videos
+            guard let id = browser.keySelection, shown.contains(where: { $0.id == id }) else { return }
             withAnimation(.smooth) { proxy.scrollTo(id, anchor: .center) }
         }
         // quantas colunas cabem (mínimo 260 + espaço 24, margens 40+40): para ↑ ↓ saltarem uma linha
