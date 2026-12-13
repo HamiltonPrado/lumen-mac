@@ -82,11 +82,14 @@ extension Browser {
                     pages.videos.contains { $0.channelPath?.lowercased() == c.path.lowercased() || $0.channel == c.name }
                 }
                 print("SUBSROW canais=\(subs.channels.count) novos=\(subs.channels.filter(\.hasNew).count) vídeos=\(pages.videos.count) canal-com-vídeos=\(withVideos != nil)")
-                pages.channelFilter = withVideos
+                let feedCount = pages.videos.filter { $0.channel == withVideos?.name }.count
+                print("SUBSROW no feed: \(feedCount) vídeo(s) do canal")
+                pages.pickChannel(withVideos, store: webView.configuration.websiteDataStore)
             }
-            if i == 10 {
-                print("SUBSROW filtrado: \(pages.visibleVideos.count) de \(pages.videos.count), todos do canal=\(pages.visibleVideos.allSatisfy { $0.channel == pages.channelFilter?.name })")
-                pages.channelFilter = nil
+            if i == 12 {
+                print("SUBSROW canal escolhido: \(pages.channelVideos.map { "\($0.count) vídeos" } ?? "a carregar"), todos do canal=\(pages.visibleVideos.allSatisfy { $0.channel == pages.channelFilter?.name })")
+                pages.pickChannel(nil, store: webView.configuration.websiteDataStore)
+                print("SUBSROW todos: \(pages.visibleVideos.count)")
             }
             fflush(stdout)
         }

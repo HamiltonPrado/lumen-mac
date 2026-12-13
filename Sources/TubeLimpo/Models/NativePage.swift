@@ -107,7 +107,7 @@ final class PageModel: ObservableObject {
 
     /// Mudou de conta: esquece tudo
     func clearAll() {
-        cache = [:]; videos = []; shelves = []; channel = nil; channels = []; phase = .idle; current = ""; historyQuery = ""; channelFilter = nil
+        cache = [:]; videos = []; shelves = []; channel = nil; channels = []; phase = .idle; current = ""; historyQuery = ""; channelFilter = nil; channelVideos = nil; channelCache = [:]
     }
 
     /// Esquece a cópia guardada (ex.: depois de subscrever, as Subscrições mudam)
@@ -116,11 +116,37 @@ final class PageModel: ObservableObject {
     /// Filtros da pesquisa (data, duração, tipo); voltam ao normal em cada pesquisa nova
     @Published var filter = SearchFilter()
     /// Subscrições: só os vídeos deste canal (nil = todos)
-    @Published var channelFilter: SubChannel?
+    @Published private(set) var channelFilter: SubChannel?
+    /// Os vídeos recentes do canal escolhido (separador "Vídeos" do canal); nil enquanto chegam
+    @Published private(set) var channelVideos: [Video]?
+    private var channelCache: [String: (date: Date, videos: [Video])] = [:]
 
-    /// Os vídeos a mostrar, com o canal escolhido nas Subscrições
-    var visibleVideos: [Video] {
-        guard let c = channelFilter else { return videos }
+    /// Escolhe um canal na fila das Subscrições (nil = todos) e vai buscar os vídeos recentes dele:
+    /// o feed das Subscrições só traz alguns de cada canal
+    func pickChannel(_ c: SubChannel?, store: WKWebsiteDataStore) {
+        channelFilter = c
+        channelVideos = nil
+        guard let c else { return }
+        if let hit = channelCache[c.id], Date().timeIntervalSince(hit.date) < 300 { channelVideos = hit.videos; return }
+        Task {
+            let (cookie, _) = await HomeFeed.cookieHeader(from: store)
+            let root = try? await HomeFeed.fetchRoot(path: c.path + "/videos", cookie: cookie)
+            var found = await Task.detached(priority: .userInitiated) { root.map(HomeFeed.parse) ?? [] }.value
+            // a página do canal não repete o canal em cada vídeo: completa-o para os cartões
+            for i in found.indices {
+                if found[i].channel.isEmpty { found[i].channel = c.name }
+                if found[i].channelPath == nil { found[i].channelPath = c.path }
+                if found[i].avatar == nil { found[i].avatar = c.avatar }
+            }
+            if found.isEmpty { found = feedVideos(of: c) }   // não deu para ler: ficam os do feed
+            else { channelCache[c.id] = (Date(), found) }
+            guard channelFilter?.id == c.id else { return }
+            withAnimation(.easeOut(duration: 0.2)) { channelVideos = found }
+        }
+    }
+
+    /// Os vídeos do feed das Subscrições que são deste canal
+    private func feedVideos(of c: SubChannel) -> [Video] {
         let path = c.path.lowercased(), id = "/channel/" + c.id.lowercased()
         return videos.filter { v in
             if let p = v.channelPath?.lowercased() { return p == path || p == id }
@@ -128,11 +154,17 @@ final class PageModel: ObservableObject {
         }
     }
 
+    /// Os vídeos a mostrar, com o canal escolhido nas Subscrições
+    var visibleVideos: [Video] {
+        guard channelFilter != nil else { return videos }
+        return channelVideos ?? []
+    }
+
     func load(_ page: NativePage, store: WKWebsiteDataStore, force: Bool = false) {
         var key = page.key
         if case .search = page { key += "|" + filter.code }
         let filter = self.filter
-        if key != current { channelFilter = nil }
+        if key != current { channelFilter = nil; channelVideos = nil }
         current = key
         if !force, let c = cache[key], Date().timeIntervalSince(c.date) < 300 {
             videos = c.videos; shelves = c.shelves; channel = c.channel; channels = c.channels; phase = .loaded

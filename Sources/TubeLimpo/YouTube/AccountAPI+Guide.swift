@@ -71,6 +71,8 @@ final class SubscribedChannels: ObservableObject {
     static let shared = SubscribedChannels()
     @Published private(set) var channels: [SubChannel] = []
     @Published private(set) var loaded = false
+    /// Canais que tinham vídeos novos quando a lista chegou (para a ordem da fila não mudar ao abri-los)
+    private(set) var newAtLoad: Set<String> = []
     private var last: Date?
     private var loading = false
     /// Canais abertos nesta sessão: o ponto azul não volta até o site dizer que há outro vídeo novo
@@ -85,7 +87,10 @@ final class SubscribedChannels: ObservableObject {
             loading = false
             last = Date()
             withAnimation(.smooth(duration: 0.25)) {
-                if let list { channels = list.map { c in var c = c; if seen.contains(c.id) { c.hasNew = false }; return c } }
+                if let list {
+                    channels = list.map { c in var c = c; if seen.contains(c.id) { c.hasNew = false }; return c }
+                    newAtLoad = Set(channels.filter(\.hasNew).map(\.id))
+                }
                 loaded = true
             }
         }
@@ -99,5 +104,5 @@ final class SubscribedChannels: ObservableObject {
     }
 
     /// Mudou de conta ou terminou a sessão
-    func clear() { channels = []; loaded = false; last = nil; seen = [] }
+    func clear() { channels = []; loaded = false; last = nil; seen = []; newAtLoad = [] }
 }

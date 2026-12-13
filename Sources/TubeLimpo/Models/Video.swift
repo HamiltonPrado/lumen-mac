@@ -6,7 +6,7 @@ struct Video: Identifiable, Hashable, Sendable {
     let id: String          // videoId
     let playlistId: String?
     let title: String
-    let channel: String
+    var channel: String
     let meta: String        // "1,2 M visualizações · há 3 dias"
     let badge: String?      // "15:49", "Mix", "EM DIRETO"
     let thumbnail: URL?

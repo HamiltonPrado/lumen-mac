@@ -87,10 +87,23 @@ struct NativePageView: View {
                                 ChannelResultsRow(channels: Array(model.channels.prefix(3)))
                             }
                         }
-                        if let c = model.channelFilter, model.visibleVideos.isEmpty {
+                        if model.channelFilter != nil, model.channelVideos == nil {
+                            // a buscar os vídeos do canal
+                            LazyVGrid(columns: columns, alignment: .leading, spacing: 32) {
+                                ForEach(0..<8, id: \.self) { _ in
+                                    VStack(alignment: .leading, spacing: 12) {
+                                        RoundedRectangle(cornerRadius: 12).fill(.primary.opacity(0.06)).aspectRatio(16 / 9, contentMode: .fit)
+                                        RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.06)).frame(width: 200, height: 15)
+                                        RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.04)).frame(width: 120, height: 13)
+                                    }
+                                }
+                            }
+                            .shimmer()
+                            .padding(.horizontal, 40)
+                        } else if let c = model.channelFilter, model.visibleVideos.isEmpty {
                             // nas Subscrições só vêm os vídeos recentes: o resto está na página do canal
                             StateView(symbol: "rectangle.stack", title: L("Sem vídeos recentes de %@", c.name),
-                                      message: L("As Subscrições só mostram os vídeos mais recentes.")) {
+                                      message: L("Não foi possível carregar os vídeos deste canal.")) {
                                 Button("Abrir o canal", systemImage: "person.crop.square") { browser.openChannel(c.path, name: c.name) }
                                     .buttonStyle(.borderedProminent)
                             }
@@ -173,8 +186,12 @@ struct SubscriptionChannelsRow: View {
     @ObservedObject var model: PageModel
     @ObservedObject private var subs = SubscribedChannels.shared
 
-    /// Primeiro os que têm vídeos novos; dentro de cada grupo, a ordem do site
-    private var ordered: [SubChannel] { subs.channels.filter(\.hasNew) + subs.channels.filter { !$0.hasNew } }
+    /// Primeiro os que tinham vídeos novos quando a lista chegou (a ordem não muda ao abrir um canal,
+    /// para o escolhido não saltar para outro sítio da fila)
+    private var ordered: [SubChannel] {
+        let first = subs.newAtLoad
+        return subs.channels.filter { first.contains($0.id) } + subs.channels.filter { !first.contains($0.id) }
+    }
 
     var body: some View {
         let list = ordered
@@ -202,13 +219,13 @@ struct SubscriptionChannelsRow: View {
                                 .font(.system(size: 20, weight: .medium))
                                 .frame(width: AvatarSize.tile, height: AvatarSize.tile)
                                 .background(.primary.opacity(0.08), in: Circle())
-                        } action: { model.channelFilter = nil }
+                        } action: { model.pickChannel(nil, store: store) }
                     } else {
                         let c = list[i - 1]
                         tile(selected: model.channelFilter?.id == c.id, title: c.name, dot: c.hasNew, label: c.name) {
                             ChannelAvatar(url: c.avatar, name: c.name, size: AvatarSize.tile)
                         } action: {
-                            model.channelFilter = model.channelFilter?.id == c.id ? nil : c
+                            model.pickChannel(model.channelFilter?.id == c.id ? nil : c, store: store)
                             subs.markSeen(path: c.path)
                         }
                     }
@@ -220,6 +237,8 @@ struct SubscriptionChannelsRow: View {
         .animation(.smooth(duration: 0.25), value: subs.loaded)
         .task { subs.refresh(store: browser.webView.configuration.websiteDataStore) }
     }
+
+    private var store: WKWebsiteDataStore { browser.webView.configuration.websiteDataStore }
 
     private func tile<Img: View>(selected: Bool, title: String, dot: Bool, label: String,
                                  @ViewBuilder image: () -> Img, action: @escaping () -> Void) -> some View {
