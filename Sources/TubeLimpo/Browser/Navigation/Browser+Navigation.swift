@@ -23,6 +23,8 @@ extension Browser {
     /// Volta ao ecrã de vídeo a partir do mini-leitor.
     func expandMini() {
         guard let v = lightVideo else { return }
+        let from = currentPlace
+        defer { recordMove(from: from) }
         origin = nativePage
         withAnimation(.smooth(duration: 0.35)) { showingHome = false; nativePage = nil; miniPlayer = false }
         title = v.title
@@ -48,13 +50,17 @@ extension Browser {
         }
         if case .channel(let path, _)? = NativePage.forPath(d.path) { show(.channel(path: path, name: d.title)); return }
         if let p = NativePage.forPath(d.path) { show(p); return }
+        rememberBeforeWeb()
         leaveNative()
         lightVideo = nil
         webView.load(URLRequest(url: d.url))
     }
 
     /// Mostra uma página nativa e liberta a página do YouTube da memória.
-    func show(_ p: NativePage, force: Bool = false) {
+    /// - Parameter from: de onde se veio, se já tiver mudado antes (a pesquisa muda o filtro primeiro)
+    func show(_ p: NativePage, force: Bool = false, from: Place?? = nil) {
+        let from = from ?? currentPlace
+        defer { recordMove(from: from) }
         keySelection = nil
         let keepVideo = enterMiniIfWatching()
         withAnimation(.easeInOut(duration: 0.2)) {
@@ -74,6 +80,8 @@ extension Browser {
     /// - Parameter keepPlace: com o mini-leitor ativo, troca o vídeo sem sair da página onde se está
     func open(_ v: Video, keepPlace: Bool = false) {
         if openPlaylistPage(v) { return }
+        let from = currentPlace
+        defer { recordMove(from: from) }
         if shortsMode, !shorts.contains(v.id) { shortsMode = false }   // abriu um vídeo normal: sai dos Shorts
         if let cur = lightVideo, cur.id != v.id, !goingBack {
             playedStack.append(cur)
@@ -203,6 +211,7 @@ extension Browser {
     /// Abre uma página no site completo do YouTube, de propósito (sem a trocar pela nativa).
     func openWebPath(_ path: String) {
         guard let url = HomeFeed.youtubeURL(path) else { return }
+        rememberBeforeWeb()
         leaveNative()
         lightVideo = nil
         allowFullWatchOnce = true
@@ -212,6 +221,7 @@ extension Browser {
     /// Página completa do vídeo atual (comentários, descrição) — mais pesada.
     func openFullPage() {
         guard let v = lightVideo else { return }
+        rememberBeforeWeb()
         allowFullWatchOnce = true
         withAnimation(.easeInOut(duration: 0.2)) { lightVideo = nil }
         webView.load(URLRequest(url: v.watchURL))
@@ -221,6 +231,7 @@ extension Browser {
         if path == "/" { showHome(); return }
         if let p = NativePage.forPath(path) { show(p); return }
         guard let url = HomeFeed.youtubeURL(path) else { return }
+        rememberBeforeWeb()
         leaveNative()
         lightVideo = nil
         webView.load(URLRequest(url: url))
@@ -228,6 +239,8 @@ extension Browser {
 
     /// Mostra o Início nativo e descarrega a página do YouTube (liberta a maior parte da RAM).
     func showHome(forceRefresh: Bool = false) {
+        let from = currentPlace
+        defer { recordMove(from: from) }
         keySelection = nil
         let keepVideo = enterMiniIfWatching()
         withAnimation(.easeInOut(duration: 0.2)) {
@@ -249,33 +262,39 @@ extension Browser {
 
     // MARK: - Voltar / avançar / pesquisar
 
-    var backEnabled: Bool { !showingHome }  // de uma página nativa, "Voltar" vai para o Início
-    var forwardEnabled: Bool { canGoForward }
+    var backEnabled: Bool { !backPlaces.isEmpty || !showingHome }
+    var forwardEnabled: Bool { currentPlace == nil ? (canGoForward || !forwardPlaces.isEmpty) : !forwardPlaces.isEmpty }
 
-    /// Voltar: dentro do YouTube segue o histórico; no início do histórico regressa ao Início nativo.
+    /// Voltar: nos ecrãs nativos segue o histórico da app; no site do YouTube segue o do site
+    /// e, no início dele, regressa ao ecrã nativo de onde se veio.
     func goBack() {
-        guard !showingHome else { return }
-        if nativePage != nil {  // página nativa → página de onde se veio, ou Início
-            if let o = origin { origin = nil; show(o) } else { showHome() }
-            return
-        }
+        if shortsMode { exitShorts(); return }
+        if currentPlace != nil { _ = goBackPlace(); return }
         if let b = webView.backForwardList.backItem, b.url.absoluteString != "about:blank" {
             let backIsLight = b.url.host() == "player.tubelimpo.local"
             if !backIsLight { withAnimation(.easeInOut(duration: 0.2)) { lightVideo = nil } }
             webView.goBack()
-        } else if let o = origin {
-            origin = nil
-            show(o)
         } else {
-            showHome()
+            let prev = backPlaces.popLast() ?? .home
+            visit(prev)
         }
     }
 
     func goForward() {
-        guard webView.canGoForward else { return }
-        leaveNative()
-        if webView.backForwardList.forwardItem?.url.host() != "player.tubelimpo.local" { lightVideo = nil }
-        webView.goForward()
+        if currentPlace == nil, webView.canGoForward {
+            leaveNative()
+            if webView.backForwardList.forwardItem?.url.host() != "player.tubelimpo.local" { lightVideo = nil }
+            webView.goForward()
+            return
+        }
+        _ = goForwardPlace()
+    }
+
+    /// Ao sair para o site completo: guarda o ecrã nativo para o Voltar
+    func rememberBeforeWeb() {
+        guard !navigatingHistory, let cur = currentPlace else { return }
+        backPlaces.append(cur)
+        forwardPlaces.removeAll()
     }
 
     func reload() {
@@ -296,8 +315,9 @@ extension Browser {
         let q = text.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return }
         library.remember(search: q)
+        let from = currentPlace
         pages.filter = SearchFilter()   // cada pesquisa nova começa sem filtros
-        show(.search(q))
+        show(.search(q), from: from)
     }
 }
 

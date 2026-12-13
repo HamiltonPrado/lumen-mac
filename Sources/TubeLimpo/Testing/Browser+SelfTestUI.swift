@@ -92,6 +92,41 @@ extension Browser {
                 fflush(stdout)
             }
         }
+        if env["TL_TEST_HISTORY"] == "1" {
+            // duas pesquisas, um canal e um vídeo; Voltar/Avançar têm de seguir esse caminho
+            func here() -> String {
+                switch currentPlace {
+                case .home?: return "Início"
+                case .page(let p, _)?: if case .search(let q) = p { return "pesquisa '\(q)'" }; return "página '\(p.title)'"
+                case .video?: return "vídeo"
+                case nil: return "-"
+                }
+            }
+            func step(_ what: String, _ act: () -> Void) {
+                act()
+                print("HISTORY \(what) → \(here()) · voltar=\(backPlaces.count) avançar=\(forwardPlaces.count) botões=\(backEnabled ? "◀︎" : "·")\(forwardEnabled ? "▶︎" : "·") caixa='\(query)'")
+            }
+            switch i {
+            case 3: step("pesquisa iphone") { query = "iphone"; search("iphone") }
+            case 4: step("pesquisa macbook") { query = "macbook"; search("macbook") }
+            case 5: step("canal") { openChannel("/@MKBHD", name: "MKBHD") }
+            case 6:
+                step("voltar") { goBack() }
+                step("voltar") { goBack() }
+            case 7: step("avançar") { goForward() }
+            case 8: if let v = pages.videos.first { step("abre vídeo") { open(v) } }
+            case 9: step("voltar") { goBack() }
+            case 10:
+                step("voltar") { goBack() }
+                step("voltar") { goBack() }
+                step("voltar") { goBack() }
+            case 11:
+                step("avançar") { goForward() }
+                step("pesquisa nova") { search("ipad") }
+            default: break
+            }
+            fflush(stdout)
+        }
         if env["TL_TEST_KEYNAV"] == "1" {
             func key(_ code: UInt16) {
                 if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,

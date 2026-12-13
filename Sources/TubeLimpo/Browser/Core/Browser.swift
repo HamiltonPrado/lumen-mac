@@ -71,6 +71,10 @@ final class Browser: NSObject, ObservableObject {
     @Published var nativePage: NativePage?
     /// Página nativa de onde se saiu (para o "Voltar" regressar a ela)
     var origin: NativePage?
+    /// Histórico de Voltar / Avançar (Browser+BackForward)
+    @Published var backPlaces: [Place] = []
+    @Published var forwardPlaces: [Place] = []
+    var navigatingHistory = false
     /// Início ou página nativa no ecrã: a WebView está escondida e pode ser libertada
     var nativeVisible: Bool { showingHome || nativePage != nil }
     var isWatching: Bool { lightVideo != nil || url?.path() == "/watch" }
