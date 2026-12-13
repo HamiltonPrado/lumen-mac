@@ -1,79 +1,134 @@
 import SwiftUI
 
-/// Gosto, Ver mais tarde, link e "mais" numa só cápsula (em vez de quatro botões soltos)
+/// Ações por baixo do vídeo: Gosto (com o número), Guardar em Ver mais tarde, Partilhar e "mais".
+/// Cada uma é uma cápsula com nome (como no site); o que está ativo fica preenchido.
+/// Em janelas estreitas os nomes saem e ficam só os ícones.
 struct ActionCapsule: View {
     @EnvironmentObject var browser: Browser
     @ObservedObject var actions: VideoActionsModel
     let video: Video
 
     var body: some View {
-        HStack(spacing: 0) {
-            AccountButtons.Like(model: browser.actions, videoId: video.id)
-                .buttonStyle(CapsuleSegmentStyle())
-            if actions.state?.videoId == video.id { divider }
-            if browser.home.loggedIn {
-                let saved = browser.isInWatchLater(video.id)
-                Button { browser.toggleWatchLater(video) } label: {
-                    Image(systemName: saved ? "clock.fill" : "clock")
-                        .foregroundStyle(saved ? Color.accentColor : .primary)
-                        .contentTransition(.symbolEffect(.replace))
-                }
-                .buttonStyle(CapsuleSegmentStyle())
-                .help(saved ? "Remover de Ver mais tarde" : "Guardar em Ver mais tarde")
-                .accessibilityLabel(saved ? "Guardado em Ver mais tarde" : "Guardar em Ver mais tarde")
-                divider
-            }
-            Button { ShareMenu.popUp(video: video, browser: browser) } label: { Image(systemName: "square.and.arrow.up") }
-                .buttonStyle(CapsuleSegmentStyle())
-                .help("Partilhar ou copiar o link")
-                .accessibilityLabel("Partilhar")
-            divider
-            Button {
-                let menu = NSMenu()
-                if browser.home.loggedIn {
-                    menu.addItem(ClosureItem(L("Guardar em playlist…"), symbol: "folder.badge.plus") { browser.saveToPlaylist(video) })
-                }
-                menu.addItem(ClosureItem(L("Abrir no navegador"), symbol: "safari") { NSWorkspace.shared.open(video.watchURL) })
-                menu.addItem(.separator())
-                menu.addItem(ClosureItem(L("Página completa do YouTube"), symbol: "arrow.up.right.square") { browser.openFullPage() })
-                menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
-            } label: {
-                Image(systemName: "ellipsis")
-            }
-            .buttonStyle(CapsuleSegmentStyle())
-            .help("Mais opções")
-            .accessibilityLabel("Mais opções")
+        ViewThatFits(in: .horizontal) {
+            row(labels: true)
+            row(labels: false)
         }
-        .font(.system(size: 14, weight: .medium))
-        .background(.primary.opacity(0.07), in: Capsule())
-        .overlay(Capsule().strokeBorder(.primary.opacity(0.06), lineWidth: 0.5))
+    }
+
+    private func row(labels: Bool) -> some View {
+        HStack(spacing: 8) {
+            like(labels: labels)
+            if browser.home.loggedIn { watchLater(labels: labels) }
+            Button { ShareMenu.popUp(video: video, browser: browser) } label: {
+                ActionLabel(symbol: "square.and.arrow.up", title: labels ? L("Partilhar") : nil)
+            }
+            .buttonStyle(ActionPillStyle())
+            .help("Partilhar ou copiar o link")
+            .accessibilityLabel("Partilhar")
+            Button { more() } label: { ActionLabel(symbol: "ellipsis", title: nil) }
+                .buttonStyle(ActionPillStyle(round: true))
+                .help("Mais opções")
+                .accessibilityLabel("Mais opções")
+        }
         .fixedSize()
     }
 
-    private var divider: some View {
-        Rectangle().fill(.primary.opacity(0.12)).frame(width: 1, height: 18)
+    @ViewBuilder private func like(labels: Bool) -> some View {
+        if let s = actions.state, s.videoId == video.id {
+            Button { browser.toggleLike() } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: s.liked ? "hand.thumbsup.fill" : "hand.thumbsup")
+                        .symbolEffect(.bounce, value: s.liked)
+                        .contentTransition(.symbolEffect(.replace))
+                    if !s.likeCount.isEmpty {
+                        Text(s.likeCount).monospacedDigit().contentTransition(.numericText())
+                    } else if labels {
+                        Text("Gosto")
+                    }
+                }
+            }
+            .buttonStyle(ActionPillStyle(active: s.liked))
+            .disabled(actions.busy)
+            .help(s.liked ? "Retirar o gosto" : "Gosto")
+            .accessibilityLabel(s.liked ? "Gosto, ativo" : "Gosto")
+            .accessibilityValue(s.likeCount)
+            .transition(.opacity)
+        }
+    }
+
+    private func watchLater(labels: Bool) -> some View {
+        let saved = browser.isInWatchLater(video.id)
+        return Button { browser.toggleWatchLater(video) } label: {
+            ActionLabel(symbol: saved ? "clock.fill" : "clock",
+                        title: labels ? (saved ? L("Guardado") : L("Guardar")) : nil)
+        }
+        .buttonStyle(ActionPillStyle(active: saved))
+        .help(saved ? "Remover de Ver mais tarde" : "Guardar em Ver mais tarde")
+        .accessibilityLabel(saved ? "Guardado em Ver mais tarde" : "Guardar em Ver mais tarde")
+    }
+
+    private func more() {
+        let menu = NSMenu()
+        if browser.home.loggedIn {
+            menu.addItem(ClosureItem(L("Guardar em playlist…"), symbol: "folder.badge.plus") { browser.saveToPlaylist(video) })
+        }
+        menu.addItem(ClosureItem(L("Abrir no navegador"), symbol: "safari") { NSWorkspace.shared.open(video.watchURL) })
+        menu.addItem(.separator())
+        menu.addItem(ClosureItem(L("Página completa do YouTube"), symbol: "arrow.up.right.square") { browser.openFullPage() })
+        menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
     }
 }
 
-/// Um segmento da cápsula de ações: realça ao passar o rato e ao carregar
-struct CapsuleSegmentStyle: ButtonStyle {
+/// Ícone + nome (o nome é opcional)
+private struct ActionLabel: View {
+    let symbol: String
+    let title: String?
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: symbol).contentTransition(.symbolEffect(.replace))
+            if let title { Text(title) }
+        }
+    }
+}
+
+/// Cápsula de uma ação: fundo suave, realça ao passar o rato e ao carregar;
+/// ativa (gosto dado, guardado) fica preenchida com a cor da app
+struct ActionPillStyle: ButtonStyle {
+    var active = false
+    var round = false
+
     func makeBody(configuration: Configuration) -> some View {
-        SegmentBody(configuration: configuration)
+        PillBody(configuration: configuration, active: active, round: round)
     }
 
-    private struct SegmentBody: View {
+    private struct PillBody: View {
         let configuration: ButtonStyle.Configuration
+        let active: Bool
+        let round: Bool
         @StateObject private var hover = HoverState()
         @Environment(\.isEnabled) private var enabled
 
         var body: some View {
+            let base: Double = configuration.isPressed ? 0.18 : (hover.on ? 0.13 : 0.08)
             configuration.label
-                .frame(minWidth: 20, minHeight: 20)
-                .padding(.horizontal, 14)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(active ? Color.white : Color.primary)
+                .frame(minWidth: round ? 20 : nil, minHeight: 20)
+                .padding(.horizontal, round ? 8 : 14)
                 .padding(.vertical, 8)
-                .background(.primary.opacity(configuration.isPressed ? 0.12 : (hover.on ? 0.07 : 0)), in: Capsule())
+                .background {
+                    if active {
+                        Capsule().fill(Color.accentColor.opacity(configuration.isPressed ? 0.8 : (hover.on ? 0.92 : 1)))
+                    } else {
+                        Capsule().fill(.primary.opacity(base))
+                    }
+                }
                 .contentShape(Capsule())
+                .scaleEffect(configuration.isPressed ? 0.96 : 1)
                 .opacity(enabled ? 1 : 0.45)
+                .animation(.smooth(duration: 0.15), value: active)
+                .animation(.smooth(duration: 0.12), value: configuration.isPressed)
                 .onHover { h in withAnimation(.smooth(duration: 0.12)) { hover.on = h } }
         }
     }
