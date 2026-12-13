@@ -59,6 +59,8 @@ struct HomeView: View {
             .padding(.bottom, 40)
         }
         .scrollIndicators(.automatic)
+        // a barra de deslocamento começa por baixo da barra de cima (senão a pesquisa ficava por cima dela)
+        .contentMargins(.top, geo.safeAreaInsets.top, for: .scrollIndicators)
         .ignoresSafeArea(.container, edges: .top) // o destaque passa por baixo da barra de vidro
         .onChange(of: browser.keySelection) {
             guard let id = browser.keySelection else { return }
