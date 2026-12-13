@@ -4,7 +4,9 @@ import WebKit
 
 /// Comandos do leitor leve (via postMessage para o iframe), seguinte/anterior e o cartão "A seguir".
 extension Browser {
-    func showToast(_ text: String) {
+    func showToast(_ message: String) {
+        // traduz aqui (os textos chegam em português; um já traduzido não tem chave e fica igual)
+        let text = L(message)
         toastTask?.cancel()
         withAnimation(.smooth(duration: 0.2)) { toast = text }
         AccessibilityNotification.Announcement(text).post()

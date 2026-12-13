@@ -178,17 +178,16 @@ private struct ChannelAbout: View {
         .onHover { h in hover.on = h }
         .help("Ler a descrição do canal")
         .popover(isPresented: $popover.open, arrowEdge: .bottom) {
-            ScrollView {
-                Text(text)
-                    .font(.system(size: 13))
-                    .lineSpacing(3)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(20)
-            }
-            .frame(width: 420)
-            .frame(maxHeight: 420)
-            .fixedSize(horizontal: false, vertical: true)
+            // texto simples (uma área de deslocamento com altura "à medida" podia abrir vazia);
+            // as descrições dos canais têm no máximo ~1000 letras: cabem em 30 linhas
+            Text(text)
+                .font(.system(size: 13))
+                .lineSpacing(3)
+                .lineLimit(30)
+                .textSelection(.enabled)
+                .frame(width: 380, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(20)
         }
     }
 }

@@ -80,6 +80,9 @@ final class Browser: NSObject, ObservableObject {
     @Published var continueOffer = LastSession.load()
     /// Cartão escolhido com as setas do teclado (nil = nenhum)
     @Published var keySelection: String?
+    /// Linha e coluna do cartão escolhido: o mesmo vídeo pode estar em várias filas (Início do canal),
+    /// e procurar só pelo id levava as setas para a primeira fila onde ele aparece
+    var keyPosition: (row: Int, col: Int)?
     /// Colunas da grelha no ecrã (as páginas dizem quantas cabem), para ↑ ↓ saltarem uma linha
     var gridColumns = 4
     var keyMonitor: Any?

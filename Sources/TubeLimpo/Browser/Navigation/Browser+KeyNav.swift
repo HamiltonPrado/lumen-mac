@@ -20,13 +20,21 @@ extension Browser {
         let rows = navigationRows()
         guard !rows.isEmpty else { return }
         var r = 0, c = 0
-        if let id = keySelection, let pos = rows.position(of: id) {
+        if let pos = currentKeyPosition(in: rows) {
             r = min(max(0, pos.row + dy), rows.count - 1)
             c = dy != 0 ? min(pos.col, rows[r].count - 1) : min(max(0, pos.col + dx), rows[r].count - 1)
         }
         let v = rows[r][c]
         keySelection = v.id
+        keyPosition = (r, c)
         if showingHome, home.chipIndex == 0, r == 0, home.hero.contains(where: { $0.id == v.id }) { home.showHero(c) }
+    }
+
+    /// Onde está o cartão escolhido: a posição guardada se ainda for esse vídeo; senão procura-o
+    func currentKeyPosition(in rows: [[Video]]) -> (row: Int, col: Int)? {
+        guard let id = keySelection else { return nil }
+        if let p = keyPosition, p.row < rows.count, p.col < rows[p.row].count, rows[p.row][p.col].id == id { return p }
+        return rows.position(of: id)
     }
 
     func openSelection() {

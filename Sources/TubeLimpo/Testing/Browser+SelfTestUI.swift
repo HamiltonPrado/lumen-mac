@@ -103,12 +103,12 @@ extension Browser {
                 for (n, k) in [(125, "↓"), (125, "↓"), (124, "→"), (124, "→"), (124, "→")] {
                     key(UInt16(n))
                     let rows = navigationRows()
-                    print("KEYNAV \(k) → \(keySelection.flatMap { rows.position(of: $0) }.map { "\($0.row),\($0.col)" } ?? "-")")
+                    print("KEYNAV \(k) → \(currentKeyPosition(in: rows).map { "\($0.row),\($0.col)" } ?? "-")")
                 }
             }
             if i == 5 {
                 let rows = navigationRows()
-                print("KEYNAV linhas=\(rows.map(\.count)) escolhido=\(keySelection ?? "-") posição=\(keySelection.flatMap { rows.position(of: $0) }.map { "\($0.row),\($0.col)" } ?? "-")")
+                print("KEYNAV linhas=\(rows.map(\.count)) escolhido=\(keySelection ?? "-") posição=\(currentKeyPosition(in: rows).map { "\($0.row),\($0.col)" } ?? "-")")
             }
             fflush(stdout)
         }
