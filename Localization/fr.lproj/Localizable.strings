@@ -422,3 +422,18 @@
 
 "Mostrar mais e capítulos" = "Afficher plus et chapitres";
 "Duração" = "Durée";
+
+"Mostrar barra lateral" = "Afficher la barre latérale";
+"Esconder barra lateral" = "Masquer la barre latérale";
+"Mostrar barra lateral (⌘0)" = "Afficher la barre latérale (⌘0)";
+"Esconder barra lateral (⌘0)" = "Masquer la barre latérale (⌘0)";
+"Barra lateral" = "Barre latérale";
+"Inicia sessão para veres os teus canais" = "Connecte-toi pour voir tes chaînes";
+"Mostrar mais (%lld)" = "Afficher plus (%lld)";
+"Vídeos novos" = "Nouvelles vidéos";
+"Todos" = "Tout";
+"Todos os canais" = "Toutes les chaînes";
+"%@, vídeos novos" = "%@, nouvelles vidéos";
+"Sem vídeos recentes de %@" = "Aucune vidéo récente de %@";
+"As Subscrições só mostram os vídeos mais recentes." = "Les abonnements ne montrent que les vidéos les plus récentes.";
+"Abrir o canal" = "Ouvrir la chaîne";

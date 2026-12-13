@@ -34,6 +34,10 @@ struct EndCard: View {
                 Color.clear
                     .frame(width: 160, height: 90)
                     .overlay { RemoteImage(urls: next.thumbnailURLs, maxPixel: 320) }
+                    .overlay(alignment: .bottomTrailing) {
+                        if let b = next.badge { ThumbBadge(text: b, small: true) }
+                    }
+                    .overlay(alignment: .bottom) { ThumbProgress(video: next, small: true) }
                     .clipShape(.rect(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(next.title)

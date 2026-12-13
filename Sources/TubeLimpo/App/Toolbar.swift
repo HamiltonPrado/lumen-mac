@@ -6,9 +6,12 @@ import SwiftUI
 struct Toolbar: ToolbarContent {
     @EnvironmentObject var browser: Browser
     @AppStorage(Pref.appearance) private var appearance = Appearance.system.rawValue
+    @AppStorage(Pref.sidebar, store: TestMode.defaults) private var sidebar = false
 
     var body: some ToolbarContent {
         ToolbarItemGroup(placement: .navigation) {
+            Button(sidebar ? "Esconder barra lateral" : "Mostrar barra lateral", systemImage: "sidebar.left") { sidebar.toggle() }
+                .help(sidebar ? "Esconder barra lateral (⌘0)" : "Mostrar barra lateral (⌘0)")
             Button("Voltar", systemImage: "chevron.left") { browser.goBack() }
                 .disabled(!browser.backEnabled)
                 .help("Voltar (⌘[)")

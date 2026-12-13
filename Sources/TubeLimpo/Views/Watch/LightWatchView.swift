@@ -116,7 +116,7 @@ private struct ChannelChip: View {
                             browser.openChannel(c.path, name: c.name)
                         } label: {
                             HStack(spacing: 10) {
-                                ChannelAvatar(url: c.avatar, name: c.name, size: 36)
+                                ChannelAvatar(url: c.avatar, name: c.name, size: AvatarSize.card)
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(c.name).font(.system(size: 13, weight: .semibold)).lineLimit(1)
                                     if !c.subtitle.isEmpty {
@@ -145,7 +145,7 @@ private struct ChannelChip: View {
         HStack(spacing: 8) {
             HStack(spacing: -14) {
                 ForEach(Array(collaborators.prefix(3).enumerated()), id: \.element.path) { i, c in
-                    ChannelAvatar(url: c.avatar ?? (i == 0 ? video.avatar : nil), name: c.name, size: 40)
+                    ChannelAvatar(url: c.avatar ?? (i == 0 ? video.avatar : nil), name: c.name, size: AvatarSize.header)
                         .overlay(Circle().stroke(Color.appBackground, lineWidth: 2.5))
                         .zIndex(Double(3 - i))
                 }
@@ -161,7 +161,7 @@ private struct ChannelChip: View {
             if let p = video.channelPath { browser.openChannel(p, name: video.channel) }
         } label: {
             HStack(spacing: 8) {
-                ChannelAvatar(url: video.avatar, name: video.channel, size: 40)
+                ChannelAvatar(url: video.avatar, name: video.channel, size: AvatarSize.header)
                     .redacted(reason: video.channel.isEmpty ? .placeholder : [])
                 VStack(alignment: .leading, spacing: 1) {
                     Text(video.channel.isEmpty ? "Canal" : video.channel)

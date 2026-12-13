@@ -3,6 +3,7 @@ import Foundation
 /// Chaves das definições guardadas (UserDefaults / @AppStorage).
 enum Pref {
     static let hideShorts = "hideShorts"
+    static let sidebar = "sidebar"                   // barra lateral (Início, Biblioteca, canais); escondida por defeito
     static let hideComments = "hideComments"
     static let hideRelated = "hideRelated"
     static let lightPlayer = "lightPlayer"

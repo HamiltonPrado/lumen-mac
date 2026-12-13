@@ -107,7 +107,7 @@ final class PageModel: ObservableObject {
 
     /// Mudou de conta: esquece tudo
     func clearAll() {
-        cache = [:]; videos = []; shelves = []; channel = nil; channels = []; phase = .idle; current = ""; historyQuery = ""
+        cache = [:]; videos = []; shelves = []; channel = nil; channels = []; phase = .idle; current = ""; historyQuery = ""; channelFilter = nil
     }
 
     /// Esquece a cópia guardada (ex.: depois de subscrever, as Subscrições mudam)
@@ -115,11 +115,24 @@ final class PageModel: ObservableObject {
     private var current = ""
     /// Filtros da pesquisa (data, duração, tipo); voltam ao normal em cada pesquisa nova
     @Published var filter = SearchFilter()
+    /// Subscrições: só os vídeos deste canal (nil = todos)
+    @Published var channelFilter: SubChannel?
+
+    /// Os vídeos a mostrar, com o canal escolhido nas Subscrições
+    var visibleVideos: [Video] {
+        guard let c = channelFilter else { return videos }
+        let path = c.path.lowercased(), id = "/channel/" + c.id.lowercased()
+        return videos.filter { v in
+            if let p = v.channelPath?.lowercased() { return p == path || p == id }
+            return v.channel == c.name
+        }
+    }
 
     func load(_ page: NativePage, store: WKWebsiteDataStore, force: Bool = false) {
         var key = page.key
         if case .search = page { key += "|" + filter.code }
         let filter = self.filter
+        if key != current { channelFilter = nil }
         current = key
         if !force, let c = cache[key], Date().timeIntervalSince(c.date) < 300 {
             videos = c.videos; shelves = c.shelves; channel = c.channel; channels = c.channels; phase = .loaded

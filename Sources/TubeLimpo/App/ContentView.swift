@@ -10,8 +10,18 @@ struct ContentView: View {
     @EnvironmentObject var browser: Browser
     @ObservedObject private var whatsNew = WhatsNew.shared
     @StateObject private var suggest = SearchSuggestModel()
+    @AppStorage(Pref.sidebar, store: TestMode.defaults) private var sidebarOn = false
+
+    /// A barra lateral sai do caminho no ecrã de vídeo (o vídeo fica o maior possível)
+    private var showSidebar: Bool { (sidebarOn || TestMode.flag("SIDEBAR")) && (browser.lightVideo == nil || browser.miniPlayer) }
 
     var body: some View {
+        HStack(spacing: 0) {
+        if showSidebar {
+            LibrarySidebar()
+                .transition(.move(edge: .leading).combined(with: .opacity))
+            Divider()
+        }
         GeometryReader { geo in
             let mini = browser.miniPlayer && browser.lightVideo != nil
             let light = browser.lightVideo != nil && !mini
@@ -166,6 +176,8 @@ struct ContentView: View {
                 }
             }
         }
+        }
+        .animation(.smooth(duration: 0.25), value: showSidebar)
         .background((browser.playerFullscreen && browser.lightVideo != nil && !browser.miniPlayer
                      ? Color.black : Color.appBackground)
                         .gesture(WindowDragGesture())   // o fundo vazio (à volta do vídeo) também arrasta a janela

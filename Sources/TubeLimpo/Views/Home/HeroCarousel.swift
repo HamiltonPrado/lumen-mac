@@ -54,7 +54,7 @@ struct HeroCarousel: View {
                     VStack(alignment: .leading, spacing: 12) {
                         // canal: foto + nome, por cima do título
                         HStack(spacing: 8) {
-                            ChannelAvatar(url: video.avatar, name: video.channel, size: compact ? 22 : 26)
+                            ChannelAvatar(url: video.avatar, name: video.channel, size: AvatarSize.row)
                             Text(video.channel)
                                 .font(.system(size: compact ? 13 : 14, weight: .semibold))
                                 .foregroundStyle(.white.opacity(0.9))

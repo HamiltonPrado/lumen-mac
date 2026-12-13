@@ -343,6 +343,7 @@ final class Browser: NSObject, ObservableObject {
         castTokens = [:]
         actions.reset()
         pages.clearAll()
+        SubscribedChannels.shared.clear()
         home.reset()
         activeAccountId = id
         showHome(forceRefresh: true)

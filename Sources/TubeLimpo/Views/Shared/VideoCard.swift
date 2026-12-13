@@ -16,7 +16,7 @@ struct VideoCard: View {
                 HStack(alignment: .top, spacing: 8) {
                     // nas playlists sem foto não se mostra a inicial (era sempre a da própria pessoa)
                     if video.avatar != nil || (!video.channel.isEmpty && !isPlaylist) {
-                        ChannelAvatar(url: video.avatar, name: video.channel, size: 36, channelPath: video.channelPath)
+                        ChannelAvatar(url: video.avatar, name: video.channel, size: AvatarSize.card, channelPath: video.channelPath)
                             .modifier(OpensChannel(video: video))
                     }
                     VStack(alignment: .leading, spacing: 4) {
@@ -69,19 +69,7 @@ struct VideoCard: View {
             .overlay(alignment: .bottomTrailing) {
                 if let badge = video.badge { ThumbBadge(text: badge, icon: isPlaylist ? "rectangle.stack.fill" : nil) }
             }
-            .overlay(alignment: .bottom) {
-                if let p = video.progress ?? ResumeStore.fraction(video.id), p > 0.01 {
-                    GeometryReader { g in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(.white.opacity(0.3))
-                            Capsule().fill(.white).frame(width: g.size.width * min(p, 1))
-                        }
-                    }
-                    .frame(height: 4)
-                    .padding(.horizontal, 12)
-                    .padding(.bottom, 8)
-                }
-            }
+            .overlay(alignment: .bottom) { ThumbProgress(video: video) }
             .clipShape(.rect(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.accentColor, lineWidth: keySelected ? 3 : 0))
             .background(alignment: .top) { if isPlaylist { stack } }
@@ -152,6 +140,27 @@ struct OpensChannel: ViewModifier {
 }
 
 // MARK: - Etiqueta da miniatura
+
+/// O que já viste do vídeo: barra vermelha colada ao fundo da miniatura, igual em todas as listas
+/// (o progresso que o YouTube manda ou, se não mandar, o guardado nesta app)
+struct ThumbProgress: View {
+    let video: Video
+    var small = false
+
+    var body: some View {
+        if let p = video.progress ?? ResumeStore.fraction(video.id), p > 0.01 {
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Rectangle().fill(.white.opacity(0.35))
+                    Rectangle().fill(Color.red).frame(width: g.size.width * min(p, 1))
+                }
+            }
+            .frame(height: small ? 3 : 4)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+}
 
 /// A mesma etiqueta em todas as miniaturas: duração em vidro escuro, "EM DIRETO" a vermelho com ponto.
 struct ThumbBadge: View {

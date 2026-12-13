@@ -10,7 +10,7 @@ struct AccountsSettings: View {
             ForEach(browser.accounts) { a in
                 let active = a.id == browser.activeAccountId
                 HStack(spacing: 12) {
-                    ChannelAvatar(url: a.photo.flatMap(URL.init(string:)), name: a.name, size: 38)
+                    ChannelAvatar(url: a.photo.flatMap(URL.init(string:)), name: a.name, size: AvatarSize.card)
                         .overlay(alignment: .bottomTrailing) {
                             if active {
                                 Image(systemName: "checkmark.circle.fill")

@@ -125,7 +125,7 @@ struct ShortsSidePanel: View {
                         if let p = video.channelPath { browser.openChannel(p, name: video.channel) }
                     } label: {
                         HStack(spacing: 10) {
-                            ChannelAvatar(url: video.avatar, name: video.channel, size: 36)
+                            ChannelAvatar(url: video.avatar, name: video.channel, size: AvatarSize.card)
                             Text(video.channel).font(.system(size: 14, weight: .semibold)).lineLimit(1)
                         }
                     }

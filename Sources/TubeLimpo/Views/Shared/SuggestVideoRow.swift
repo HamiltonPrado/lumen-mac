@@ -12,6 +12,7 @@ struct SuggestVideoRow: View {
                 Color.clear
                     .frame(width: 48, height: 27)
                     .overlay { RemoteImage(urls: video.thumbnailURLs, maxPixel: 96) }
+                    .overlay(alignment: .bottom) { ThumbProgress(video: video, small: true) }
                     .clipShape(.rect(cornerRadius: 4))
                 VStack(alignment: .leading, spacing: 0) {
                     Text(video.title).lineLimit(1)

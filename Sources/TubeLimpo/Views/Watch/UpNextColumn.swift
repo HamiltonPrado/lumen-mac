@@ -130,6 +130,7 @@ private struct UpNextRow: View {
                     .overlay(alignment: .bottomTrailing) {
                         if let b = video.badge { ThumbBadge(text: b, small: true) }
                     }
+                    .overlay(alignment: .bottom) { ThumbProgress(video: video, small: true) }
                     .clipShape(.rect(cornerRadius: 8))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(video.title)

@@ -74,6 +74,22 @@ extension Browser {
                 print("APIPROBE \(parts[0]) \(d?.count ?? -1) bytes"); fflush(stdout)
             }
         }
+        if env["TL_TEST_SUBSROW"] == "1" {
+            // Subscrições: escolher um canal da fila e ver só os vídeos dele (só contagens)
+            let subs = SubscribedChannels.shared
+            if i == 9 {
+                let withVideos = subs.channels.first { c in
+                    pages.videos.contains { $0.channelPath?.lowercased() == c.path.lowercased() || $0.channel == c.name }
+                }
+                print("SUBSROW canais=\(subs.channels.count) novos=\(subs.channels.filter(\.hasNew).count) vídeos=\(pages.videos.count) canal-com-vídeos=\(withVideos != nil)")
+                pages.channelFilter = withVideos
+            }
+            if i == 10 {
+                print("SUBSROW filtrado: \(pages.visibleVideos.count) de \(pages.videos.count), todos do canal=\(pages.visibleVideos.allSatisfy { $0.channel == pages.channelFilter?.name })")
+                pages.channelFilter = nil
+            }
+            fflush(stdout)
+        }
         if env["TL_TEST_FILTERS"] == "1" {
             // filtros novos da pesquisa: só contagens (sem nomes)
             let steps: [Int: SearchFilter] = [5: SearchFilter(kind: .playlists), 9: SearchFilter(kind: .live), 13: SearchFilter(kind: .all, upload: .today)]

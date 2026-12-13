@@ -24,7 +24,7 @@ struct ChannelResultCard: View {
     var body: some View {
         Button { browser.openChannel(channel.path, name: channel.name) } label: {
             HStack(spacing: 12) {
-                ChannelAvatar(url: channel.avatar, name: channel.name, size: 56)
+                ChannelAvatar(url: channel.avatar, name: channel.name, size: AvatarSize.tile)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(channel.name).font(.system(size: 15, weight: .semibold)).lineLimit(1)
                     Text([channel.handle, channel.subscribers].filter { !$0.isEmpty }.joined(separator: " · "))

@@ -287,6 +287,31 @@ struct HistoryAvatarTests {
         #expect(WatchHistory.playbackURL(in: ["playbackTracking": ["videostatsPlaybackUrl": ["baseUrl": "https://s.youtube.com/x"]]]) == "https://s.youtube.com/x")
     }
 
+    @Test("Guia: canais subscritos com foto e vídeos novos, só da secção Subscrições")
+    func guide() {
+        func entry(_ id: String, _ name: String, new: Bool, url: String = "/@x") -> [String: Any] {
+            ["guideEntryRenderer": [
+                "formattedTitle": ["simpleText": name],
+                "navigationEndpoint": ["browseEndpoint": ["browseId": id, "canonicalBaseUrl": url]],
+                "thumbnail": ["thumbnails": [["url": "//yt3.ggpht.com/a=s88"]]],
+                "presentationStyle": new ? "GUIDE_ENTRY_PRESENTATION_STYLE_NEW_CONTENT" : "GUIDE_ENTRY_PRESENTATION_STYLE_NONE",
+            ] as [String: Any]]
+        }
+        let root: [String: Any] = ["items": [
+            ["guideSectionRenderer": ["items": [entry("FEwhat_to_watch", "Início", new: false)]]],
+            ["guideSubscriptionsSectionRenderer": ["items": [
+                entry("UCaaa", "Canal A", new: true, url: "/@a"),
+                ["guideCollapsibleEntryRenderer": ["expandableItems": [entry("UCbbb", "Canal B", new: false, url: "/@b"),
+                                                                       entry("UCaaa", "Canal A", new: true, url: "/@a")]]],
+                entry("FEchannels", "Todas as subscrições", new: false),
+            ]]],
+        ]]
+        let list = AccountAPI.parseGuide(root)
+        #expect(list.map(\.name) == ["Canal A", "Canal B"])
+        #expect(list.map(\.hasNew) == [true, false])
+        #expect(list.first?.path == "/@a" && list.first?.avatar?.absoluteString == "https://yt3.ggpht.com/a=s88")
+    }
+
     @Test("Filtros da pesquisa: playlists e diretos (os mesmos códigos do site)")
     func searchFilters() {
         #expect(SearchFilter(kind: .playlists).sp == "EgIQAw==")

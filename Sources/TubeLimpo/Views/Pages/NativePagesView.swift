@@ -22,6 +22,7 @@ struct NativePageView: View {
                         .padding(.horizontal, 40)
                     if case .search = page { SearchFilterBar(filter: model.filter).padding(.horizontal, 40) }
                     if case .list(_, "/feed/history") = page { HistoryBar().padding(.horizontal, 40) }
+                    if case .subscriptions = page, browser.home.loggedIn { SubscriptionChannelsRow(model: model) }
                     if page.playlistId != nil, !model.videos.isEmpty {
                         HStack(spacing: 10) {
                             Button { browser.playList(model.videos, title: page.title, listId: page.playlistId, shuffle: false) } label: {
@@ -86,8 +87,17 @@ struct NativePageView: View {
                                 ChannelResultsRow(channels: Array(model.channels.prefix(3)))
                             }
                         }
+                        if let c = model.channelFilter, model.visibleVideos.isEmpty {
+                            // nas Subscrições só vêm os vídeos recentes: o resto está na página do canal
+                            StateView(symbol: "rectangle.stack", title: L("Sem vídeos recentes de %@", c.name),
+                                      message: L("As Subscrições só mostram os vídeos mais recentes.")) {
+                                Button("Abrir o canal", systemImage: "person.crop.square") { browser.openChannel(c.path, name: c.name) }
+                                    .buttonStyle(.borderedProminent)
+                            }
+                            .padding(.top, 24)
+                        }
                         LazyVGrid(columns: columns, alignment: .leading, spacing: 32) {
-                            ForEach(model.videos) { VideoCard(video: $0, width: nil).id($0.id) }
+                            ForEach(model.visibleVideos) { VideoCard(video: $0, width: nil).id($0.id) }
                         }
                         .padding(.horizontal, 40)
                     }
@@ -153,5 +163,71 @@ struct NativePageView: View {
         case .list: return L("Os vídeos que vires aparecem aqui.")
         case .channel: return L("Abre a página completa para veres o resto do canal.")
         }
+    }
+}
+
+/// Subscrições: fila com as fotos dos canais. Carregar numa mostra só os vídeos desse canal;
+/// o ponto azul assinala os canais com vídeos que ainda não viste (como no site).
+struct SubscriptionChannelsRow: View {
+    @EnvironmentObject var browser: Browser
+    @ObservedObject var model: PageModel
+    @ObservedObject private var subs = SubscribedChannels.shared
+
+    /// Primeiro os que têm vídeos novos; dentro de cada grupo, a ordem do site
+    private var ordered: [SubChannel] { subs.channels.filter(\.hasNew) + subs.channels.filter { !$0.hasNew } }
+
+    var body: some View {
+        let list = ordered
+        Group {
+            if !list.isEmpty {
+                ArrowScrollRow(count: list.count + 1, spacing: 8, verticalPadding: 4, compact: true) { i in
+                    if i == 0 {
+                        tile(selected: model.channelFilter == nil, title: L("Todos"), dot: false, label: "Todos os canais") {
+                            Image(systemName: "square.grid.2x2")
+                                .font(.system(size: 20, weight: .medium))
+                                .frame(width: AvatarSize.tile, height: AvatarSize.tile)
+                                .background(.primary.opacity(0.08), in: Circle())
+                        } action: { model.channelFilter = nil }
+                    } else {
+                        let c = list[i - 1]
+                        tile(selected: model.channelFilter?.id == c.id, title: c.name, dot: c.hasNew, label: c.name) {
+                            ChannelAvatar(url: c.avatar, name: c.name, size: AvatarSize.tile)
+                        } action: {
+                            model.channelFilter = model.channelFilter?.id == c.id ? nil : c
+                            subs.markSeen(path: c.path)
+                        }
+                    }
+                }
+            }
+        }
+        .animation(.smooth(duration: 0.2), value: model.channelFilter)
+        .onAppear { subs.refresh(store: browser.webView.configuration.websiteDataStore) }
+    }
+
+    private func tile<Img: View>(selected: Bool, title: String, dot: Bool, label: String,
+                                 @ViewBuilder image: () -> Img, action: @escaping () -> Void) -> some View {
+        Button(action: { withAnimation(.smooth(duration: 0.2)) { action() } }) {
+            VStack(spacing: 6) {
+                image()
+                    .overlay(Circle().strokeBorder(Color.accentColor, lineWidth: selected ? 3 : 0).padding(-4))
+                    .overlay(alignment: .bottomTrailing) {
+                        if dot {
+                            Circle().fill(Color.blue).frame(width: 12, height: 12)
+                                .overlay(Circle().stroke(Color.appBackground, lineWidth: 2))
+                        }
+                    }
+                    .padding(4)
+                Text(title)
+                    .font(.system(size: 11, weight: selected ? .semibold : .regular))
+                    .foregroundStyle(selected ? .primary : .secondary)
+                    .lineLimit(1)
+                    .frame(width: 76)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(CardPressStyle())
+        .help(label)
+        .accessibilityLabel(dot ? L("%@, vídeos novos", label) : label)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

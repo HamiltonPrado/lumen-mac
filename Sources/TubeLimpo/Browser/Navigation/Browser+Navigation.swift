@@ -194,6 +194,7 @@ extension Browser {
     /// Canal nativo
     func openChannel(_ path: String, name: String = "") {
         guard case .channel(let cp, _)? = NativePage.forPath(path) else { return }
+        SubscribedChannels.shared.markSeen(path: cp)
         show(.channel(path: cp, name: name))
     }
 

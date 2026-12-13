@@ -422,3 +422,18 @@
 
 "Mostrar mais e capítulos" = "Show more and chapters";
 "Duração" = "Duration";
+
+"Mostrar barra lateral" = "Show Sidebar";
+"Esconder barra lateral" = "Hide Sidebar";
+"Mostrar barra lateral (⌘0)" = "Show sidebar (⌘0)";
+"Esconder barra lateral (⌘0)" = "Hide sidebar (⌘0)";
+"Barra lateral" = "Sidebar";
+"Inicia sessão para veres os teus canais" = "Sign in to see your channels";
+"Mostrar mais (%lld)" = "Show more (%lld)";
+"Vídeos novos" = "New videos";
+"Todos" = "All";
+"Todos os canais" = "All channels";
+"%@, vídeos novos" = "%@, new videos";
+"Sem vídeos recentes de %@" = "No recent videos from %@";
+"As Subscrições só mostram os vídeos mais recentes." = "Subscriptions only show the most recent videos.";
+"Abrir o canal" = "Open channel";

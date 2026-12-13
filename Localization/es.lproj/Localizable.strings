@@ -422,3 +422,18 @@
 
 "Mostrar mais e capítulos" = "Mostrar más y capítulos";
 "Duração" = "Duración";
+
+"Mostrar barra lateral" = "Mostrar barra lateral";
+"Esconder barra lateral" = "Ocultar barra lateral";
+"Mostrar barra lateral (⌘0)" = "Mostrar barra lateral (⌘0)";
+"Esconder barra lateral (⌘0)" = "Ocultar barra lateral (⌘0)";
+"Barra lateral" = "Barra lateral";
+"Inicia sessão para veres os teus canais" = "Inicia sesión para ver tus canales";
+"Mostrar mais (%lld)" = "Mostrar más (%lld)";
+"Vídeos novos" = "Vídeos nuevos";
+"Todos" = "Todos";
+"Todos os canais" = "Todos los canales";
+"%@, vídeos novos" = "%@, vídeos nuevos";
+"Sem vídeos recentes de %@" = "No hay vídeos recientes de %@";
+"As Subscrições só mostram os vídeos mais recentes." = "Suscripciones solo muestra los vídeos más recientes.";
+"Abrir o canal" = "Abrir el canal";

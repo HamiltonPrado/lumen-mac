@@ -7,6 +7,7 @@ struct TubeLimpoApp: App {
     @StateObject private var browser = Browser()
     @AppStorage(Pref.appearance) private var appearance = Appearance.system.rawValue
     @AppStorage(Pref.menuBarPlayer) private var menuBarPlayer = false
+    @AppStorage(Pref.sidebar, store: TestMode.defaults) private var sidebar = false
 
     var body: some Scene {
         WindowGroup {
@@ -29,6 +30,8 @@ struct TubeLimpoApp: App {
                 Divider()
             }
             CommandGroup(after: .sidebar) {
+                Button(sidebar ? "Esconder barra lateral" : "Mostrar barra lateral") { sidebar.toggle() }
+                    .keyboardShortcut("0", modifiers: .command)
                 Button("Pesquisar") { browser.focusSearch.toggle() }
                     .keyboardShortcut("f", modifiers: .command)
             }

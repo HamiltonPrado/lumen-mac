@@ -86,7 +86,7 @@ private struct CommentRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             ChannelAvatar(url: comment.avatar, name: comment.author.trimmingCharacters(in: CharacterSet(charactersIn: "@")),
-                          size: isReply ? 28 : 36)
+                          size: isReply ? AvatarSize.row : AvatarSize.card)
 
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
