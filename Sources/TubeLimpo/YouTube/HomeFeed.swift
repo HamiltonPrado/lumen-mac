@@ -20,7 +20,18 @@ enum HomeFeed {
 
     /// Canal: cabeçalho + vídeos. Tenta o separador "Vídeos"; se não existir (canais de tópico
     /// como "Música"), usa os vídeos da página principal do canal.
-    static func fetchChannel(path: String, cookie: String) async throws -> (ChannelInfo?, [Video]) {
+    /// A página do canal: cabeçalho, vídeos, separadores e o conteúdo do Início
+    struct ChannelLoad: Sendable {
+        var info: ChannelInfo?
+        var videos: [Video]
+        var tabs: [ChannelTab] = []
+        var browseId: String?
+        var searchParams: String?
+        var home: ChannelTabPage?
+        var videosPage: ChannelTabPage?
+    }
+
+    static func fetchChannel(path: String, cookie: String) async throws -> ChannelLoad {
         let base = path.split(separator: "?").first.map(String.init) ?? path
         let isChannel = base.hasPrefix("/@") || base.hasPrefix("/channel/") || base.hasPrefix("/c/") || base.hasPrefix("/user/")
         async let rootReq = fetchRoot(path: base, cookie: cookie)
@@ -31,7 +42,14 @@ enum HomeFeed {
             let info = root.flatMap(parseChannel)
             var videos = vroot.map(parse) ?? []
             if videos.count < 4, let root { videos = parse(root) }
-            return (info, videos)
+            var load = ChannelLoad(info: info, videos: videos)
+            if let root {
+                let t = parseChannelTabs(root)
+                load.tabs = t.tabs; load.browseId = t.browseId; load.searchParams = t.search
+                if let sel = t.selected { load.home = parseChannelTabPage(sel, shorts: false) }
+            }
+            if let vroot, let sel = parseChannelTabs(vroot).selected { load.videosPage = parseChannelTabPage(sel, shorts: false) }
+            return load
         }.value
     }
 

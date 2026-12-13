@@ -6,6 +6,8 @@ struct ChannelHeader: View {
     let info: ChannelInfo?
     let fallbackTitle: String
     let path: String
+    /// Com separadores (Início, Vídeos…) não há título "Vídeos" por baixo do cabeçalho
+    var showsTabs = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -77,11 +79,13 @@ struct ChannelHeader: View {
                     .padding(.top, 14)
             }
 
-            Text("Vídeos")
-                .font(.system(size: 22, weight: .bold))
-                .tracking(-0.4)
-                .padding(.horizontal, 40)
-                .padding(.top, 24)
+            if !showsTabs {
+                Text("Vídeos")
+                    .font(.system(size: 22, weight: .bold))
+                    .tracking(-0.4)
+                    .padding(.horizontal, 40)
+                    .padding(.top, 24)
+            }
         }
     }
 }

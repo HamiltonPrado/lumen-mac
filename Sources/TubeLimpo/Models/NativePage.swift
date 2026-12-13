@@ -107,7 +107,7 @@ final class PageModel: ObservableObject {
 
     /// Mudou de conta: esquece tudo
     func clearAll() {
-        cache = [:]; videos = []; shelves = []; channel = nil; channels = []; phase = .idle; current = ""; historyQuery = ""; channelFilter = nil; channelVideos = nil; channelCache = [:]
+        cache = [:]; videos = []; shelves = []; channel = nil; channels = []; phase = .idle; current = ""; historyQuery = ""; channelFilter = nil; channelVideos = nil; channelCache = [:]; tabCache = [:]; clearTabs()
     }
 
     /// Esquece a cópia guardada (ex.: depois de subscrever, as Subscrições mudam)
@@ -154,6 +154,110 @@ final class PageModel: ObservableObject {
         }
     }
 
+    // MARK: Separadores do canal
+
+    /// Separadores do canal aberto (vazio: página sem separadores, mostra só os vídeos)
+    @Published private(set) var tabs: [ChannelTab] = []
+    @Published private(set) var tab = ""
+    @Published private(set) var tabPages: [String: ChannelTabPage] = [:]
+    @Published private(set) var loadingMore = false
+    @Published private(set) var sorting = false
+    /// Pesquisa no canal: nil = sem pesquisa; [] enquanto não chega
+    @Published private(set) var channelResults: [Video]?
+    @Published var channelQuery = ""
+    private var browseId: String?
+    private var searchParams: String?
+    var canSearchChannel: Bool { browseId != nil && searchParams != nil }
+    private var tabCache: [String: (tabs: [ChannelTab], tab: String, pages: [String: ChannelTabPage], browseId: String?, search: String?)] = [:]
+
+    private func applyChannel(_ load: HomeFeed.ChannelLoad, key: String) {
+        tabs = load.tabs; browseId = load.browseId; searchParams = load.searchParams
+        tabPages = [:]; channelResults = nil; channelQuery = ""
+        if let h = load.home, !h.sections.isEmpty { tabPages["featured"] = h }
+        if var vp = load.videosPage {
+            if vp.videos.isEmpty { vp.videos = load.videos }
+            tabPages["videos"] = vp
+        }
+        // como no site abre no Início; sem filas no Início, nos Vídeos
+        tab = tabPages["featured"] != nil ? "featured" : (tabs.first { $0.name == "videos" }?.name ?? tabs.first?.name ?? "")
+        if tabs.contains(where: { $0.name == "featured" }), tabPages["featured"] == nil {
+            tabs.removeAll { $0.name == "featured" }   // Início vazio: não vale um separador
+        }
+        tabCache[key] = (tabs, tab, tabPages, browseId, searchParams)
+    }
+
+    private func clearTabs() {
+        tabs = []; tab = ""; tabPages = [:]; channelResults = nil; channelQuery = ""; browseId = nil; searchParams = nil
+    }
+
+    private func saveTabs() {
+        guard !current.isEmpty, !tabs.isEmpty else { return }
+        tabCache[current] = (tabs, tab, tabPages, browseId, searchParams)
+    }
+
+    func selectTab(_ name: String, store: WKWebsiteDataStore) {
+        channelResults = nil; channelQuery = ""
+        withAnimation(.smooth(duration: 0.2)) { tab = name }
+        guard tabPages[name] == nil, let id = browseId, let t = tabs.first(where: { $0.name == name }) else { saveTabs(); return }
+        let key = current
+        Task {
+            let page = await HomeFeed.channelTab(browseId: id, tab: t, store: store) ?? ChannelTabPage()
+            guard current == key else { return }
+            withAnimation(.easeOut(duration: 0.2)) { tabPages[name] = page }
+            saveTabs()
+        }
+    }
+
+    /// Chegou ao fim da lista: a página seguinte do separador
+    func loadMore(store: WKWebsiteDataStore) {
+        guard !loadingMore, channelResults == nil, let page = tabPages[tab], let token = page.next else { return }
+        loadingMore = true
+        let name = tab, key = current, shorts = tabs.first { $0.name == name }?.isShorts ?? false
+        Task {
+            let more = await HomeFeed.channelMore(token: token, shorts: shorts, store: store)
+            loadingMore = false
+            guard current == key, var p = tabPages[name] else { return }
+            let known = Set(p.videos.map(\.id))
+            p.videos += (more?.videos ?? []).filter { !known.contains($0.id) }
+            p.next = more?.next
+            tabPages[name] = p
+            saveTabs()
+        }
+    }
+
+    /// Outra ordenação ("Populares", "Mais antigos")
+    func sort(_ s: ChannelSort, store: WKWebsiteDataStore) {
+        guard var p = tabPages[tab], !s.selected else { return }
+        let name = tab, key = current, shorts = tabs.first { $0.name == name }?.isShorts ?? false
+        p.sorts = p.sorts.map { ChannelSort(title: $0.title, token: $0.token, selected: $0.token == s.token) }
+        p.videos = []; p.next = nil
+        tabPages[name] = p
+        sorting = true
+        Task {
+            let fresh = await HomeFeed.channelMore(token: s.token, shorts: shorts, store: store)
+            sorting = false
+            guard current == key, var q = tabPages[name] else { return }
+            q.videos = fresh?.videos ?? []; q.next = fresh?.next
+            withAnimation(.easeOut(duration: 0.2)) { tabPages[name] = q }
+            saveTabs()
+        }
+    }
+
+    /// A lupa dos separadores: só os vídeos deste canal
+    func searchChannel(store: WKWebsiteDataStore) {
+        let q = channelQuery.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty, let id = browseId, let params = searchParams else { channelResults = nil; return }
+        channelResults = []
+        let key = current
+        Task {
+            let found = await HomeFeed.channelSearch(browseId: id, params: params, query: q, store: store) ?? []
+            guard current == key, channelQuery.trimmingCharacters(in: .whitespaces) == q else { return }
+            withAnimation(.easeOut(duration: 0.2)) { channelResults = found }
+        }
+    }
+
+    func clearChannelSearch() { channelQuery = ""; channelResults = nil }
+
     /// Os vídeos a mostrar, com o canal escolhido nas Subscrições
     var visibleVideos: [Video] {
         guard channelFilter != nil else { return videos }
@@ -164,10 +268,11 @@ final class PageModel: ObservableObject {
         var key = page.key
         if case .search = page { key += "|" + filter.code }
         let filter = self.filter
-        if key != current { channelFilter = nil; channelVideos = nil }
+        if key != current { channelFilter = nil; channelVideos = nil; clearTabs() }
         current = key
         if !force, let c = cache[key], Date().timeIntervalSince(c.date) < 300 {
             videos = c.videos; shelves = c.shelves; channel = c.channel; channels = c.channels; phase = .loaded
+            if let t = tabCache[key] { tabs = t.tabs; tab = t.tab; tabPages = t.pages; browseId = t.browseId; searchParams = t.search }
             return
         }
         phase = .loading; videos = []; shelves = []; channel = nil; channels = []
@@ -176,6 +281,7 @@ final class PageModel: ObservableObject {
             var v: [Video] = []
             var rows: [Shelf] = []
             var info: ChannelInfo?
+            var chLoad: HomeFeed.ChannelLoad?
             var ok = true
             switch page {
             case .subscriptions:
@@ -194,7 +300,7 @@ final class PageModel: ObservableObject {
                 if filter.kind == .channels, ch.isEmpty { ok = false }
                 if current == key { withAnimation(.easeOut(duration: 0.2)) { channels = ch } }
             case .channel(let path, _):
-                if let (i, r) = try? await HomeFeed.fetchChannel(path: path, cookie: cookie) { info = i; v = r } else { ok = false }
+                if let l = try? await HomeFeed.fetchChannel(path: path, cookie: cookie) { info = l.info; v = l.videos; chLoad = l } else { ok = false }
                 TestMode.log("CHANNEL '\(info?.title ?? "-")' id=\(info?.channelId ?? "nil") subscrito=\(info?.subscribed.map { "\($0)" } ?? "nil") sub=\(info?.subscribeParams != nil) unsub=\(info?.unsubscribeParams != nil)")
             case .library:
                 async let h = try? HomeFeed.fetch(path: "/feed/history", cookie: cookie)
@@ -212,6 +318,7 @@ final class PageModel: ObservableObject {
             if !ok { phase = .failed(L("Verifica a ligação à Internet e tenta novamente.")); return }
             withAnimation(.easeOut(duration: 0.25)) {
                 videos = v; shelves = rows; channel = info; phase = .loaded
+                if let chLoad { applyChannel(chLoad, key: key) }
             }
             cache[key] = (Date(), v, rows, info, channels)
             HomeModel.returnFreedMemory()

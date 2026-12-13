@@ -144,7 +144,9 @@ extension HomeFeed {
         let styles = all(key: "badgeStyle", in: l["metadata"] ?? [:]).compactMap { $0 as? String }
         if styles.contains("BADGE_PROMOTED") || styles.contains("BADGE_COMMERCE") { return nil }
         let type = l["contentType"] as? String ?? ""
-        guard type.contains("VIDEO") || type.contains("PLAYLIST") else { return nil }
+        // programas e podcasts (separadores do canal) abrem-se como playlists
+        let isList = type.contains("PLAYLIST") || type.contains("SHOW") || type.contains("PODCAST") || type.contains("ALBUM")
+        guard type.contains("VIDEO") || isList else { return nil }
         guard let watch = first(key: "watchEndpoint", in: l) as? [String: Any],
               let videoId = watch["videoId"] as? String else { return nil }
         let meta = (l["metadata"] as? [String: Any])?["lockupMetadataViewModel"] as? [String: Any]
@@ -176,7 +178,7 @@ extension HomeFeed {
 
         var video = Video(
             id: videoId,
-            playlistId: type.contains("PLAYLIST") ? (watch["playlistId"] as? String) : nil,
+            playlistId: isList ? ((watch["playlistId"] as? String) ?? (l["contentId"] as? String)) : nil,
             title: title,
             channel: { let c = lockupChannel(parts); return c.isEmpty ? channelFromAvatarLabel(meta?["image"]) : c }(),
             meta: lockupStats(parts),

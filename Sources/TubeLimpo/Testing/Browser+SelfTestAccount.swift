@@ -74,6 +74,39 @@ extension Browser {
                 print("APIPROBE \(parts[0]) \(d?.count ?? -1) bytes"); fflush(stdout)
             }
         }
+        if let t = env["TL_TEST_CHTAB"] {
+            // abre só um separador e mostra o que veio
+            if i == 6 { pages.selectTab(t, store: webView.configuration.websiteDataStore) }
+            if i == 9 || i == 12 { print("CHTAB \(pages.tab): vídeos=\(pages.tabPages[pages.tab]?.videos.count ?? -1) a-carregar=\(pages.loadingMore)"); fflush(stdout) }
+        }
+        if env["TL_TEST_CHTABS"] == "1" {
+            // separadores do canal: abre cada um, muda a ordenação, carrega mais e pesquisa (só contagens)
+            let store = webView.configuration.websiteDataStore
+            func dump(_ what: String) {
+                let p = pages.tabPages[pages.tab]
+                print("CHTABS \(what): separador=\(pages.tab) filas=\(p?.sections.count ?? -1) vídeos=\(p?.videos.count ?? -1) shorts-nas-filas=\(p?.sections.filter(\.shorts).count ?? 0) ordenações=\(p?.sorts.map(\.title) ?? []) mais=\(p?.next != nil)")
+            }
+            let names = pages.tabs.map(\.name)
+            switch i {
+            case 5: print("CHTABS separadores=\(pages.tabs.map { "\($0.name):\($0.title)" }) pesquisa=\(pages.canSearchChannel)"); dump("inicial")
+            case 6: pages.selectTab("videos", store: store)
+            case 7: dump("vídeos"); if let s = pages.tabPages["videos"]?.sorts.first(where: { !$0.selected }) { pages.sort(s, store: store) }
+            case 8: dump("ordenado"); pages.loadMore(store: store)
+            case 9: dump("mais"); if names.contains("shorts") { pages.selectTab("shorts", store: store) }
+            case 10: dump("shorts"); if names.contains("streams") { pages.selectTab("streams", store: store) }
+            case 11: dump("diretos"); if names.contains("playlists") { pages.selectTab("playlists", store: store) }
+            case 12:
+                dump("playlists")
+                print("CHTABS playlists com id=\(pages.tabPages["playlists"]?.videos.filter { $0.playlistId != nil }.count ?? 0)")
+                pages.channelQuery = "iphone"; pages.searchChannel(store: store)
+                Task { @MainActor in
+                    try? await Task.sleep(for: .seconds(4))
+                    print("CHTABS pesquisa: \(self.pages.channelResults?.count ?? -1) resultados"); fflush(stdout)
+                }
+            default: break
+            }
+            fflush(stdout)
+        }
         if env["TL_TEST_SUBSROW"] == "1" {
             // Subscrições: escolher um canal da fila e ver só os vídeos dele (só contagens)
             let subs = SubscribedChannels.shared

@@ -13,7 +13,8 @@ struct NativePageView: View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 24) {
                 if case .channel = page {
-                    ChannelHeader(info: model.channel, fallbackTitle: page.title, path: channelPath)
+                    ChannelHeader(info: model.channel, fallbackTitle: page.title, path: channelPath, showsTabs: !model.tabs.isEmpty)
+                    if !model.tabs.isEmpty { ChannelTabBar(model: model).padding(.top, 8) }
                 } else {
                     Text(page.title)
                         .font(.system(size: 34, weight: .bold))
@@ -49,6 +50,8 @@ struct NativePageView: View {
                             .buttonStyle(.borderedProminent)
                     }
                     .padding(.top, 40)
+                case .loaded where !model.tabs.isEmpty:
+                    ChannelTabContent(model: model, columns: columns)
                 case .loaded where model.videos.isEmpty && model.shelves.isEmpty && model.channels.isEmpty:
                     StateView(symbol: emptySymbol, title: emptyTitle, message: emptyText) {
                         if signedOut {

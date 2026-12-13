@@ -287,6 +287,29 @@ struct HistoryAvatarTests {
         #expect(WatchHistory.playbackURL(in: ["playbackTracking": ["videostatsPlaybackUrl": ["baseUrl": "https://s.youtube.com/x"]]]) == "https://s.youtube.com/x")
     }
 
+    @Test("Separadores do canal: nomes, ordenações e filas do Início")
+    func channelTabs() {
+        #expect(HomeFeed.tabName(params: "EgZ2aWRlb3PyBgQKAjoA") == "videos")
+        #expect(HomeFeed.tabName(params: "EgZzaG9ydHPyBgUKA5oB") == "shorts")
+        #expect(HomeFeed.tabName(params: "EgVwb3N0c_IGBAoCSgA%3D") == "posts")
+        #expect(HomeFeed.tabName(params: "lixo") == nil)
+        func tab(_ title: String, _ params: String, selected: Bool = false) -> [String: Any] {
+            ["tabRenderer": ["title": title, "selected": selected,
+                             "endpoint": ["browseEndpoint": ["browseId": "UCx", "params": params]]] as [String: Any]]
+        }
+        let root: [String: Any] = ["tabs": [tab("Início", "EghmZWF0dXJlZPIGBAoC", selected: true), tab("Vídeos", "EgZ2aWRlb3PyBgQKAjoA"),
+                                            tab("Publicações", "EgVwb3N0c_IGBAoCSgA%3D")]]
+        let t = HomeFeed.parseChannelTabs(root)
+        #expect(t.tabs.map(\.name) == ["featured", "videos"])   // sem publicações
+        #expect(t.browseId == "UCx")
+        let chips: [String: Any] = ["chips": [
+            ["chipViewModel": ["text": "Mais recentes", "selected": true, "tapCommand": ["innertubeCommand": ["continuationCommand": ["token": "a"]]]]],
+            ["chipViewModel": ["text": "Populares", "tapCommand": ["innertubeCommand": ["continuationCommand": ["token": "b"]]]]],
+        ]]
+        let page = HomeFeed.parseChannelTabPage(chips, shorts: false)
+        #expect(page.sorts.map(\.title) == ["Mais recentes", "Populares"] && page.sorts.first?.selected == true)
+    }
+
     @Test("Guia: canais subscritos com foto e vídeos novos, só da secção Subscrições")
     func guide() {
         func entry(_ id: String, _ name: String, new: Bool, url: String = "/@x") -> [String: Any] {

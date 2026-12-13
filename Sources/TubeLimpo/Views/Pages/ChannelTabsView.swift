@@ -1,0 +1,256 @@
+import SwiftUI
+import WebKit
+
+/// Botão em cápsula dos filtros (pesquisa) e das ordenações (Vídeos do canal): cheio quando está escolhido
+struct FilterChip: View {
+    let title: String
+    let on: Bool
+    let action: () -> Void
+
+    var body: some View {
+        Button {
+            withAnimation(.smooth(duration: 0.2)) { action() }
+        } label: {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .foregroundStyle(on ? Color.appBackground : .primary)
+                .background(on ? AnyShapeStyle(.primary) : AnyShapeStyle(.primary.opacity(0.08)), in: Capsule())
+                .contentShape(Capsule())
+        }
+        .buttonStyle(CardPressStyle())
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+@MainActor
+private final class TabBarState: ObservableObject {
+    @Published var searching = false
+}
+
+/// Separadores do canal, como no site: Início, Vídeos, Shorts, Em direto, Playlists, Podcasts… e a lupa
+struct ChannelTabBar: View {
+    @EnvironmentObject var browser: Browser
+    @ObservedObject var model: PageModel
+    @StateObject private var state = TabBarState()
+    @FocusState private var fieldFocused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 24) {
+                ForEach(model.tabs) { t in
+                    let on = model.tab == t.name && model.channelResults == nil
+                    Button { model.selectTab(t.name, store: store) } label: {
+                        Text(t.title)
+                            .font(.system(size: 15, weight: on ? .semibold : .medium))
+                            .foregroundStyle(on ? .primary : .secondary)
+                            .padding(.vertical, 10)
+                            .overlay(alignment: .bottom) {
+                                Capsule().fill(.primary).frame(height: 2).opacity(on ? 1 : 0)
+                            }
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(on ? .isSelected : [])
+                }
+                if model.canSearchChannel { search }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 40)
+            Divider().padding(.horizontal, 40)
+        }
+        .animation(.smooth(duration: 0.2), value: model.tab)
+        .animation(.smooth(duration: 0.2), value: state.searching)
+    }
+
+    @ViewBuilder private var search: some View {
+        if state.searching || model.channelResults != nil {
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField("Pesquisar no canal", text: $model.channelQuery)
+                    .textFieldStyle(.plain)
+                    .focused($fieldFocused)
+                    .onSubmit { model.searchChannel(store: store) }
+                    .frame(width: 200)
+                Button {
+                    model.clearChannelSearch(); state.searching = false
+                } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                    .buttonStyle(.plain)
+                    .help("Fechar a pesquisa")
+            }
+            .font(.system(size: 13))
+            .padding(.horizontal, 10).padding(.vertical, 6)
+            .background(.primary.opacity(0.06), in: Capsule())
+            .onAppear { fieldFocused = true }
+        } else {
+            Button { state.searching = true } label: {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 15, weight: .medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical, 10)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Pesquisar no canal")
+            .accessibilityLabel("Pesquisar no canal")
+        }
+    }
+
+    private var store: WKWebsiteDataStore { browser.webView.configuration.websiteDataStore }
+}
+
+/// O conteúdo do separador escolhido
+struct ChannelTabContent: View {
+    @EnvironmentObject var browser: Browser
+    @ObservedObject var model: PageModel
+    let columns: [GridItem]
+
+    private var current: ChannelTab? { model.tabs.first { $0.name == model.tab } }
+
+    var body: some View {
+        if let results = model.channelResults {
+            if results.isEmpty && !model.channelQuery.isEmpty {
+                placeholderGrid
+            } else {
+                grid(results, shorts: false)
+            }
+        } else if let page = model.tabPages[model.tab] {
+            if !page.sections.isEmpty {
+                VStack(alignment: .leading, spacing: 40) {
+                    ForEach(page.sections) { ChannelShelf(section: $0) }
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 20) {
+                    if page.sorts.count > 1 {
+                        HStack(spacing: 8) {
+                            ForEach(page.sorts, id: \.token) { s in
+                                FilterChip(title: s.title, on: s.selected) { model.sort(s, store: store) }
+                            }
+                        }
+                        .padding(.horizontal, 40)
+                    }
+                    if model.sorting {
+                        placeholderGrid   // a mudar de ordenação
+                    } else if page.videos.isEmpty {
+                        StateView(symbol: "rectangle.stack", title: L("Nada para ver aqui"),
+                                  message: L("Este separador do canal está vazio.")) { EmptyView() }
+                            .padding(.top, 24)
+                    } else {
+                        grid(page.videos, shorts: current?.isShorts ?? false, more: page.next != nil)
+                        if model.loadingMore {
+                            ProgressView()
+                                .controlSize(.small)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 16)
+                        }
+                    }
+                }
+            }
+        } else {
+            placeholderGrid
+        }
+    }
+
+    /// - Parameter more: há mais páginas; pede a seguinte quando um dos últimos cartões aparece no ecrã
+    ///   (só as grelhas "lazy" criam os cartões ao aparecerem: um indicador no fim da página aparecia logo
+    ///   e pedia páginas sem parar)
+    @ViewBuilder private func grid(_ videos: [Video], shorts: Bool, more: Bool = false) -> some View {
+        let trigger = Set(videos.suffix(4).map(\.id))
+        if shorts {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 190, maximum: 190), spacing: 16, alignment: .top)],
+                      alignment: .leading, spacing: 24) {
+                ForEach(Array(videos.enumerated()), id: \.element.id) { i, v in
+                    // largura fixa: com largura flexível a grelha de Shorts (9:16) entrava em ciclo de layout
+                    ShortTile(video: v, width: 190) { browser.openShorts(videos, at: i) }
+                        .onAppear { if more, trigger.contains(v.id) { model.loadMore(store: store) } }
+                }
+            }
+            .padding(.horizontal, 40)
+        } else {
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 32) {
+                ForEach(videos) { v in
+                    VideoCard(video: v, width: nil).id(v.id)
+                        .onAppear { if more, trigger.contains(v.id) { model.loadMore(store: store) } }
+                }
+            }
+            .padding(.horizontal, 40)
+        }
+    }
+
+    private var placeholderGrid: some View {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: 32) {
+            ForEach(0..<8, id: \.self) { _ in
+                VStack(alignment: .leading, spacing: 12) {
+                    RoundedRectangle(cornerRadius: 12).fill(.primary.opacity(0.06)).aspectRatio(16 / 9, contentMode: .fit)
+                    RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.06)).frame(width: 200, height: 15)
+                    RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.04)).frame(width: 120, height: 13)
+                }
+            }
+        }
+        .shimmer()
+        .padding(.horizontal, 40)
+    }
+
+    private var store: WKWebsiteDataStore { browser.webView.configuration.websiteDataStore }
+}
+
+/// Uma fila do Início do canal (vídeos ou Shorts)
+private struct ChannelShelf: View {
+    @EnvironmentObject var browser: Browser
+    let section: ChannelSection
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            if !section.title.isEmpty {
+                Text(section.title)
+                    .font(.system(size: 22, weight: .bold))
+                    .tracking(-0.4)
+                    .lineLimit(1)
+                    .padding(.horizontal, 40)
+            }
+            ArrowScrollRow(count: section.videos.count, arrowBottomPadding: section.shorts ? 50 : 64) { i in
+                if section.shorts {
+                    ShortTile(video: section.videos[i], width: 180) { browser.openShorts(section.videos, at: i) }
+                } else {
+                    VideoCard(video: section.videos[i], width: 300)
+                }
+            }
+        }
+    }
+}
+
+/// Um Short: miniatura vertical, título e visualizações
+struct ShortTile: View {
+    let video: Video
+    var width: CGFloat? = nil
+    let action: () -> Void
+    @StateObject private var hover = HoverState()
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 8) {
+                Color.clear
+                    .aspectRatio(9 / 16, contentMode: .fit)
+                    .frame(width: width)
+                    .overlay { RemoteImage(urls: video.thumbnailURLs, maxPixel: Int((width ?? 220) * 2)) }
+                    .overlay(alignment: .bottom) { ThumbProgress(video: video) }
+                    .clipShape(.rect(cornerRadius: 12))
+                    .shadow(color: .black.opacity(hover.on ? 0.45 : 0), radius: 16, y: 10)
+                    .scaleEffect(hover.on ? 1.03 : 1)
+                Text(video.title)
+                    .font(.system(size: 14, weight: .semibold))
+                    .lineLimit(2, reservesSpace: true)
+                    .foregroundStyle(.primary)
+                if !video.meta.isEmpty {
+                    Text(video.meta).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+            .frame(width: width, alignment: .leading)
+            .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(CardPressStyle())
+        .onHover { h in withAnimation(.smooth(duration: 0.25)) { hover.on = h } }
+        .help(video.title)
+    }
+}

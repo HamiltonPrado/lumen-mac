@@ -18,8 +18,10 @@ struct LiveTests {
 
     @Test("Canal")
     func channel() async throws {
-        let (info, videos) = try await HomeFeed.fetchChannel(path: "/@RickAstleyYT", cookie: cookie)
+        let load = try await HomeFeed.fetchChannel(path: "/@RickAstleyYT", cookie: cookie)
+        let (info, videos) = (load.info, load.videos)
         let i = try #require(info, "canal sem cabeçalho")
+        #expect(load.tabs.contains { $0.name == "videos" }, "sem o separador Vídeos")
         #expect(i.title == "Rick Astley")
         #expect(i.avatar != nil)
         expectUsable(videos, atLeast: 12, "canal ao vivo", needsChannel: false)

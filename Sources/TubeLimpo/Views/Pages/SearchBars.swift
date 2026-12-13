@@ -98,19 +98,7 @@ struct SearchFilterBar: View {
         .frame(height: 36)
     }
 
-    /// Um botão em cápsula: cheio quando está escolhido
     private func chip(_ title: String, on: Bool, _ make: @escaping () -> SearchFilter) -> some View {
-        Button {
-            withAnimation(.smooth(duration: 0.2)) { browser.setSearchFilter(make()) }
-        } label: {
-            Text(title)
-                .font(.system(size: 13, weight: .semibold))
-                .padding(.horizontal, 12).padding(.vertical, 6)
-                .foregroundStyle(on ? Color.appBackground : .primary)
-                .background(on ? AnyShapeStyle(.primary) : AnyShapeStyle(.primary.opacity(0.08)), in: Capsule())
-                .contentShape(Capsule())
-        }
-        .buttonStyle(CardPressStyle())
-        .accessibilityAddTraits(on ? .isSelected : [])
+        FilterChip(title: title, on: on) { browser.setSearchFilter(make()) }
     }
 }
