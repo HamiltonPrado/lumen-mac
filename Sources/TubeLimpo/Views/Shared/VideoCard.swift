@@ -19,11 +19,19 @@ struct VideoCard: View {
                         ChannelAvatar(url: video.avatar, name: video.channel, size: AvatarSize.card, channelPath: video.channelPath)
                             .modifier(OpensChannel(video: video))
                     }
-                    VStack(alignment: .leading, spacing: 4) {
+                    // título com um pouco mais de entrelinha; canal e dados juntos por baixo (sem a linha vazia
+                    // que ficava debaixo dos títulos curtos)
+                    // todos os cartões com a mesma altura (as filas não encolhem a miniatura), mas a sobra
+                    // dos títulos curtos fica no fundo e não entre o título e o canal
+                    ZStack(alignment: .topLeading) {
+                    VideoCardTextReserve().hidden()
+                    VStack(alignment: .leading, spacing: 5) {
                         Text(video.title)
                             .font(.system(size: 15, weight: .semibold))
-                            .lineLimit(2, reservesSpace: true)
+                            .lineSpacing(1.5)
+                            .lineLimit(2)
                             .foregroundStyle(.primary)
+                        VStack(alignment: .leading, spacing: 2) {
                         if !video.channel.isEmpty {
                             Text(video.channel)
                                 .font(.system(size: 13))
@@ -37,6 +45,8 @@ struct VideoCard: View {
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                         }
+                        }
+                    }
                     }
                     Spacer(minLength: 0)
                     VideoMoreButton(video: video, visible: hover.on)
@@ -317,5 +327,19 @@ struct HoverFrames: View {
         }
         .onChange(of: videoId) { model.stop() }
         .onDisappear { model.stop() }
+    }
+}
+
+/// A altura do texto de um cartão com título de duas linhas, canal e dados (só para medir)
+private struct VideoCardTextReserve: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(verbatim: "A\nA").font(.system(size: 15, weight: .semibold)).lineSpacing(1.5)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: "A").font(.system(size: 13))
+                Text(verbatim: "A").font(.system(size: 13))
+            }
+        }
+        .accessibilityHidden(true)
     }
 }

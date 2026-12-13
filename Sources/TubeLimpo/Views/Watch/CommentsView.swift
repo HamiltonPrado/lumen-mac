@@ -189,6 +189,7 @@ private struct ExpandableText: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(text)
                 .font(.system(size: 14))
+                .lineSpacing(2.5)
                 .lineLimit(state.expanded ? nil : 4)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)

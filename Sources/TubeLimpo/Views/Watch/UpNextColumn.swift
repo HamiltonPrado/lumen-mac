@@ -116,7 +116,7 @@ private struct UpNextRow: View {
 
     var body: some View {
         Button { if !isCurrent { browser.open(video) } } label: {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
                 if let number {
                     Group {
                         if isCurrent {
@@ -141,18 +141,24 @@ private struct UpNextRow: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(video.title)
                         .font(.system(size: 13, weight: .semibold))
+                        .lineSpacing(1)
                         .lineLimit(2)
-                    Text(video.channel)
-                        .font(.system(size: 12))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .modifier(OpensChannel(video: video))
-                    if !video.meta.isEmpty {
-                        Text(video.meta).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(video.channel)
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .modifier(OpensChannel(video: video))
+                        if !video.meta.isEmpty {
+                            Text(video.meta).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                        }
                     }
                 }
+                .padding(.trailing, isCurrent ? 0 : 18)   // o ⋮ fica por cima deste espaço (a coluna era estreita para o título)
                 Spacer(minLength: 0)
-                if !isCurrent { VideoMoreButton(video: video, queued: queued, visible: hover.on) }
+            }
+            .overlay(alignment: .topTrailing) {
+                if !isCurrent { VideoMoreButton(video: video, queued: queued, visible: hover.on).offset(x: 8, y: -4) }
             }
             .padding(8)
             .background(isCurrent ? Color.accentColor.opacity(0.14) : .primary.opacity(hover.on ? 0.06 : 0),

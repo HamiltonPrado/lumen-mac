@@ -66,7 +66,7 @@ struct ChannelHeader: View {
                 }
                 .padding(.bottom, 14)
             }
-            .padding(.horizontal, 48)
+            .padding(.horizontal, 40)   // a mesma margem dos separadores e das filas por baixo
             .padding(.top, info?.banner == nil ? -90 : -64)   // a foto sobe para cima do banner
 
             if let about = info?.about, !about.isEmpty {
@@ -74,8 +74,9 @@ struct ChannelHeader: View {
                     .font(.system(size: 13))
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
+                    .lineSpacing(2)
                     .frame(maxWidth: 720, alignment: .leading)
-                    .padding(.horizontal, 48)
+                    .padding(.horizontal, 40)
                     .padding(.top, 14)
             }
 

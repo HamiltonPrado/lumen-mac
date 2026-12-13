@@ -32,6 +32,7 @@ struct DescriptionCard: View {
                 if !info.description.isEmpty {
                     Text(info.attributedDescription)
                         .font(.system(size: 13))
+                        .lineSpacing(3)   // texto comprido: mais fácil de ler com mais entrelinha
                         .lineLimit(state.expanded ? nil : 2)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
