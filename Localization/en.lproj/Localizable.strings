@@ -452,3 +452,5 @@
 "Mostrar todas (%lld)" = "Show all (%lld)";
 "mais" = "more";
 "Ler a descrição do canal" = "Read the channel description";
+"A seguir no Mix: %@" = "Up next in the Mix: %@";
+"Visto" = "Watched";

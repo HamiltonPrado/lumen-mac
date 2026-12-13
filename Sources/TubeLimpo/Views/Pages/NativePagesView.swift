@@ -153,6 +153,8 @@ struct NativePageView: View {
         // quantas colunas cabem (mínimo 260 + espaço 24, margens 40+40): para ↑ ↓ saltarem uma linha
         .onGeometryChange(for: Int.self) { g in max(1, Int((g.size.width - 80 + 24) / (260 + 24))) } action: { browser.gridColumns = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width.value = $0 }
+        // Subscrições e canais: os vídeos já vistos ficam apagados, para os novos saltarem à vista
+        .environment(\.dimWatched, page.dimsWatched)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.appBackground)

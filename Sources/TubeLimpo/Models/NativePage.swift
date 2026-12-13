@@ -351,3 +351,13 @@ final class PageModel: ObservableObject {
         }
     }
 }
+
+extension NativePage {
+    /// Páginas onde se procuram vídeos novos: os já vistos aparecem apagados
+    var dimsWatched: Bool {
+        switch self {
+        case .subscriptions, .channel: true
+        default: false
+        }
+    }
+}

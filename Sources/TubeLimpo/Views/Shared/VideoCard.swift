@@ -8,6 +8,9 @@ struct VideoCard: View {
     /// nil = ocupa a largura da coluna da grelha
     let width: CGFloat?
     @StateObject private var hover = HoverState()
+    @Environment(\.dimWatched) private var dimWatched
+    /// Já visto, numa página de novidades: mais apagado (volta ao normal com o rato por cima)
+    private var faded: Bool { dimWatched && video.playlistId == nil && video.watched && !hover.on && !keySelected }
 
     var body: some View {
         Button { browser.open(video) } label: {
@@ -48,6 +51,7 @@ struct VideoCard: View {
                         }
                     }
                     }
+                    .opacity(faded ? 0.55 : 1)
                     Spacer(minLength: 0)
                     VideoMoreButton(video: video, visible: hover.on)
                         .padding(.top, -4)
@@ -80,6 +84,11 @@ struct VideoCard: View {
                 if let badge = video.badge { ThumbBadge(text: badge, icon: isPlaylist ? "rectangle.stack.fill" : nil) }
             }
             .overlay(alignment: .bottom) { ThumbProgress(video: video) }
+            .opacity(faded ? 0.5 : 1)
+            .overlay(alignment: .topLeading) {   // a etiqueta fica nítida por cima da imagem apagada
+                if faded { ThumbBadge(text: L("Visto"), icon: "checkmark") }
+            }
+            .animation(.smooth(duration: 0.15), value: faded)
             .clipShape(.rect(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.accentColor, lineWidth: keySelected ? 3 : 0))
             .background(alignment: .top) { if isPlaylist { stack } }
@@ -341,5 +350,19 @@ private struct VideoCardTextReserve: View {
             }
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// Vídeos que já viste (barra vermelha do YouTube ou tempo guardado neste Mac a 90% ou mais)
+extension Video {
+    @MainActor var watched: Bool { (progress ?? ResumeStore.fraction(id) ?? 0) >= 0.9 }
+}
+
+/// Liga nas páginas onde se procuram vídeos novos (Subscrições, canais): os já vistos ficam apagados
+private struct DimWatchedKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    var dimWatched: Bool {
+        get { self[DimWatchedKey.self] }
+        set { self[DimWatchedKey.self] = newValue }
     }
 }

@@ -10,13 +10,16 @@ struct MiniPlayerOverlay: View {
     @StateObject private var resize = MiniResizeState()
     static let minWidth: CGFloat = 240
 
+    /// Controlos à vista (rato por cima; nos testes, TL_TEST_MINIHOVER=1 para os fotografar)
+    private var shown: Bool { hover.on || TestMode.flag("MINIHOVER") }
+
     var body: some View {
         ZStack {
-            Color.black.opacity(hover.on ? 0.35 : 0.001)
+            Color.black.opacity(shown ? 0.35 : 0.001)
                 .contentShape(Rectangle())
                 .onTapGesture { browser.expandMini() }
 
-            if hover.on {
+            if shown {
                 VStack {
                     HStack {
                         MiniButton(symbol: "xmark", label: "Fechar") { browser.closeMini() }
@@ -29,6 +32,8 @@ struct MiniPlayerOverlay: View {
                 .transition(.opacity)
 
                 HStack(spacing: 12) {
+                    // anterior: recomeça, ou volta ao vídeo / à música de antes
+                    MiniButton(symbol: "backward.end.fill", label: browser.hasPrevious ? "Anterior" : "Recomeçar") { browser.playPrevious() }
                     MiniButton(symbol: player.paused ? "play.fill" : "pause.fill", size: 22,
                                label: player.paused ? "Reproduzir" : "Pausa") { browser.togglePlay() }
                     if let next = browser.nextVideo {
@@ -39,17 +44,26 @@ struct MiniPlayerOverlay: View {
             }
 
             // ao passar o rato: o título em baixo, sobre um degradê
-            if hover.on, let v = browser.lightVideo {
+            if shown, let v = browser.lightVideo {
                 VStack {
                     Spacer()
-                    Text(v.title)
-                        .font(.system(size: 12, weight: .semibold))
-                        .lineLimit(1)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 10)
-                        .padding(.top, 18)
-                        .padding(.bottom, 9)
-                        .background(LinearGradient(colors: [.clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(v.title)
+                            .font(.system(size: 12, weight: .semibold))
+                            .lineLimit(1)
+                        // o que toca a seguir (num Mix ou na fila toca sozinho; sem espaço num mini-leitor pequeno)
+                        if browser.miniWidth >= 300, browser.continuesAutomatically, let next = browser.nextVideo {
+                            Text(browser.inMix ? L("A seguir no Mix: %@", next.title) : L("A seguir: %@", next.title))
+                                .font(.system(size: 11))
+                                .foregroundStyle(.white.opacity(0.72))
+                                .lineLimit(1)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 10)
+                    .padding(.top, 18)
+                    .padding(.bottom, 9)
+                    .background(LinearGradient(colors: [.clear, .black.opacity(0.75)], startPoint: .top, endPoint: .bottom))
                 }
                 .allowsHitTesting(false)
                 .transition(.opacity)
