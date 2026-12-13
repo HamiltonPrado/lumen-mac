@@ -180,7 +180,7 @@ struct UpNextRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(CardPressStyle())
-        .accessibilityValue(isCurrent ? "A tocar" : (queued ? "Na tua fila" : ""))
+        .accessibilityValue(isCurrent ? L("A tocar") : (queued ? L("Na tua fila") : ""))
         .onHover { h in withAnimation(.smooth(duration: 0.15)) { hover.on = h } }
         .contextMenu { VideoMenuItems(video: video, queued: queued) }
         .help(video.title)

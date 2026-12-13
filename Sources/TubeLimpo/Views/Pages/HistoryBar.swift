@@ -27,11 +27,11 @@ struct HistoryBar: View {
         .frame(maxWidth: 420)
         HStack(spacing: 12) {
             if let paused = browser.historyPaused {
-                Label(paused ? "O histórico está pausado: o YouTube não guarda o que vês" : "Clica com o botão direito num vídeo para o remover do histórico",
+                Label(paused ? L("O histórico está pausado: o YouTube não guarda o que vês") : L("Clica com o botão direito num vídeo para o remover do histórico"),
                       systemImage: paused ? "pause.circle.fill" : "info.circle")
                     .font(.system(size: 13))
                     .foregroundStyle(paused ? Color.orange : .secondary)
-                Button(paused ? "Retomar histórico" : "Pausar histórico",
+                Button(paused ? L("Retomar histórico") : L("Pausar histórico"),
                        systemImage: paused ? "play.fill" : "pause.fill") { browser.toggleHistoryPaused() }
                     .buttonStyle(.bordered)
             }

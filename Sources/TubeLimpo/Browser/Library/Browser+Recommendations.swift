@@ -16,7 +16,7 @@ extension Browser {
         home.applyBlocklist()
         pages.applyBlocklist(page: nativePage)
         userQueue.removeAll { ChannelBlocklist.shared.isBlocked($0) }
-        showToast(name.isEmpty ? "Canal escondido" : "Não vais ver mais vídeos de \(name)")
+        showToast(name.isEmpty ? L("Canal escondido") : L("Não vais ver mais vídeos de %@", name))
     }
 }
 
@@ -31,7 +31,7 @@ extension Browser {
         let store = webView.configuration.websiteDataStore
         Task {
             let ok = await AccountAPI.sendFeedback(t, store: store)
-            showToast(ok ? "Obrigado. O YouTube vai recomendar menos vídeos assim" : "Escondido no Lumen (o YouTube não confirmou)")
+            showToast(ok ? L("Obrigado. O YouTube vai recomendar menos vídeos assim") : L("Escondido no Lumen (o YouTube não confirmou)"))
         }
     }
 }

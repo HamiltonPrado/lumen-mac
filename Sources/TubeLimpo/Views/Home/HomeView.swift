@@ -18,11 +18,11 @@ struct HomeView: View {
                 }
             case .loaded where home.hero.isEmpty && home.shelves.isEmpty:
                 StateView(symbol: home.loggedIn ? "sparkles.tv" : "person.crop.circle",
-                          title: home.loggedIn ? "Ainda sem recomendações" : "Inicia sessão no YouTube",
+                          title: home.loggedIn ? L("Ainda sem recomendações") : L("Inicia sessão no YouTube"),
                           message: home.loggedIn
-                              ? "Ativa o histórico do YouTube para receberes recomendações aqui."
-                              : "Para veres recomendações, subscrições e o que estavas a ver.") {
-                    Button(home.loggedIn ? "Ver subscrições" : "Iniciar sessão") {
+                              ? L("Ativa o histórico do YouTube para receberes recomendações aqui.")
+                              : L("Para veres recomendações, subscrições e o que estavas a ver.")) {
+                    Button(home.loggedIn ? L("Ver subscrições") : L("Iniciar sessão")) {
                         if home.loggedIn { browser.go(.subscriptions) } else { browser.signIn() }
                     }
                     .buttonStyle(.borderedProminent)

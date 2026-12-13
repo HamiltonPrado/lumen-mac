@@ -22,7 +22,7 @@ extension Browser {
 
     /// Texto curto para o menu ("23 min", "fim do vídeo")
     var sleepTimerLabel: String? {
-        if sleepAtEndOfVideo { return "Fim do vídeo" }
+        if sleepAtEndOfVideo { return L("Fim do vídeo") }
         guard let end = sleepTimerEnd else { return nil }
         return "\(max(1, Int(ceil(end.timeIntervalSinceNow / 60)))) min"
     }

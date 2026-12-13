@@ -48,7 +48,7 @@ struct PlayerOverlay: View {
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
                 .transition(.scale(scale: 0.85).combined(with: .opacity))
-                .help(player.ended ? "Ver outra vez" : "Reproduzir (espaço)")
+                .help(player.ended ? L("Ver outra vez") : L("Reproduzir (espaço)"))
                 .accessibilityLabel(player.ended ? "Ver outra vez" : "Reproduzir")
             }
 

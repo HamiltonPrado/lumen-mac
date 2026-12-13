@@ -30,10 +30,10 @@ final class SaveToPlaylistModel: ObservableObject {
         Task {
             let ok = await AccountAPI.setInPlaylist(on, playlistId: p.id, videoId: videoId, store: store)
             busy.remove(p.id)
-            if ok { done(on ? "Guardado em \(p.title)" : "Removido de \(p.title)") }
+            if ok { done(on ? L("Guardado em %@", p.title) : L("Removido de %@", p.title)) }
             else if let j = options.firstIndex(where: { $0.id == p.id }) {
                 options[j].contains = !on
-                error = "Não foi possível mudar «\(p.title)»."
+                error = L("Não foi possível mudar «%@».", p.title)
             }
         }
     }
@@ -46,9 +46,9 @@ final class SaveToPlaylistModel: ObservableObject {
             if let id = await AccountAPI.createPlaylist(title: t, privacy: newPrivacy, videoId: videoId, store: store) {
                 options.insert(.init(id: id, title: t, privacy: newPrivacy, contains: true), at: min(1, options.count))
                 newTitle = ""
-                done("Criada «\(t)» com este vídeo")
+                done(L("Criada «%@» com este vídeo", t))
             } else {
-                error = "Não foi possível criar a playlist."
+                error = L("Não foi possível criar a playlist.")
             }
             creating = false
         }
@@ -150,7 +150,7 @@ struct SaveToPlaylistView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(p.title)
-        .accessibilityValue(p.contains ? "Tem este vídeo" : "Não tem este vídeo")
+        .accessibilityValue(p.contains ? L("Tem este vídeo") : L("Não tem este vídeo"))
     }
 
     private func create() {

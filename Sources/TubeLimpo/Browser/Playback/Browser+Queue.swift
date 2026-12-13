@@ -18,7 +18,7 @@ extension Browser {
         guard lightVideo != nil else { open(v); return }
         guard v.id != lightVideo?.id, !userQueue.contains(where: { $0.id == v.id }) else { showToast(L("Já está na fila")); return }
         withAnimation(.smooth(duration: 0.25)) { userQueue.append(v) }
-        showToast(userQueue.count == 1 ? "Adicionado à fila" : "Adicionado à fila (\(userQueue.count))")
+        showToast(userQueue.count == 1 ? L("Adicionado à fila") : L("Adicionado à fila (%lld)", userQueue.count))
     }
 
     func removeFromQueue(_ v: Video) {

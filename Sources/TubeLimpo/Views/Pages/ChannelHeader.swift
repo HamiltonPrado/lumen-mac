@@ -141,7 +141,7 @@ private struct ChannelSubscribeButton: View {
             let ok = await AccountAPI.setSubscribed(!was, channel: info, store: store)
             state.busy = false
             if ok {
-                browser.showToast(was ? "Subscrição cancelada" : "Subscrito")
+                browser.showToast(was ? L("Subscrição cancelada") : L("Subscrito"))
                 browser.pages.invalidate(.subscriptions)
                 browser.pages.invalidate(.channel(path: path, name: info.title))   // voltar aqui lê o estado novo
             } else {

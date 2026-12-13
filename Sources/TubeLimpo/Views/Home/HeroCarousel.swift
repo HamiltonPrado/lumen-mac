@@ -98,8 +98,8 @@ struct HeroCarousel: View {
                         Image(systemName: home.userPaused || home.autoPaused ? "play.fill" : "pause.fill")
                     }
                     .buttonStyle(HeroArrowStyle())
-                    .help(home.userPaused || home.autoPaused ? "Retomar a passagem automática" : "Pausar a passagem automática")
-                    .accessibilityLabel(home.userPaused || home.autoPaused ? "Retomar destaques" : "Pausar destaques")
+                    .help(home.userPaused || home.autoPaused ? L("Retomar a passagem automática") : L("Pausar a passagem automática"))
+                    .accessibilityLabel(home.userPaused || home.autoPaused ? L("Retomar destaques") : L("Pausar destaques"))
                     Button { home.showHero(home.heroIndex - 1) } label: { Image(systemName: "chevron.left") }
                         .buttonStyle(HeroArrowStyle())
                         .help("Anterior")

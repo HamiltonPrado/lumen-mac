@@ -52,7 +52,7 @@ extension Browser {
                 showToast(L("Não foi possível mudar o histórico")); return
             }
             withAnimation(.smooth(duration: 0.2)) { historyPaused = !c.paused }
-            showToast(c.paused ? "Histórico retomado" : "Histórico pausado")
+            showToast(c.paused ? L("Histórico retomado") : L("Histórico pausado"))
         }
     }
 }

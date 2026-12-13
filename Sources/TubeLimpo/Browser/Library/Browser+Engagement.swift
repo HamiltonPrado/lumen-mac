@@ -12,7 +12,7 @@ extension Browser {
         Task {
             let wasLiked = actions.state?.liked == true
             if await actions.toggleLike(store: store) {
-                showToast(wasLiked ? "Gosto removido" : "Adicionado a Vídeos de que gostei")
+                showToast(wasLiked ? L("Gosto removido") : L("Adicionado a Vídeos de que gostei"))
             } else {
                 showToast(L("Não foi possível guardar o gosto"))
             }
@@ -25,7 +25,7 @@ extension Browser {
         if s.subscribed {
             // como no YouTube: cancelar pede confirmação
             let alert = NSAlert()
-            alert.messageText = channel.isEmpty ? "Cancelar a subscrição?" : "Cancelar a subscrição de \(channel)?"
+            alert.messageText = channel.isEmpty ? L("Cancelar a subscrição?") : L("Cancelar a subscrição de %@?", channel)
             alert.addButton(withTitle: L("Cancelar subscrição"))
             alert.addButton(withTitle: L("Manter"))
             guard alert.runModal() == .alertFirstButtonReturn else { return }
@@ -58,7 +58,7 @@ extension Browser {
         let store = webView.configuration.websiteDataStore
         Task {
             if await AccountAPI.setWatchLater(on, videoId: v.id, store: store) {
-                showToast(on ? "Guardado em Ver mais tarde" : "Removido de Ver mais tarde")
+                showToast(on ? L("Guardado em Ver mais tarde") : L("Removido de Ver mais tarde"))
                 pages.invalidate(.list(title: L("Ver mais tarde"), path: "/playlist?list=WL"))
                 if !on, case .list(_, "/playlist?list=WL")? = nativePage {   // a ver a própria lista: tira-o já
                     withAnimation(.smooth(duration: 0.25)) { pages.videos.removeAll { $0.id == v.id } }

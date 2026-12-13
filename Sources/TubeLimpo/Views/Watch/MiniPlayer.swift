@@ -37,7 +37,7 @@ struct MiniPlayerOverlay: View {
                     MiniButton(symbol: player.paused ? "play.fill" : "pause.fill", size: 22,
                                label: player.paused ? "Reproduzir" : "Pausa") { browser.togglePlay() }
                     if let next = browser.nextVideo {
-                        MiniButton(symbol: "forward.end.fill", label: "Seguinte: \(next.title)") { browser.playNext() }
+                        MiniButton(symbol: "forward.end.fill", label: L("Seguinte: %@", next.title)) { browser.playNext() }
                     }
                 }
                 .transition(.opacity)
@@ -109,7 +109,7 @@ struct MiniPlayerOverlay: View {
         )
         .help("Clica para voltar ao vídeo · arrasta para mudar de canto · arrasta a borda para mudar o tamanho")
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Mini-leitor: \(browser.lightVideo?.title ?? "")")
+        .accessibilityLabel(L("Mini-leitor: %@", browser.lightVideo?.title ?? ""))
     }
 
     private var trailing: Bool { browser.miniCorner == .bottomTrailing || browser.miniCorner == .topTrailing }
@@ -184,7 +184,7 @@ private struct MiniButton: View {
         .buttonStyle(.glass)
         .buttonBorderShape(.circle)
         .environment(\.colorScheme, .dark)
-        .help(label)
-        .accessibilityLabel(label)
+        .help(L(label))   // os nomes chegam em português: traduzidos aqui
+        .accessibilityLabel(L(label))
     }
 }

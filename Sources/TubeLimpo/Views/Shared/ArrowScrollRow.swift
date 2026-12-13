@@ -60,7 +60,7 @@ struct ArrowScrollRow<Content: View>: View {
             .padding(.horizontal, compact ? 4 : 8)
             .padding(.bottom, arrowBottomPadding)
             .help(forward ? "Mais" : "Anteriores")
-            .accessibilityLabel(forward ? "Mostrar mais" : "Mostrar anteriores")
+            .accessibilityLabel(forward ? L("Mostrar mais") : L("Mostrar anteriores"))
             .transition(.opacity)
         }
     }

@@ -19,7 +19,7 @@ struct ControlBar: View {
                 }
 
                 HStack(spacing: 4) {
-                    IconButton(symbol: "backward.end.fill", label: player.time > 5 || !browser.hasPrevious ? "Recomeçar" : "Vídeo anterior",
+                    IconButton(symbol: "backward.end.fill", label: player.time > 5 || !browser.hasPrevious ? L("Recomeçar") : L("Vídeo anterior"),
                                shortcut: "⇧P") { browser.playPrevious() }
                     if !player.live {
                         IconButton(symbol: "gobackward.10", label: "Recuar 10 segundos", shortcut: "J") { browser.seek(by: -10) }
@@ -56,7 +56,7 @@ struct ControlBar: View {
 
                     if !player.captionTracks.isEmpty || !player.caption.isEmpty {
                         IconButton(symbol: player.caption.isEmpty ? "captions.bubble" : "captions.bubble.fill",
-                                   label: player.caption.isEmpty ? "Ativar legendas" : "Desativar legendas", shortcut: "C") {
+                                   label: player.caption.isEmpty ? L("Ativar legendas") : L("Desativar legendas"), shortcut: "C") {
                             browser.setCaptions(player.caption.isEmpty ? (player.captionTracks.first?.code ?? "") : "")
                         }
                     }
@@ -76,7 +76,7 @@ struct ControlBar: View {
                     }
                     IconButton(symbol: "pip.enter", label: "Imagem em imagem", shortcut: nil) { browser.pictureInPicture() }
                     IconButton(symbol: browser.playerFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
-                               label: browser.playerFullscreen ? "Sair do ecrã inteiro" : "Ecrã inteiro", shortcut: "F") {
+                               label: browser.playerFullscreen ? L("Sair do ecrã inteiro") : L("Ecrã inteiro"), shortcut: "F") {
                         browser.toggleFullscreen()
                     }
                 }
@@ -144,8 +144,8 @@ struct IconButton: View {
         }
         .buttonStyle(PressScale())
         .onHover { h in withAnimation(.smooth(duration: 0.15)) { hover.on = h } }
-        .help(shortcut.map { "\(label) (\($0))" } ?? label)
-        .accessibilityLabel(label)
+        .help(shortcut.map { "\(L(label)) (\(L($0)))" } ?? L(label))   // os nomes chegam em português: traduzidos aqui
+        .accessibilityLabel(L(label))
     }
 }
 
@@ -172,12 +172,12 @@ struct VolumeControl: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            IconButton(symbol: symbol, label: player.muted ? "Ativar som" : "Silenciar", shortcut: "M") { browser.toggleMute() }
+            IconButton(symbol: symbol, label: player.muted ? L("Ativar som") : L("Silenciar"), shortcut: "M") { browser.toggleMute() }
             Slider(value: Binding(get: { level }, set: { browser.setVolume($0) }), in: 0...1)
                 .controlSize(.mini)
                 .tint(.white)
                 .frame(width: 80)
-                .help("Volume: \(Int(level * 100)) % (↑/↓)")
+                .help(L("Volume: %lld %% (↑/↓)", Int(level * 100)))
                 .accessibilityLabel("Volume")
                 .accessibilityValue("\(Int(level * 100)) por cento")
         }

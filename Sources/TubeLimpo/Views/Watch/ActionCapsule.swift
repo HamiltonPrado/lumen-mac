@@ -64,7 +64,7 @@ struct ActionCapsule: View {
         }
         .buttonStyle(ActionPillStyle(active: saved))
         .help(saved ? "Remover de Ver mais tarde" : "Guardar em Ver mais tarde")
-        .accessibilityLabel(saved ? "Guardado em Ver mais tarde" : "Guardar em Ver mais tarde")
+        .accessibilityLabel(saved ? L("Guardado em Ver mais tarde") : L("Guardar em Ver mais tarde"))
     }
 
     private func more() {

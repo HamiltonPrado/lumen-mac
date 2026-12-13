@@ -27,7 +27,7 @@ struct CommentsSection: View {
                 .controlSize(.small)
             case .loaded:
                 if browser.home.loggedIn {
-                    CommentComposer(placeholder: "Adicionar um comentário…", button: "Comentar") { text in
+                    CommentComposer(placeholder: L("Adicionar um comentário…"), button: L("Comentar")) { text in
                         await model.post(text, store: browser.webView.configuration.websiteDataStore)
                     } onStart: {
                         model.preparePosting(store: browser.webView.configuration.websiteDataStore)
@@ -149,7 +149,7 @@ private struct CommentRow: View {
                 .padding(.top, 2)
 
                 if replying.expanded {
-                    CommentComposer(placeholder: "Responder a \(comment.author)…", button: "Responder", startOpen: true) { text in
+                    CommentComposer(placeholder: L("Responder a %@…", comment.author), button: L("Responder"), startOpen: true) { text in
                         let ok = await model.reply(to: comment, text, store: browser.webView.configuration.websiteDataStore)
                         if ok { withAnimation(.smooth(duration: 0.2)) { replying.expanded = false } }
                         return ok
@@ -284,9 +284,9 @@ private struct CommentComposer: View {
             if ok {
                 state.text = ""
                 browser.releaseTextFocus()   // o teclado volta para os atalhos do leitor
-                browser.showToast(button == "Comentar" ? "Comentário publicado" : "Resposta publicada")
+                browser.showToast(button == L("Comentar") ? L("Comentário publicado") : L("Resposta publicada"))
             } else {
-                state.error = "Não foi possível publicar. O canal pode ter limitado os comentários."
+                state.error = L("Não foi possível publicar. O canal pode ter limitado os comentários.")
             }
         }
     }

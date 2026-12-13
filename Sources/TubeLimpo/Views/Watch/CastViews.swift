@@ -36,7 +36,7 @@ struct CastPanel: View {
                 browser.showCastPanel = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { browser.showAirPlayPicker() }
             } label: {
-                row(symbol: "airplay.video", title: player.airplayActive ? "AirPlay (ligado)" : "AirPlay",
+                row(symbol: "airplay.video", title: player.airplayActive ? L("AirPlay (ligado)") : L("AirPlay"),
                     detail: L("Apple TV e televisões com AirPlay · o Mac envia o vídeo"))
             }
             .buttonStyle(.plain)
@@ -65,7 +65,7 @@ struct CastPanel: View {
                 Button { browser.castTo(tv) } label: {
                     HStack {
                         row(symbol: browser.castingTo?.id == tv.id ? "tv.fill" : "tv", title: tv.name,
-                            detail: tv.screenId == nil ? "Abre a app do YouTube na TV" : (tv.appURL == nil ? "Guardada · clique direito para mudar o nome" : "Na rede"))
+                            detail: tv.screenId == nil ? L("Abre a app do YouTube na TV") : (tv.appURL == nil ? L("Guardada · clique direito para mudar o nome") : L("Na rede")))
                         if browser.castConnecting == tv.id { ProgressView().controlSize(.small) }
                     }
                 }
@@ -121,7 +121,7 @@ struct CastPanel: View {
             let ok = await browser.pairTV(code: pair.code)
             pair.busy = false
             if ok { pair.code = ""; browser.showToast(L("TV associada")) }
-            else { pair.error = "Código errado ou expirado. Confirma os 12 números na TV." }
+            else { pair.error = L("Código errado ou expirado. Confirma os 12 números na TV.") }
         }
     }
 }
@@ -149,9 +149,9 @@ struct CastCover: View {
                         .font(.system(size: 17, weight: .semibold))
                     if !airplay {
                         HStack(spacing: 20) {
-                            button("gobackward.10", "Recuar 10 segundos") { browser.castSeek(by: -10) }
+                            button("gobackward.10", L("Recuar 10 segundos")) { browser.castSeek(by: -10) }
                             button(browser.castPaused ? "play.fill" : "pause.fill", browser.castPaused ? "Continuar" : "Pausar", big: true) { browser.castTogglePlay() }
-                            button("goforward.10", "Avançar 10 segundos") { browser.castSeek(by: 10) }
+                            button("goforward.10", L("Avançar 10 segundos")) { browser.castSeek(by: 10) }
                             button("forward.end.fill", "Seguinte") { browser.playNext() }
                         }
                         Button("Parar e continuar no Mac") { browser.stopCasting() }

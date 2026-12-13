@@ -16,7 +16,7 @@ enum VideoMenu {
         let isCurrent = v.id == b.lightVideo?.id
         let single = v.playlistId == nil   // Mixes e playlists abrem-se; não entram na fila nem em listas
         var play: [Entry] = []
-        if !isCurrent { play.append(Entry(title: queued ? "Tocar agora" : "Ver", symbol: "play") { b.open(v) }) }
+        if !isCurrent { play.append(Entry(title: queued ? L("Tocar agora") : L("Ver"), symbol: "play") { b.open(v) }) }
         if queued {
             play.append(Entry(title: L("Remover da fila"), symbol: "minus.circle") { b.removeFromQueue(v) })
         } else if single, !isCurrent {
@@ -27,7 +27,7 @@ enum VideoMenu {
         var save: [Entry] = []
         if single, b.home.loggedIn {
             let later = b.isInWatchLater(v.id)
-            save.append(Entry(title: later ? "Remover de Ver mais tarde" : "Guardar em Ver mais tarde",
+            save.append(Entry(title: later ? L("Remover de Ver mais tarde") : L("Guardar em Ver mais tarde"),
                               symbol: later ? "clock.badge.xmark" : "clock.badge.plus") { b.toggleWatchLater(v) })
             save.append(Entry(title: L("Guardar em playlist…"), symbol: "folder.badge.plus") { b.saveToPlaylist(v) })
         }

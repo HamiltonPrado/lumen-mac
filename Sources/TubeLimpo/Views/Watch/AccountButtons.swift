@@ -61,8 +61,8 @@ enum AccountButtons {
                 }
                 .tint(s.liked ? .accentColor : nil)
                 .disabled(model.busy)
-                .help(s.liked ? "Retirar o gosto" : "Gosto")
-                .accessibilityLabel(s.liked ? "Gosto, ativo" : "Gosto")
+                .help(s.liked ? L("Retirar o gosto") : L("Gosto"))
+                .accessibilityLabel(s.liked ? L("Gosto, ativo") : L("Gosto"))
                 .accessibilityValue(s.likeCount)
                 .transition(.opacity)
             }
