@@ -39,15 +39,16 @@ struct HeroCarousel: View {
                     .init(color: .black.opacity(0.12), location: 0.16),
                     .init(color: .clear, location: 0.32),
                     .init(color: .black.opacity(0.08), location: 0.48),
-                    .init(color: .black.opacity(0.32), location: 0.64),
-                    .init(color: .black.opacity(0.68), location: 0.82),
+                    .init(color: .black.opacity(0.38), location: 0.62),
+                    .init(color: .black.opacity(0.74), location: 0.82),
                     .init(color: .black.opacity(card ? 0.85 : 0.96), location: 1),
                 ], startPoint: .top, endPoint: .bottom)
+                // mais forte do lado do texto: em miniaturas claras ou cheias de letras o título perdia-se
                 LinearGradient(stops: [
-                    .init(color: .black.opacity(0.6), location: 0),
-                    .init(color: .black.opacity(0.3), location: 0.25),
-                    .init(color: .black.opacity(0.08), location: 0.45),
-                    .init(color: .clear, location: 0.6),
+                    .init(color: .black.opacity(0.72), location: 0),
+                    .init(color: .black.opacity(0.45), location: 0.25),
+                    .init(color: .black.opacity(0.16), location: 0.45),
+                    .init(color: .clear, location: 0.62),
                 ], startPoint: .leading, endPoint: .trailing)
 
                 if let video {
@@ -66,12 +67,13 @@ struct HeroCarousel: View {
                             .tracking(compact ? -0.4 : -0.7)
                             .lineLimit(2)
                             .foregroundStyle(.white)
-                            .shadow(color: .black.opacity(0.25), radius: 10, y: 2)
+                            .shadow(color: .black.opacity(0.45), radius: 12, y: 2)
                             .frame(maxWidth: 640, alignment: .leading)
                         if !video.meta.isEmpty || video.badge != nil {
                             Text([video.badge, video.meta.isEmpty ? nil : video.meta].compactMap { $0 }.joined(separator: " · "))
                                 .font(.system(size: 15))
-                                .foregroundStyle(.white.opacity(0.75))
+                                .foregroundStyle(.white.opacity(0.85))
+                                .shadow(color: .black.opacity(0.3), radius: 6)
                         }
                         Button {
                             browser.open(video)

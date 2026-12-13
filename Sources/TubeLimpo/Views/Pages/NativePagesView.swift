@@ -7,6 +7,16 @@ struct NativePageView: View {
     @ObservedObject var model: PageModel
 
     private let columns = [GridItem(.adaptive(minimum: 260, maximum: 400), spacing: 24, alignment: .top)]
+    /// Largura da página: para as filas horizontais terem cartões do tamanho dos da grelha
+    @StateObject private var width = PageWidth()
+    private var pageWidth: CGFloat { width.value }
+
+    /// A largura de uma coluna da grelha (mínimo 260, máximo 400, espaço 24, margens 40+40)
+    private var gridCardWidth: CGFloat {
+        let usable = pageWidth - 80
+        let n = max(1, Int((usable + 24) / (260 + 24)))
+        return min(400, (usable - CGFloat(n - 1) * 24) / CGFloat(n))
+    }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -81,8 +91,9 @@ struct NativePageView: View {
                                     Text("Do teu histórico")
                                         .font(.system(size: 17, weight: .semibold))
                                         .padding(.horizontal, 40)
-                                    ArrowScrollRow(count: mine.count, spacing: 16, verticalPadding: 8, arrowBottomPadding: 60) { i in
-                                        VideoCard(video: mine[i], width: 240)
+                                    // do tamanho dos resultados por baixo: parece uma só grelha
+                                    ArrowScrollRow(count: mine.count, spacing: 24, verticalPadding: 8, arrowBottomPadding: 60) { i in
+                                        VideoCard(video: mine[i], width: gridCardWidth)
                                     }
                                 }
                             }
@@ -141,6 +152,7 @@ struct NativePageView: View {
         }
         // quantas colunas cabem (mínimo 260 + espaço 24, margens 40+40): para ↑ ↓ saltarem uma linha
         .onGeometryChange(for: Int.self) { g in max(1, Int((g.size.width - 80 + 24) / (260 + 24))) } action: { browser.gridColumns = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width.value = $0 }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.appBackground)
@@ -271,3 +283,6 @@ struct SubscriptionChannelsRow: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
+
+@MainActor
+private final class PageWidth: ObservableObject { @Published var value: CGFloat = 1200 }

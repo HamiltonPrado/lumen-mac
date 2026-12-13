@@ -11,6 +11,7 @@ struct ContentView: View {
     @ObservedObject private var whatsNew = WhatsNew.shared
     @StateObject private var suggest = SearchSuggestModel()
     @AppStorage(Pref.sidebar, store: TestMode.defaults) private var sidebarOn = false
+    @AppStorage(Pref.theater, store: TestMode.defaults) private var theaterOn = false
 
     /// A barra lateral sai do caminho no ecrã de vídeo (o vídeo fica o maior possível)
     private var showSidebar: Bool { (sidebarOn || TestMode.flag("SIDEBAR")) && (browser.lightVideo == nil || browser.miniPlayer) }
@@ -26,7 +27,8 @@ struct ContentView: View {
             let mini = browser.miniPlayer && browser.lightVideo != nil
             let light = browser.lightVideo != nil && !mini
             let fs = light && browser.playerFullscreen
-            let layout = LightLayout(size: geo.size, fullscreen: fs)
+            let theater = (theaterOn || TestMode.flag("THEATER")) && !browser.shortsMode
+            let layout = LightLayout(size: geo.size, fullscreen: fs, theater: theater)
             let shortsUI = light && !fs && browser.shortsMode
             let shortSize = ShortsLayout.playerSize(in: geo.size)
             let miniMax = max(MiniPlayerOverlay.minWidth, min(720, geo.size.width * 0.55, (geo.size.height - 120) * 16 / 9))
@@ -63,21 +65,10 @@ struct ContentView: View {
                         if light, let v = browser.lightVideo, !fs, !browser.shortsMode {
                             // o vídeo fica fixo; informação e comentários deslizam por baixo dele
                             ScrollView(.vertical) {
-                                VStack(alignment: .leading, spacing: 32) {
-                                    LightInfo(video: v, upNext: next, showUpNextRow: layout.showUpNextRow)
-                                    // janelas estreitas: o chat do direto fica aqui, antes dos comentários
-                                    if !layout.wide && browser.isLiveNow {
-                                        if browser.showLiveChat {
-                                            LiveChatColumn(videoId: v.id, width: nil, height: 440)
-                                        } else {
-                                            Button("Mostrar chat em direto", systemImage: "bubble.left.and.bubble.right") { browser.setLiveChatVisible(true) }
-                                                .buttonStyle(.bordered)
-                                        }
-                                    }
-                                    CommentsSection(model: browser.comments)
-                                }
-                                .frame(width: layout.playerWidth, alignment: .leading)
-                                .padding(.bottom, 40)
+                                WatchBelowPlayer(video: v, upNext: next, afterQueue: afterQueue, width: layout.playerWidth,
+                                                 showUpNextRow: layout.showUpNextRow, sideColumnShown: layout.wide, theater: theater)
+                                    .frame(width: layout.playerWidth, alignment: .leading)
+                                    .padding(.bottom, 40)
                             }
                             .scrollIndicators(.automatic)
                             .frame(width: layout.playerWidth + 16)
@@ -94,7 +85,7 @@ struct ContentView: View {
                     } else if light && layout.wide && !fs && browser.inMix {
                         // Mix: todas as músicas, a atual destacada
                         UpNextColumn(videos: browser.queue, title: browser.queueTitle.isEmpty ? "Mix" : browser.queueTitle,
-                                     subtitle: mixSubtitle,
+                                     subtitle: browser.mixSubtitle,
                                      currentID: browser.lightVideo?.id, queued: browser.userQueue)
                             .padding(.top, 16)
                             .transition(.opacity)
@@ -288,14 +279,3 @@ struct ContentView: View {
     }
 }
 
-extension ContentView {
-    /// "Música 3 de 25" e, num Mix, que continua sem fim
-    var mixSubtitle: String {
-        let n = browser.queue.count
-        guard let i = browser.queue.firstIndex(where: { $0.id == browser.lightVideo?.id }) else {
-            return L("%lld músicas · tocam por ordem", n)
-        }
-        return browser.queueIsMix ? L("Música %lld de %lld · o Mix continua sem fim", i + 1, n)
-                                  : L("Música %lld de %lld", i + 1, n)
-    }
-}

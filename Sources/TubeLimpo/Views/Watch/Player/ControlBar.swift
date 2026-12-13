@@ -4,6 +4,7 @@ import SwiftUI
 // MARK: - Barra de controlos
 
 struct ControlBar: View {
+    @AppStorage(Pref.theater, store: TestMode.defaults) private var theaterOn = false
     @EnvironmentObject var browser: Browser
     @ObservedObject var player: PlayerState
     @ObservedObject var ui: OverlayUI
@@ -67,6 +68,12 @@ struct ControlBar: View {
                         .popover(isPresented: $browser.showCastPanel, arrowEdge: .top) {
                             CastPanel(player: player).environmentObject(browser)
                         }
+                    if !browser.playerFullscreen && !browser.shortsMode {
+                        IconButton(symbol: theaterOn ? "rectangle.inset.filled" : "rectangle",
+                                   label: theaterOn ? "Sair do modo cinema" : "Modo cinema", shortcut: "T") {
+                            withAnimation(.smooth(duration: 0.3)) { theaterOn.toggle() }
+                        }
+                    }
                     IconButton(symbol: "pip.enter", label: "Imagem em imagem", shortcut: nil) { browser.pictureInPicture() }
                     IconButton(symbol: browser.playerFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
                                label: browser.playerFullscreen ? "Sair do ecrã inteiro" : "Ecrã inteiro", shortcut: "F") {

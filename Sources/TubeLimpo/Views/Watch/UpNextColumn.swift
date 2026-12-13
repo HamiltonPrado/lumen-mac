@@ -106,7 +106,7 @@ private extension View {
     }
 }
 
-private struct UpNextRow: View {
+struct UpNextRow: View {
     @EnvironmentObject var browser: Browser
     let video: Video
     var number: Int? = nil

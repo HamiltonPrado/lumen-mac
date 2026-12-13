@@ -10,10 +10,17 @@ struct LightLayout {
     let wide: Bool          // coluna lateral "A seguir"
     let showUpNextRow: Bool // em janelas estreitas: fila horizontal por baixo
 
-    init(size: CGSize, fullscreen: Bool) {
+    init(size: CGSize, fullscreen: Bool, theater: Bool = false) {
         if fullscreen {
             wide = false; showUpNextRow = false
             playerWidth = size.width; playerHeight = size.height
+            return
+        }
+        if theater {
+            // modo cinema: a largura toda (sem coluna); a altura deixa ver o título por baixo
+            wide = false; showUpNextRow = false
+            playerWidth = max(480, min(size.width - 64, (size.height - 16 - 110) * 16 / 9))
+            playerHeight = playerWidth * 9 / 16
             return
         }
         let infoH: CGFloat = 16 + 150
@@ -38,6 +45,8 @@ struct LightInfo: View {
     let video: Video
     let upNext: [Video]
     let showUpNextRow: Bool
+    /// Desligado quando a descrição fica ao lado dos comentários (janelas muito largas)
+    var showDescription = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -61,7 +70,7 @@ struct LightInfo: View {
                 ActionCapsule(actions: browser.actions, video: video)
             }
 
-            DescriptionCard(model: browser.comments)
+            if showDescription { DescriptionCard(model: browser.comments) }
 
             if showUpNextRow && !upNext.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {

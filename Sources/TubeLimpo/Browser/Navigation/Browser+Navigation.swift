@@ -332,4 +332,14 @@ extension Browser {
         withAnimation(.smooth(duration: 0.3)) { queue = Array(queue[...i]) + queue[(i + 1)...].shuffled() }
         showToast(L("A seguir baralhado"))
     }
+
+    /// "Música 3 de 25" e, num Mix, que continua sem fim
+    var mixSubtitle: String {
+        let n = queue.count
+        guard let i = queue.firstIndex(where: { $0.id == lightVideo?.id }) else {
+            return L("%lld músicas · tocam por ordem", n)
+        }
+        return queueIsMix ? L("Música %lld de %lld · o Mix continua sem fim", i + 1, n)
+                          : L("Música %lld de %lld", i + 1, n)
+    }
 }

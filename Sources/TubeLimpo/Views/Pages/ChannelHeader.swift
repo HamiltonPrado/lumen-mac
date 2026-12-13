@@ -50,6 +50,8 @@ struct ChannelHeader: View {
                     if let sub = info?.subtitle, !sub.isEmpty {
                         Text(sub).font(.system(size: 14)).foregroundStyle(.secondary).lineLimit(1)
                     }
+                    // a descrição por baixo do nome, como no site (estava solta debaixo da foto)
+                    if let about = info?.about, !about.isEmpty { ChannelAbout(text: about) }
                 }
                 .padding(.bottom, 10)
                 Spacer()
@@ -68,17 +70,6 @@ struct ChannelHeader: View {
             }
             .padding(.horizontal, 40)   // a mesma margem dos separadores e das filas por baixo
             .padding(.top, info?.banner == nil ? -90 : -64)   // a foto sobe para cima do banner
-
-            if let about = info?.about, !about.isEmpty {
-                Text(about)
-                    .font(.system(size: 13))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-                    .lineSpacing(2)
-                    .frame(maxWidth: 720, alignment: .leading)
-                    .padding(.horizontal, 40)
-                    .padding(.top, 14)
-            }
 
             if !showsTabs {
                 Text("Vídeos")
@@ -160,3 +151,47 @@ private struct ChannelSubscribeButton: View {
         }
     }
 }
+
+/// Descrição do canal numa linha, com "mais" para a ler toda
+private struct ChannelAbout: View {
+    let text: String
+    @StateObject private var popover = AboutPopoverState()
+    @StateObject private var hover = HoverState()
+
+    var body: some View {
+        Button { popover.open = true } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(text.replacingOccurrences(of: "\n", with: " "))
+                    .lineLimit(1)
+                    .foregroundStyle(.secondary)
+                Text("mais")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.primary)
+                Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold))
+            }
+            .font(.system(size: 13))
+            .frame(maxWidth: 560, alignment: .leading)
+            .opacity(hover.on ? 0.75 : 1)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { h in hover.on = h }
+        .help("Ler a descrição do canal")
+        .popover(isPresented: $popover.open, arrowEdge: .bottom) {
+            ScrollView {
+                Text(text)
+                    .font(.system(size: 13))
+                    .lineSpacing(3)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(20)
+            }
+            .frame(width: 420)
+            .frame(maxHeight: 420)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+@MainActor
+private final class AboutPopoverState: ObservableObject { @Published var open = false }

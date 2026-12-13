@@ -47,6 +47,9 @@ extension Browser {
                 case "l": self.seek(by: 10)
                 case "m": self.toggleMute()
                 case "f": self.toggleFullscreen()
+                case "t" where !self.playerFullscreen && !self.shortsMode && !self.miniPlayer:   // modo cinema
+                    let d = TestMode.defaults
+                    withAnimation(.smooth(duration: 0.3)) { d.set(!d.bool(forKey: Pref.theater), forKey: Pref.theater) }
                 case "c": self.setCaptions(self.player.caption.isEmpty ? (self.player.captionTracks.first?.code ?? "") : "")
                 case "a": self.toggleAudioOnly()                          // só áudio
                 default: return e

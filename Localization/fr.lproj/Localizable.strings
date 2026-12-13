@@ -447,3 +447,8 @@
 "Música %lld de %lld" = "Titre %lld sur %lld";
 "A seguir baralhado" = "À suivre : lecture aléatoire";
 "Baralhar as músicas que faltam" = "Mélanger les titres restants";
+"Modo cinema" = "Mode cinéma";
+"Sair do modo cinema" = "Quitter le mode cinéma";
+"Mostrar todas (%lld)" = "Tout afficher (%lld)";
+"mais" = "plus";
+"Ler a descrição do canal" = "Lire la description de la chaîne";

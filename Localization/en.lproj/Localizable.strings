@@ -447,3 +447,8 @@
 "Música %lld de %lld" = "Song %lld of %lld";
 "A seguir baralhado" = "Up next shuffled";
 "Baralhar as músicas que faltam" = "Shuffle the remaining songs";
+"Modo cinema" = "Theater mode";
+"Sair do modo cinema" = "Exit theater mode";
+"Mostrar todas (%lld)" = "Show all (%lld)";
+"mais" = "more";
+"Ler a descrição do canal" = "Read the channel description";
