@@ -44,9 +44,10 @@ struct WatchBelowPlayer: View {
                             .frame(width: (mainW - 32) * 0.42, alignment: .leading)
                         CommentsSection(model: browser.comments)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .id("below-comments")
                     }
                 } else {
-                    CommentsSection(model: browser.comments)
+                    CommentsSection(model: browser.comments).id("below-comments")
                 }
             }
             .frame(width: mainW, alignment: .leading)
@@ -57,6 +58,7 @@ struct WatchBelowPlayer: View {
                 }
                 .frame(width: LightLayout.sideWidth, alignment: .leading)
                 .padding(.top, 16)
+                .id("below-side")
             }
         }
     }

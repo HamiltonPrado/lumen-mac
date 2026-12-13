@@ -248,7 +248,7 @@ private struct CommentComposer: View {
                 .lineLimit(1...8)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .background(.primary.opacity(0.06), in: .rect(cornerRadius: 10))
+                .background(Color.fieldFill, in: .rect(cornerRadius: 10))
                 .disabled(state.sending)
                 .onChange(of: state.text) { if !state.text.isEmpty { onStart() } }
                 .accessibilityLabel(placeholder)

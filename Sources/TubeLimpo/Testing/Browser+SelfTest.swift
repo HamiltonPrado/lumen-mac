@@ -193,6 +193,8 @@ extension Browser {
                     if i == 12 { print("NAV Anterior logo a seguir → \(cur())") }
                     fflush(stdout)
                 }
+                // TL_TEST_SCROLLTO=below-comments (TL_TEST_SCROLLAT=6): desliza a página do vídeo até essa parte
+                if let t = env["TL_TEST_SCROLLTO"], i == Int(env["TL_TEST_SCROLLAT"] ?? "6") { self.testScrollTarget = t }
                 if env["TL_TEST_MIX"] == "1" {
                     let state = { (tag: String) in
                         let v = self.lightVideo

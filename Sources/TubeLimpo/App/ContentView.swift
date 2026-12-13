@@ -55,6 +55,12 @@ struct ContentView: View {
                             }
                             .background(.black)
                             .clipShape(.rect(cornerRadius: mini ? 12 : (light && !fs ? 16 : 0)))
+                            .overlay {   // no escuro: um contorno subtil (preto sobre preto não tinha limites)
+                                if (light && !fs) || mini {
+                                    RoundedRectangle(cornerRadius: mini ? 12 : 16).strokeBorder(Color.playerEdge, lineWidth: 1)
+                                        .allowsHitTesting(false)
+                                }
+                            }
                             .shadow(color: .black.opacity(mini ? 0.45 : (light && !fs ? 0.6 : 0)), radius: mini ? 24 : 30, y: mini ? 10 : 16)
                             .padding(.top, light && !fs ? 16 : 0)
                             .ignoresSafeArea(.container, edges: fs ? .all : ((light || mini) ? [] : .top))
@@ -64,11 +70,16 @@ struct ContentView: View {
                             .animation(.smooth(duration: 0.2), value: browser.miniDrag == .zero)
                         if light, let v = browser.lightVideo, !fs, !browser.shortsMode {
                             // o vídeo fica fixo; informação e comentários deslizam por baixo dele
+                            ScrollViewReader { proxy in
                             ScrollView(.vertical) {
                                 WatchBelowPlayer(video: v, upNext: next, afterQueue: afterQueue, width: layout.playerWidth,
                                                  showUpNextRow: layout.showUpNextRow, sideColumnShown: layout.wide, theater: theater)
                                     .frame(width: layout.playerWidth, alignment: .leading)
                                     .padding(.bottom, 40)
+                            }
+                            .onChange(of: browser.testScrollTarget) {
+                                if let t = browser.testScrollTarget { proxy.scrollTo(t, anchor: .top) }
+                            }
                             }
                             .scrollIndicators(.automatic)
                             .frame(width: layout.playerWidth + 16)

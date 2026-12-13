@@ -51,6 +51,21 @@ extension NSColor {
     }
 }
 
+extension NSColor {
+    /// Fundo dos campos de escrita: no escuro um pouco mais claro (sobre o preto, 6% quase não se via)
+    static let tlField = NSColor(name: "tlField") { a in
+        a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            ? NSColor(white: 1, alpha: 0.11)
+            : NSColor(white: 0, alpha: 0.06)
+    }
+    /// Contorno do leitor no escuro: o vídeo preto sobre o fundo preto não tinha limites enquanto carrega
+    static let tlPlayerEdge = NSColor(name: "tlPlayerEdge") { a in
+        a.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(white: 1, alpha: 0.1) : .clear
+    }
+}
+
 extension Color {
     static let appBackground = Color(nsColor: .tlBackground)
+    static let fieldFill = Color(nsColor: .tlField)
+    static let playerEdge = Color(nsColor: .tlPlayerEdge)
 }

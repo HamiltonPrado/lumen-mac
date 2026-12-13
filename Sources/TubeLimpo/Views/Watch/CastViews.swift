@@ -28,7 +28,7 @@ struct CastPanel: View {
                     Button("Parar") { browser.stopCasting(); browser.showCastPanel = false }
                 }
                 .padding(10)
-                .background(.primary.opacity(0.06), in: .rect(cornerRadius: 10))
+                .background(Color.fieldFill, in: .rect(cornerRadius: 10))
             }
 
             // AirPlay: o Mac manda o vídeo (Apple TV e muitas Smart TVs)

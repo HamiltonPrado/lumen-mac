@@ -89,11 +89,25 @@ struct UpNextColumn: View {
                 .scrollContentBackground(.hidden)
                 .scrollIndicators(.never)
                 .contentMargins(.bottom, 24, for: .scrollContent)
-                .onAppear { if let c = currentID { proxy.scrollTo(c, anchor: .top) } }
-                .onChange(of: currentID) { if let c = currentID { withAnimation(.smooth(duration: 0.35)) { proxy.scrollTo(c, anchor: .top) } } }
+                // a música que toca fica sempre à vista (com a anterior por cima): ao abrir, ao mudar de música
+                // e quando a lista muda (o Mix cresce ou é baralhado — a lista recarregava e perdia o sítio).
+                // No ciclo seguinte: logo a seguir à mudança as linhas novas ainda não existem.
+                .onAppear { follow(proxy, animated: false) }
+                .onChange(of: currentID) { follow(proxy, animated: true) }
+                .onChange(of: videos.map(\.id)) { follow(proxy, animated: false) }
             }
         }
         .frame(width: LightLayout.sideWidth)
+    }
+
+    private func follow(_ proxy: ScrollViewProxy, animated: Bool) {
+        guard let c = currentID else { return }
+        let target = videos.firstIndex { $0.id == c }.flatMap { $0 > 0 ? videos[$0 - 1].id : nil } ?? c
+        DispatchQueue.main.async {
+            if animated { withAnimation(.smooth(duration: 0.35)) { proxy.scrollTo(target, anchor: .top) } }
+            else { proxy.scrollTo(target, anchor: .top) }
+        }
+        TestMode.log("MIXCOL segue \((videos.firstIndex { $0.id == c } ?? -1) + 1) de \(videos.count)")
     }
 }
 

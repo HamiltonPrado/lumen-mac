@@ -85,7 +85,7 @@ struct ChannelTabBar: View {
             }
             .font(.system(size: 13))
             .padding(.horizontal, 10).padding(.vertical, 6)
-            .background(.primary.opacity(0.06), in: Capsule())
+            .background(Color.fieldFill, in: Capsule())
             .onAppear { fieldFocused = true }
         } else {
             Button { state.searching = true } label: {

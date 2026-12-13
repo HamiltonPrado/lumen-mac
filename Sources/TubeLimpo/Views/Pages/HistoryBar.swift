@@ -23,7 +23,7 @@ struct HistoryBar: View {
             }
         }
         .padding(.horizontal, 12).padding(.vertical, 8)
-        .background(.primary.opacity(0.06), in: .rect(cornerRadius: 10))
+        .background(Color.fieldFill, in: .rect(cornerRadius: 10))
         .frame(maxWidth: 420)
         HStack(spacing: 12) {
             if let paused = browser.historyPaused {

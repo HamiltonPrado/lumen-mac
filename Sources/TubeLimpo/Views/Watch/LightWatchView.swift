@@ -17,9 +17,11 @@ struct LightLayout {
             return
         }
         if theater {
-            // modo cinema: a largura toda (sem coluna); a altura deixa ver o título por baixo
+            // modo cinema: a largura toda (sem coluna). Por baixo fica o mesmo espaço do modo normal: título,
+            // canal e ações à vista, o resto desliza (com mais altura o vídeo tapava quase tudo).
+            // Ganha-se tamanho quando a janela é alta; numa janela baixa o vídeo fica do tamanho normal.
             wide = false; showUpNextRow = false
-            playerWidth = max(480, min(size.width - 64, (size.height - 16 - 110) * 16 / 9))
+            playerWidth = max(480, min(size.width - 64, (size.height - 16 - 150) * 16 / 9))
             playerHeight = playerWidth * 9 / 16
             return
         }

@@ -125,6 +125,8 @@ final class Browser: NSObject, ObservableObject {
     var channelRateApplied = false
     /// Só para testes: simula o rato por cima da barra de tempo nesta posição (0…1)
     @Published var testScrubHover: Double?
+    /// Só para testes: desliza a página do vídeo até esta parte ("below-comments", "below-side")
+    @Published var testScrollTarget: String?
 
     // MARK: - A seguir (Mix, fila, sugestões)
 
