@@ -178,8 +178,23 @@ struct SubscriptionChannelsRow: View {
 
     var body: some View {
         let list = ordered
-        Group {
-            if !list.isEmpty {
+        // sempre um contentor (um Group vazio não chega a aparecer e o pedido dos canais nunca arrancava)
+        VStack(alignment: .leading, spacing: 0) {
+            if list.isEmpty && !subs.loaded {
+                // a carregar: o mesmo espaço da fila, para os vídeos não saltarem quando ela chega
+                HStack(spacing: 8) {
+                    ForEach(0..<10, id: \.self) { _ in
+                        VStack(spacing: 6) {
+                            Circle().fill(.primary.opacity(0.08)).frame(width: AvatarSize.tile, height: AvatarSize.tile).padding(4)
+                            RoundedRectangle(cornerRadius: 3).fill(.primary.opacity(0.06)).frame(width: 52, height: 10)
+                        }
+                        .frame(width: 76)
+                    }
+                }
+                .padding(.horizontal, 40)
+                .padding(.vertical, 4)
+                .shimmer()
+            } else if !list.isEmpty {
                 ArrowScrollRow(count: list.count + 1, spacing: 8, verticalPadding: 4, compact: true) { i in
                     if i == 0 {
                         tile(selected: model.channelFilter == nil, title: L("Todos"), dot: false, label: "Todos os canais") {
@@ -200,8 +215,10 @@ struct SubscriptionChannelsRow: View {
                 }
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .animation(.smooth(duration: 0.2), value: model.channelFilter)
-        .onAppear { subs.refresh(store: browser.webView.configuration.websiteDataStore) }
+        .animation(.smooth(duration: 0.25), value: subs.loaded)
+        .task { subs.refresh(store: browser.webView.configuration.websiteDataStore) }
     }
 
     private func tile<Img: View>(selected: Bool, title: String, dot: Bool, label: String,
