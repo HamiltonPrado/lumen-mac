@@ -443,3 +443,7 @@
 "Nada para ver aqui" = "Nothing to see here";
 "Este separador do canal está vazio." = "This channel tab is empty.";
 "Guardado" = "Saved";
+"Música %lld de %lld · o Mix continua sem fim" = "Song %lld of %lld · the Mix never ends";
+"Música %lld de %lld" = "Song %lld of %lld";
+"A seguir baralhado" = "Up next shuffled";
+"Baralhar as músicas que faltam" = "Shuffle the remaining songs";

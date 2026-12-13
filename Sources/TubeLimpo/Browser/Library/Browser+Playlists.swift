@@ -17,6 +17,7 @@ extension Browser {
         queue = list
         queueTitle = shuffle ? "\(title) · baralhada" : title
         queueListId = listId
+        queueIsMix = false
         mixCursor = nil
         open(first)
     }

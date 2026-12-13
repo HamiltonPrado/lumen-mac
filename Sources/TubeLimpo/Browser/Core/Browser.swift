@@ -132,6 +132,8 @@ final class Browser: NSObject, ObservableObject {
     @Published var queue: [Video] = []
     @Published var queueTitle = ""
     var queueListId: String?
+    /// A fila é um Mix do YouTube (RD…): não tem fim, cresce à medida que se ouve
+    var queueIsMix = false
     /// Última música do Mix que tocou (para o Mix continuar depois de um vídeo da fila)
     var mixCursor: String?
     /// A fila desta pessoa ("Tocar a seguir" / "Adicionar à fila"): toca antes de tudo o resto

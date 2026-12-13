@@ -100,11 +100,11 @@ extension Browser {
         let fromUserQueue = userQueue.contains { $0.id == v.id }
         if fromUserQueue { userQueue.removeAll { $0.id == v.id } }
         if let list = v.playlistId {
-            queueListId = list; queue = []; queueTitle = ""; mixCursor = v.id
+            queueListId = list; queue = []; queueTitle = ""; mixCursor = v.id; queueIsMix = list.hasPrefix("RD")
         } else if queue.contains(where: { $0.id == v.id }) {
             mixCursor = v.id
         } else if !fromUserQueue {
-            queueListId = nil; queue = []; queueTitle = ""; mixCursor = nil
+            queueListId = nil; queue = []; queueTitle = ""; mixCursor = nil; queueIsMix = false
         }
         withAnimation(.easeInOut(duration: 0.2)) { lightVideo = v }
         title = v.title
@@ -150,6 +150,8 @@ extension Browser {
         if let reason = info.unplayableReason, player.duration == 0 { markUnplayable(reason, id: cur.id) }
         if queueListId != nil, queue.isEmpty, !info.playlist.isEmpty {
             withAnimation(.smooth(duration: 0.25)) { queue = info.playlist; queueTitle = info.playlistTitle }
+        } else if queueIsMix, inMix {
+            extendMix(with: info.playlist)
         }
         // acabou antes de haver sugestões: agora já há (relacionados ou músicas do Mix)
         if endedWaitingForNext, player.ended { DispatchQueue.main.async { self.handleEndedWithNext() } }
@@ -312,5 +314,22 @@ extension Browser {
     func dismissContinueOffer() {
         withAnimation(.smooth(duration: 0.25)) { continueOffer = nil }
         LastSession.clear()
+    }
+
+    /// Um Mix do YouTube não acaba: a página de cada música traz as 25 seguintes a partir dela.
+    /// As que ainda não estão na lista entram no fim (antes, depois da 25.ª passava aos relacionados).
+    func extendMix(with window: [Video]) {
+        var known = Set(queue.map(\.id))
+        let fresh = ChannelBlocklist.shared.filter(window).filter { $0.playlistId == nil && known.insert($0.id).inserted }
+        guard !fresh.isEmpty else { return }
+        withAnimation(.smooth(duration: 0.25)) { queue += fresh }
+        TestMode.log("MIX +\(fresh.count) músicas (total \(queue.count))")
+    }
+
+    /// Baralha as músicas que faltam no Mix / playlist (a que toca e as já ouvidas ficam no sítio)
+    func shuffleQueueRest() {
+        guard let i = queue.firstIndex(where: { $0.id == lightVideo?.id }), i + 2 < queue.count else { return }
+        withAnimation(.smooth(duration: 0.3)) { queue = Array(queue[...i]) + queue[(i + 1)...].shuffled() }
+        showToast(L("A seguir baralhado"))
     }
 }

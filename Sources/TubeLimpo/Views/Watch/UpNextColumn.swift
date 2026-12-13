@@ -25,7 +25,13 @@ struct UpNextColumn: View {
                 }
                 Spacer(minLength: 8)
                 // reprodução automática à mão (num Mix toca sempre o seguinte, por isso não aparece)
-                if currentID == nil {
+                if currentID != nil {
+                    Button { browser.shuffleQueueRest() } label: {
+                        Image(systemName: "shuffle").font(.system(size: 13, weight: .semibold))
+                    }
+                    .buttonStyle(.borderless)
+                    .help("Baralhar as músicas que faltam")
+                } else {
                     Toggle(isOn: $autoplay) {
                         Text("Automático").font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
                     }

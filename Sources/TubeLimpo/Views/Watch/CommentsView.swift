@@ -64,7 +64,8 @@ struct CommentsSection: View {
             Spacer()
             if model.sortTitles.count > 1 {
                 Picker("Ordenar", selection: Binding(get: { model.sortIndex }, set: { model.setSort($0) })) {
-                    ForEach(model.sortTitles.indices, id: \.self) { i in Text(model.sortTitles[i]).tag(i) }
+                    // pelos títulos (não pelos índices): ao mudar de vídeo a lista esvazia e um índice antigo fechava a app
+                    ForEach(Array(model.sortTitles.enumerated()), id: \.offset) { i, t in Text(t).tag(i) }
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()

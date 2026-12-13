@@ -206,7 +206,13 @@ extension Browser {
                         } else { print("MIX nenhum Mix no Início") }
                     }
                     if i == 7 { state("depois de abrir") }
-                    if i == 8, self.player.duration > 5 { self.seek(to: self.player.duration - 2); print("MIX a saltar para o fim") }
+                    // fim da janela do Mix: salta para a penúltima música e vê se chegam mais
+                    if env["TL_TEST_MIXEND"] == "1", i == 8, self.queue.count > 2 {
+                        print("MIX a saltar para a música \(self.queue.count - 1) de \(self.queue.count)"); fflush(stdout)
+                        self.open(self.queue[self.queue.count - 2])
+                    }
+                    if env["TL_TEST_MIXEND"] == "1", i == 12 { state("perto do fim") }
+                    if i == 8, env["TL_TEST_MIXEND"] != "1", self.player.duration > 5 { self.seek(to: self.player.duration - 2); print("MIX a saltar para o fim") }
                     if i == 12 { state("depois de acabar") }
                 }
                 if env["TL_TEST_RELATED"] == "1", i == 7 {

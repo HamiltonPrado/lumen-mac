@@ -443,3 +443,7 @@
 "Nada para ver aqui" = "Rien à voir ici";
 "Este separador do canal está vazio." = "Cet onglet de la chaîne est vide.";
 "Guardado" = "Enregistré";
+"Música %lld de %lld · o Mix continua sem fim" = "Titre %lld sur %lld · le Mix ne s’arrête pas";
+"Música %lld de %lld" = "Titre %lld sur %lld";
+"A seguir baralhado" = "À suivre : lecture aléatoire";
+"Baralhar as músicas que faltam" = "Mélanger les titres restants";

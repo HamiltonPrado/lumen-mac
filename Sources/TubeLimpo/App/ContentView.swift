@@ -94,7 +94,7 @@ struct ContentView: View {
                     } else if light && layout.wide && !fs && browser.inMix {
                         // Mix: todas as músicas, a atual destacada
                         UpNextColumn(videos: browser.queue, title: browser.queueTitle.isEmpty ? "Mix" : browser.queueTitle,
-                                     subtitle: L("%lld músicas · tocam por ordem", browser.queue.count),
+                                     subtitle: mixSubtitle,
                                      currentID: browser.lightVideo?.id, queued: browser.userQueue)
                             .padding(.top, 16)
                             .transition(.opacity)
@@ -285,5 +285,17 @@ struct ContentView: View {
     private func pick(text t: String) {
         suggest.clear(); browser.query = t; browser.focusSearch = false
         browser.search(t)
+    }
+}
+
+extension ContentView {
+    /// "Música 3 de 25" e, num Mix, que continua sem fim
+    var mixSubtitle: String {
+        let n = browser.queue.count
+        guard let i = browser.queue.firstIndex(where: { $0.id == browser.lightVideo?.id }) else {
+            return L("%lld músicas · tocam por ordem", n)
+        }
+        return browser.queueIsMix ? L("Música %lld de %lld · o Mix continua sem fim", i + 1, n)
+                                  : L("Música %lld de %lld", i + 1, n)
     }
 }
