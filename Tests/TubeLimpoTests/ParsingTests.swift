@@ -287,6 +287,15 @@ struct HistoryAvatarTests {
         #expect(WatchHistory.playbackURL(in: ["playbackTracking": ["videostatsPlaybackUrl": ["baseUrl": "https://s.youtube.com/x"]]]) == "https://s.youtube.com/x")
     }
 
+    @Test("Filtros da pesquisa: playlists e diretos (os mesmos códigos do site)")
+    func searchFilters() {
+        #expect(SearchFilter(kind: .playlists).sp == "EgIQAw==")
+        #expect(SearchFilter(kind: .live).sp == "EgJAAQ==")
+        #expect(SearchFilter(kind: .videos).sp == "EgIQAQ==")
+        #expect(SearchFilter(kind: .playlists, length: .long).sp == "EgIQAw==")   // as playlists não têm duração
+        #expect(SearchFilter(kind: .channels).sp == nil)
+    }
+
     @Test("Tempo visto: troço, posição, duração e estado")
     func watchtime() {
         let u = WatchHistory.watchtimeURL("https://www.youtube.com/api/stats/watchtime?docid=dQw4w9WgXcQ&cl=1&st=9",

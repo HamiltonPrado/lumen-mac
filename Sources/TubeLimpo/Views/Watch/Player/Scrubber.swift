@@ -32,15 +32,30 @@ struct Scrubber: View {
                         .frame(width: max(2, w * (min(s.end, d) - s.start) / d), height: barH)
                         .offset(x: w * min(1, s.start / d))
                 }
-                // divisões entre capítulos
-                ForEach(player.chapters.dropFirst(), id: \.self) { c in
-                    Rectangle()
-                        .fill(.black.opacity(0.7))
-                        .frame(width: 2, height: barH)
-                        .offset(x: w * min(1, c.start / d) - 1)
+                // capítulo debaixo do rato: um pouco mais claro
+                if let h = ui.scrubHover, let r = chapterRange(at: h * d, d) {
+                    Rectangle().fill(.white.opacity(0.25))
+                        .frame(width: w * (r.upperBound - r.lowerBound) / d, height: barH)
+                        .offset(x: w * r.lowerBound / d)
                 }
             }
             .frame(width: w, height: barH, alignment: .leading)
+            // capítulos: a barra partida em troços com um pequeno espaço entre eles (como no YouTube)
+            .mask(alignment: .leading) {
+                if player.chapters.count > 1 {
+                    ZStack(alignment: .leading) {
+                        ForEach(Array(player.chapters.enumerated()), id: \.offset) { i, c in
+                            let end = i + 1 < player.chapters.count ? player.chapters[i + 1].start : d
+                            Capsule()
+                                .frame(width: max(1, w * (min(end, d) - c.start) / d - 2), height: barH)
+                                .offset(x: w * min(1, c.start / d))
+                        }
+                    }
+                    .frame(width: w, height: barH, alignment: .leading)
+                } else {
+                    Capsule().frame(width: w, height: barH)
+                }
+            }
             .overlay(alignment: .leading) {
                 Circle()
                     .fill(.white)
@@ -115,6 +130,16 @@ struct Scrubber: View {
             @unknown default: break
             }
         }
+    }
+}
+
+extension Scrubber {
+    /// Início e fim do capítulo onde está o tempo t
+    func chapterRange(at t: Double, _ d: Double) -> ClosedRange<Double>? {
+        let cs = player.chapters
+        guard cs.count > 1, let i = cs.lastIndex(where: { $0.start <= t }) else { return nil }
+        let end = i + 1 < cs.count ? cs[i + 1].start : d
+        return cs[i].start...max(cs[i].start, min(end, d))
     }
 }
 

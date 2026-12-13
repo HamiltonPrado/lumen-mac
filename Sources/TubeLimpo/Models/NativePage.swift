@@ -138,7 +138,8 @@ final class PageModel: ObservableObject {
             case .list(_, let path):
                 if let r = try? await HomeFeed.fetch(path: path, cookie: cookie) { v = r } else { ok = false }
             case .search(let q):
-                async let found = filter.kind == .videos ? [] : SearchAPI.channels(q, limit: filter.kind == .channels ? 20 : 6)
+                // canais: só em "Tudo" (no topo) e em "Canais"
+                async let found = filter.kind == .all || filter.kind == .channels ? SearchAPI.channels(q, limit: filter.kind == .channels ? 20 : 6) : []
                 if filter.kind != .channels {
                     if let r = try? await HomeFeed.fetch(path: filter.resultsPath(q), cookie: cookie) {
                         v = ChannelBlocklist.shared.filter(r)

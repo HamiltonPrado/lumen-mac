@@ -15,13 +15,22 @@ struct DescriptionCard: View {
                     Text([info.views, info.relative.isEmpty ? info.date : info.relative].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.system(size: 13, weight: .semibold))
                     if !info.chapters.isEmpty {
-                        Label("\(info.chapters.count) capítulos", systemImage: "list.bullet")
+                        // fechado: o capítulo que está a tocar; aberto: quantos há
+                        Group {
+                            if !state.expanded, let now = browser.player.chapter(at: browser.player.time) {
+                                Label(now.title, systemImage: "list.bullet")
+                            } else {
+                                Label("\(info.chapters.count) capítulos", systemImage: "list.bullet")
+                            }
+                        }
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(.secondary)
+                            .lineLimit(1)
                     }
                 }
 
-                if !info.chapters.isEmpty {
+                // a fila de capítulos só com a descrição aberta: fechada, o cartão fica curto
+                if !info.chapters.isEmpty, state.expanded || info.description.isEmpty {
                     ChapterStrip(chapters: info.chapters, player: browser.player)
                         .padding(.horizontal, -16)   // as setas encostam às margens do cartão
                 }
@@ -29,7 +38,7 @@ struct DescriptionCard: View {
                 if !info.description.isEmpty {
                     Text(info.attributedDescription)
                         .font(.system(size: 13))
-                        .lineLimit(state.expanded ? nil : 3)
+                        .lineLimit(state.expanded ? nil : 2)
                         .fixedSize(horizontal: false, vertical: true)
                         .textSelection(.enabled)
                         .tint(Color.accentColor)
@@ -37,7 +46,7 @@ struct DescriptionCard: View {
                         withAnimation(.smooth(duration: 0.25)) { state.expanded.toggle() }
                     } label: {
                         HStack(spacing: 4) {
-                            Text(state.expanded ? "Mostrar menos" : "Mostrar mais")
+                            Text(state.expanded ? "Mostrar menos" : (info.chapters.isEmpty ? "Mostrar mais" : L("Mostrar mais e capítulos")))
                             Image(systemName: "chevron.down")
                                 .rotationEffect(.degrees(state.expanded ? 180 : 0))
                         }

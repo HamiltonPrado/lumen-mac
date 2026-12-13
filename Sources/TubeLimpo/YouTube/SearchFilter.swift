@@ -3,7 +3,7 @@ import Foundation
 /// Filtros da pesquisa (como os do YouTube): data, duração e tipo.
 /// O YouTube recebe-os no parâmetro `sp`, um pequeno protobuf em base64 que montamos aqui.
 struct SearchFilter: Equatable, Sendable {
-    enum Kind: String, CaseIterable, Sendable { case all, videos, channels }
+    enum Kind: String, CaseIterable, Sendable { case all, videos, channels, playlists, live }
     enum Upload: Int, CaseIterable, Sendable { case any = 0, hour = 1, today = 2, week = 3, month = 4, year = 5 }
     enum Length: Int, CaseIterable, Sendable { case any = 0, short = 1, long = 2, medium = 3 }
 
@@ -16,12 +16,15 @@ struct SearchFilter: Equatable, Sendable {
     /// Para a chave da cache (cada combinação guarda os seus resultados)
     var code: String { "\(kind.rawValue)-\(upload.rawValue)-\(length.rawValue)" }
 
-    /// Valor de `sp` (nil = sem filtros). Mensagem 2 { 1: data, 2: tipo (1 = vídeo), 3: duração }
+    /// Valor de `sp` (nil = sem filtros). Mensagem 2 { 1: data, 2: tipo (1 = vídeo, 3 = playlist),
+    /// 3: duração, 8: em direto }
     var sp: String? {
         var inner: [UInt8] = []
         if upload != .any { inner += [0x08, UInt8(upload.rawValue)] }
         if kind == .videos { inner += [0x10, 0x01] }
-        if length != .any { inner += [0x18, UInt8(length.rawValue)] }
+        if kind == .playlists { inner += [0x10, 0x03] }
+        if length != .any, kind != .playlists { inner += [0x18, UInt8(length.rawValue)] }
+        if kind == .live { inner += [0x40, 0x01] }
         guard !inner.isEmpty else { return nil }
         return Data([0x12, UInt8(inner.count)] + inner).base64EncodedString()
     }
@@ -38,7 +41,10 @@ struct SearchFilter: Equatable, Sendable {
 
 extension SearchFilter.Kind {
     var title: String {
-        switch self { case .all: L("Tudo"); case .videos: L("Só vídeos"); case .channels: "Só canais" }
+        switch self {
+        case .all: L("Tudo"); case .videos: L("Vídeos"); case .channels: L("Canais")
+        case .playlists: L("Playlists"); case .live: L("Em direto")
+        }
     }
 }
 

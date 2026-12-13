@@ -74,6 +74,19 @@ extension Browser {
                 print("APIPROBE \(parts[0]) \(d?.count ?? -1) bytes"); fflush(stdout)
             }
         }
+        if env["TL_TEST_FILTERS"] == "1" {
+            // filtros novos da pesquisa: só contagens (sem nomes)
+            let steps: [Int: SearchFilter] = [5: SearchFilter(kind: .playlists), 9: SearchFilter(kind: .live), 13: SearchFilter(kind: .all, upload: .today)]
+            if i == 2 { search("musica") }
+            if let f = steps[i] {
+                print("FILTRO antes: \(pages.filter.code) vídeos=\(pages.videos.count) playlists=\(pages.videos.filter { $0.playlistId != nil }.count) diretos=\(pages.videos.filter { $0.badge == "EM DIRETO" }.count) canais=\(pages.channels.count)")
+                setSearchFilter(f)
+            }
+            if i == 17 {
+                print("FILTRO antes: \(pages.filter.code) vídeos=\(pages.videos.count) playlists=\(pages.videos.filter { $0.playlistId != nil }.count) diretos=\(pages.videos.filter { $0.badge == "EM DIRETO" }.count) canais=\(pages.channels.count)")
+            }
+            fflush(stdout)
+        }
         if env["TL_TEST_NEWSTUFF"] == "1" {
             // filtros, bloqueio, só áudio, playlists e avisos (sem mexer na conta)
             switch i {

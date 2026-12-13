@@ -48,49 +48,69 @@ struct ChannelResultCard: View {
     }
 }
 
-/// Filtros da pesquisa: tipo, data e duração (menus compactos, como no YouTube).
+/// Filtros da pesquisa sempre à vista, como no YouTube: o tipo e a data em botões; a duração num menu.
 struct SearchFilterBar: View {
     @EnvironmentObject var browser: Browser
     let filter: SearchFilter
 
     var body: some View {
-        HStack(spacing: 8) {
-            menu(filter.kind.title, active: filter.kind != .all, symbol: "square.stack") {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
                 ForEach(SearchFilter.Kind.allCases, id: \.self) { k in
-                    option(k.title, on: filter.kind == k) { var f = filter; f.kind = k; return f }
+                    chip(k.title, on: filter.kind == k) { var f = filter; f.kind = k; if k == .channels { f.upload = .any; f.length = .any }; return f }
                 }
-            }
-            if filter.kind != .channels {
-                menu(filter.upload.title, active: filter.upload != .any, symbol: "calendar") {
-                    ForEach(SearchFilter.Upload.allCases, id: \.self) { u in
-                        option(u.title, on: filter.upload == u) { var f = filter; f.upload = u; return f }
+                if filter.kind != .channels {
+                    Divider().frame(height: 18).padding(.horizontal, 4)
+                    ForEach([SearchFilter.Upload.today, .week, .month, .year], id: \.self) { u in
+                        // carregar no que já está escolhido tira-o
+                        chip(u.title, on: filter.upload == u) { var f = filter; f.upload = filter.upload == u ? .any : u; return f }
+                    }
+                    if filter.kind != .playlists {
+                        Divider().frame(height: 18).padding(.horizontal, 4)
+                        Menu {
+                            ForEach([SearchFilter.Length.any, .short, .medium, .long], id: \.self) { l in
+                                Button { browser.setSearchFilter({ var f = filter; f.length = l; return f }()) } label: {
+                                    if filter.length == l { Label(l.title, systemImage: "checkmark") } else { Text(l.title) }
+                                }
+                            }
+                        } label: {
+                            Label(filter.length == .any ? L("Duração") : filter.length.title, systemImage: "timer")
+                        }
+                        .menuStyle(.button)
+                        .buttonStyle(.bordered)
+                        .buttonBorderShape(.capsule)
+                        .tint(filter.length != .any ? .accentColor : nil)
+                        .fixedSize()
                     }
                 }
-                menu(filter.length.title, active: filter.length != .any, symbol: "timer") {
-                    ForEach([SearchFilter.Length.any, .short, .medium, .long], id: \.self) { l in
-                        option(l.title, on: filter.length == l) { var f = filter; f.length = l; return f }
-                    }
+                if !filter.isDefault {
+                    Button(L("Limpar filtros")) { browser.setSearchFilter(SearchFilter()) }
+                        .buttonStyle(.borderless)
+                        .font(.system(size: 13))
+                        .padding(.leading, 4)
                 }
             }
-            if !filter.isDefault {
-                Button("Limpar filtros") { browser.setSearchFilter(SearchFilter()) }
-                    .buttonStyle(.borderless)
-                    .font(.system(size: 13))
-            }
-        }
-    }
-
-    private func menu<C: View>(_ title: String, active: Bool, symbol: String, @ViewBuilder content: () -> C) -> some View {
-        Menu { content() } label: { Label(title, systemImage: symbol) }
-            .menuStyle(.button)
-            .buttonStyle(.bordered)
-            .tint(active ? .accentColor : nil)
+            .padding(.vertical, 2)
             .fixedSize()
+        }
+        // altura fixa: sem ela, a fila (dentro da página que também desliza) entra em ciclo de layout
+        // quando os botões mudam e a janela fecha-se com erro
+        .frame(height: 36)
     }
 
-    private func option(_ title: String, on: Bool, _ make: @escaping () -> SearchFilter) -> some View {
-        Button { browser.setSearchFilter(make()) } label: {
-            if on { Label(title, systemImage: "checkmark") } else { Text(title) }
+    /// Um botão em cápsula: cheio quando está escolhido
+    private func chip(_ title: String, on: Bool, _ make: @escaping () -> SearchFilter) -> some View {
+        Button {
+            withAnimation(.smooth(duration: 0.2)) { browser.setSearchFilter(make()) }
+        } label: {
+            Text(title)
+                .font(.system(size: 13, weight: .semibold))
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .foregroundStyle(on ? Color.appBackground : .primary)
+                .background(on ? AnyShapeStyle(.primary) : AnyShapeStyle(.primary.opacity(0.08)), in: Capsule())
+                .contentShape(Capsule())
         }
+        .buttonStyle(CardPressStyle())
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }

@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import WebKit
 
 struct VideoCard: View {
     @EnvironmentObject var browser: Browser
@@ -205,55 +206,106 @@ struct LiveDot: View {
 
 // MARK: - Pré-visualização ao passar o rato
 
-/// Com o rato parado em cima de um cartão, passa pelas imagens do meio do vídeo
-/// (o YouTube gera três: hq1, hq2, hq3) para dar uma ideia do conteúdo sem tocar nada.
+/// Com o rato parado em cima de um cartão, percorre o vídeo: 12 momentos do início ao fim, tirados das
+/// miniaturas da barra de tempo (storyboard), com uma linha a mostrar onde se vai. Sem sessão (ou sem
+/// miniaturas) passa pelas três imagens do meio que o YouTube gera (hq1–hq3). Nada toca, sem som.
 @MainActor
 final class HoverFramesModel: ObservableObject {
     @Published var frame: NSImage?
+    @Published var progress: Double?   // 0…1 quando vem do storyboard
     private var task: Task<Void, Never>?
+    static let steps = 12
 
-    func start(_ id: String, maxPixel: Int) {
+    func start(_ id: String, maxPixel: Int, store: WKWebsiteDataStore?) {
         stop()
         task = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(600))   // só se o rato ficar mesmo ali
-            let urls = (1...3).compactMap { URL(string: "https://i.ytimg.com/vi/\(id)/hq\($0).jpg") }
-            var i = 0
-            while !Task.isCancelled {
-                let img = await ImageLoader.shared.image(urls[i % urls.count], maxPixel: maxPixel)
-                if Task.isCancelled { return }
-                if let img { withAnimation(.easeInOut(duration: 0.35)) { self?.frame = img } }
-                else if i == 0 { return }                    // sem imagens (diretos, estreias): fica a miniatura
-                i += 1
-                try? await Task.sleep(for: .milliseconds(1100))
+            if Task.isCancelled { return }
+            if let store, let sb = await StoryboardCache.shared.storyboard(id, store: store), !Task.isCancelled {
+                await self?.playStoryboard(sb)
+            } else if !Task.isCancelled {
+                await self?.playStills(id, maxPixel: maxPixel)
             }
         }
     }
 
+    private func playStoryboard(_ sb: Storyboard) async {
+        let duration = Double(sb.count * sb.intervalMs) / 1000
+        var i = 0
+        while !Task.isCancelled {
+            let f = Double(i % Self.steps) / Double(Self.steps - 1)
+            let t = duration * (0.03 + 0.94 * f)
+            if let img = await Self.crop(sb, at: t), !Task.isCancelled {
+                withAnimation(.easeInOut(duration: 0.18)) { frame = img; progress = f }
+            } else if i == 0 { return }
+            i += 1
+            try? await Task.sleep(for: .milliseconds(650))
+        }
+    }
+
+    private func playStills(_ id: String, maxPixel: Int) async {
+        let urls = (1...3).compactMap { URL(string: "https://i.ytimg.com/vi/\(id)/hq\($0).jpg") }
+        var i = 0
+        while !Task.isCancelled {
+            let img = await ImageLoader.shared.image(urls[i % urls.count], maxPixel: maxPixel)
+            if Task.isCancelled { return }
+            if let img { withAnimation(.easeInOut(duration: 0.35)) { frame = img } }
+            else if i == 0 { return }                    // sem imagens (diretos, estreias): fica a miniatura
+            i += 1
+            try? await Task.sleep(for: .milliseconds(1100))
+        }
+    }
+
+    /// Recorta um fotograma da folha de miniaturas
+    static func crop(_ sb: Storyboard, at t: Double) async -> NSImage? {
+        guard let f = sb.frame(at: t), let sheet = await ImageLoader.shared.image(f.url, maxPixel: 2000),
+              let cg = sheet.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return nil }
+        // a folha pode vir reduzida: a escala real é largura da imagem / (colunas × largura do fotograma)
+        let k = CGFloat(cg.width) / CGFloat(sb.cols * sb.width)
+        let rect = CGRect(x: CGFloat(f.col * sb.width) * k, y: CGFloat(f.row * sb.height) * k,
+                          width: CGFloat(sb.width) * k, height: CGFloat(sb.height) * k).integral
+        guard rect.maxX <= CGFloat(cg.width) + 1, rect.maxY <= CGFloat(cg.height) + 1, let part = cg.cropping(to: rect) else { return nil }
+        return NSImage(cgImage: part, size: NSSize(width: part.width, height: part.height))
+    }
+
     func stop() {
         task?.cancel(); task = nil
-        if frame != nil { withAnimation(.easeOut(duration: 0.2)) { frame = nil } }
+        if frame != nil || progress != nil { withAnimation(.easeOut(duration: 0.2)) { frame = nil; progress = nil } }
     }
 }
 
 struct HoverFrames: View {
+    @EnvironmentObject var browser: Browser
     let videoId: String
     let active: Bool
     let maxPixel: Int
     @StateObject private var model = HoverFramesModel()
 
     var body: some View {
-        ZStack {
+        ZStack(alignment: .bottom) {
             if let img = model.frame {
                 Image(nsImage: img)
                     .resizable()
+                    .interpolation(.medium)
                     .aspectRatio(contentMode: .fill)   // corta as barras pretas das imagens 4:3
-                    .id(ObjectIdentifier(img))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
                     .transition(.opacity)
+            }
+            if let p = model.progress {
+                // onde se vai no vídeo (fina, vermelha, como no YouTube)
+                GeometryReader { g in
+                    Rectangle().fill(Color.red).frame(width: g.size.width * p, height: 3)
+                }
+                .frame(height: 3)
+                .transition(.opacity)
             }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
-        .onChange(of: active) { _, on in on ? model.start(videoId, maxPixel: maxPixel) : model.stop() }
+        .onChange(of: active) { _, on in
+            on ? model.start(videoId, maxPixel: maxPixel, store: browser.webView.configuration.websiteDataStore) : model.stop()
+        }
         .onChange(of: videoId) { model.stop() }
         .onDisappear { model.stop() }
     }

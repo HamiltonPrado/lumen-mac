@@ -66,6 +66,20 @@ extension Browser {
             fflush(stdout)
         }
         if let pos = env["TL_TEST_HOVER"].flatMap(Double.init), i == 7 || i == 8 { testScrubHover = pos; controlsPing += 1 }
+        if let id = env["TL_TEST_CARDSB"], i == 6 {
+            // pré-visualização dos cartões: miniaturas de um vídeo qualquer, pedidas à parte
+            Task { @MainActor in
+                let sb = await StoryboardCache.shared.storyboard(id, store: webView.configuration.websiteDataStore)
+                guard let sb else { print("CARDSB sem miniaturas"); fflush(stdout); return }
+                var sizes: [String] = []
+                for k in 0..<HoverFramesModel.steps {
+                    let t = Double(sb.count * sb.intervalMs) / 1000 * (0.03 + 0.94 * Double(k) / Double(HoverFramesModel.steps - 1))
+                    let img = await HoverFramesModel.crop(sb, at: t)
+                    sizes.append(img.map { "\(Int($0.size.width))x\(Int($0.size.height))" } ?? "x")
+                }
+                print("CARDSB \(sb.width)x\(sb.height) total=\(sb.count) cada=\(sb.intervalMs)ms fotogramas=\(sizes.joined(separator: " "))"); fflush(stdout)
+            }
+        }
         if env["TL_TEST_STORYBOARD"] == "1", i == 6 {
             guard let sb = player.storyboard else { print("SB-PREVIEW sem miniaturas (direto=\(player.live))"); fflush(stdout); return }
             for t in [5.0, player.duration / 2, max(0, player.duration - 3)] {

@@ -1,4 +1,5 @@
 import Foundation
+import WebKit
 
 /// Miniaturas da barra de tempo ("storyboard" do YouTube): folhas de imagens com vários fotogramas
 /// pequenos (ex.: 5×5 de 160×90), um a cada poucos segundos. Vêm descritas numa linha "spec":
@@ -48,5 +49,33 @@ struct Storyboard: Sendable, Equatable {
         s += (s.contains("?") ? "&" : "?") + "sigh=" + (sigh.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? sigh)
         guard let u = URL(string: s) else { return nil }
         return (u, inSheet % cols, inSheet / cols)
+    }
+}
+
+
+/// Miniaturas de qualquer vídeo, para a pré-visualização dos cartões. Vêm da API do leitor com a sessão
+/// (sem sessão o YouTube responde "UNPLAYABLE" e não as manda). Uma vez por vídeo, guardadas em memória.
+@MainActor
+final class StoryboardCache {
+    static let shared = StoryboardCache()
+    private var known: [String: Storyboard?] = [:]
+    private var inflight: [String: Task<Storyboard?, Never>] = [:]
+
+    func storyboard(_ id: String, store: WKWebsiteDataStore) async -> Storyboard? {
+        if let k = known[id] { return k }
+        if let t = inflight[id] { return await t.value }
+        let task = Task<Storyboard?, Never> {
+            guard let data = try? await HomeFeed.signedPOST("player", body: ["videoId": id], store: store),
+                  let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                  let spec = ((root["storyboards"] as? [String: Any])?["playerStoryboardSpecRenderer"] as? [String: Any])?["spec"] as? String
+            else { return nil }
+            return Storyboard.parse(spec)
+        }
+        inflight[id] = task
+        let sb = await task.value
+        inflight[id] = nil
+        if known.count > 500 { known.removeAll() }
+        known[id] = sb
+        return sb
     }
 }
