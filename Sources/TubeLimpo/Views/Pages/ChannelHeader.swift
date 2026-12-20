@@ -154,6 +154,13 @@ private struct ChannelSubscribeButton: View {
 
 /// Descrição do canal numa linha, com "mais" para a ler toda
 private struct ChannelAbout: View {
+    /// Altura da janela: ~55 letras por linha de 380 pt, 19 pt por linha, no máximo 420
+    static func popoverHeight(_ text: String) -> CGFloat {
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+            .reduce(0) { $0 + max(1, Int(ceil(Double($1.count) / 55))) }
+        return min(420, CGFloat(lines) * 19 + 44)
+    }
+
     let text: String
     @StateObject private var popover = AboutPopoverState()
     @StateObject private var hover = HoverState()
@@ -178,16 +185,17 @@ private struct ChannelAbout: View {
         .onHover { h in hover.on = h }
         .help("Ler a descrição do canal")
         .popover(isPresented: $popover.open, arrowEdge: .bottom) {
-            // texto simples (uma área de deslocamento com altura "à medida" podia abrir vazia);
-            // as descrições dos canais têm no máximo ~1000 letras: cabem em 30 linhas
-            Text(text)
-                .font(.system(size: 13))
-                .lineSpacing(3)
-                .lineLimit(30)
-                .textSelection(.enabled)
-                .frame(width: 380, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(20)
+            // altura calculada (uma área de deslocamento "à medida" podia abrir vazia);
+            // as descrições compridas ou com muitas linhas deslizam em vez de ficarem cortadas
+            ScrollView {
+                Text(text)
+                    .font(.system(size: 13))
+                    .lineSpacing(3)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(20)
+            }
+            .frame(width: 420, height: Self.popoverHeight(text))
         }
     }
 }

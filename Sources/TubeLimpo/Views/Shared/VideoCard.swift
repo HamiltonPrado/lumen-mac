@@ -9,6 +9,7 @@ struct VideoCard: View {
     let width: CGFloat?
     @StateObject private var hover = HoverState()
     @Environment(\.dimWatched) private var dimWatched
+    @Environment(\.keyRowActive) private var keyRowActive
     /// Já visto, numa página de novidades: mais apagado (volta ao normal com o rato por cima)
     private var faded: Bool { dimWatched && video.playlistId == nil && video.watched && !hover.on && !keySelected }
 
@@ -121,7 +122,7 @@ struct VideoCard: View {
     }
 
     /// Escolhido com as setas do teclado
-    private var keySelected: Bool { browser.keySelection == video.id }
+    private var keySelected: Bool { keyRowActive && browser.keySelection == video.id }
 }
 
 // MARK: - Cartão de vídeo
@@ -360,6 +361,14 @@ extension Video {
 
 /// Liga nas páginas onde se procuram vídeos novos (Subscrições, canais): os já vistos ficam apagados
 private struct DimWatchedKey: EnvironmentKey { static let defaultValue = false }
+/// false nas filas que não têm o cartão escolhido (o mesmo vídeo pode estar em várias filas do canal)
+private struct KeyRowActiveKey: EnvironmentKey { static let defaultValue = true }
+extension EnvironmentValues {
+    var keyRowActive: Bool {
+        get { self[KeyRowActiveKey.self] }
+        set { self[KeyRowActiveKey.self] = newValue }
+    }
+}
 extension EnvironmentValues {
     var dimWatched: Bool {
         get { self[DimWatchedKey.self] }

@@ -126,7 +126,11 @@ struct ChannelTabContent: View {
         } else if let page = model.tabPages[model.tab] {
             if !page.sections.isEmpty {
                 VStack(alignment: .leading, spacing: 40) {
-                    ForEach(page.sections) { ChannelShelf(section: $0) }
+                    ForEach(Array(page.sections.enumerated()), id: \.element.id) { row, section in
+                        ChannelShelf(section: section, row: row)
+                            .environment(\.keyRowActive, browser.keyPosition?.row == row)
+                            .id("shelf-\(row)")
+                    }
                 }
             } else {
                 VStack(alignment: .leading, spacing: 20) {
@@ -214,6 +218,10 @@ struct ChannelTabContent: View {
 private struct ChannelShelf: View {
     @EnvironmentObject var browser: Browser
     let section: ChannelSection
+    let row: Int
+
+    /// Coluna escolhida com as setas, se for nesta fila
+    private var selectedCol: Int? { browser.keyPosition?.row == row && browser.keySelection != nil ? browser.keyPosition?.col : nil }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -224,7 +232,7 @@ private struct ChannelShelf: View {
                     .lineLimit(1)
                     .padding(.horizontal, 40)
             }
-            ArrowScrollRow(count: section.videos.count, arrowBottomPadding: section.shorts ? 50 : 64) { i in
+            ArrowScrollRow(count: section.videos.count, arrowBottomPadding: section.shorts ? 50 : 64, selected: selectedCol) { i in
                 if section.shorts {
                     ShortTile(video: section.videos[i], width: 180) { browser.openShorts(section.videos, at: i) }
                 } else {

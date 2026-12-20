@@ -5,12 +5,14 @@ enum Place: Equatable {
     case home
     case page(NativePage, SearchFilter)
     case video(Video)
+    case web(URL)   // só no Avançar: a página do site completo de onde se voltou
 
     static func == (a: Place, b: Place) -> Bool {
         switch (a, b) {
         case (.home, .home): return true
         case let (.page(p, f), .page(q, g)): return p == q && f == g
         case let (.video(v), .video(w)): return v.id == w.id
+        case let (.web(u), .web(w)): return u == w
         default: return false
         }
     }
@@ -53,6 +55,11 @@ extension Browser {
             show(p)
         case .video(let v):
             if lightVideo?.id == v.id, miniPlayer { expandMini() } else { open(v) }
+        case .web(let u):
+            leaveNative()
+            lightVideo = nil
+            allowFullWatchOnce = true
+            webView.load(URLRequest(url: u))
         }
     }
 

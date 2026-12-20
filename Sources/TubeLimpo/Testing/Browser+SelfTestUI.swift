@@ -99,6 +99,7 @@ extension Browser {
                 case .home?: return "Início"
                 case .page(let p, _)?: if case .search(let q) = p { return "pesquisa '\(q)'" }; return "página '\(p.title)'"
                 case .video?: return "vídeo"
+                case .web?: return "site"
                 case nil: return "-"
                 }
             }
@@ -118,6 +119,8 @@ extension Browser {
                 case 10: step("voltar") { goBack() }; print("HISTORY shorts=\(shortsMode) mini=\(miniPlayer)")
                 case 11: step("site completo") { openWebPath("/feed/trending") }
                 case 12: step("voltar") { goBack() }
+                case 13: step("avançar") { goForward() }; print("HISTORY site=\(webView.url?.path() ?? "-") vídeo=\(lightVideo != nil)")
+                case 14: step("voltar") { goBack() }; print("HISTORY vídeo=\(lightVideo != nil) mini=\(miniPlayer)")
                 default: break
                 }
                 fflush(stdout); return

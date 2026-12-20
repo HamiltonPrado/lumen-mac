@@ -26,14 +26,14 @@ extension Browser {
         }
         let v = rows[r][c]
         keySelection = v.id
-        keyPosition = (r, c)
+        keyPosition = KeyPosition(row: r, col: c)
         if showingHome, home.chipIndex == 0, r == 0, home.hero.contains(where: { $0.id == v.id }) { home.showHero(c) }
     }
 
     /// Onde está o cartão escolhido: a posição guardada se ainda for esse vídeo; senão procura-o
     func currentKeyPosition(in rows: [[Video]]) -> (row: Int, col: Int)? {
         guard let id = keySelection else { return nil }
-        if let p = keyPosition, p.row < rows.count, p.col < rows[p.row].count, rows[p.row][p.col].id == id { return p }
+        if let p = keyPosition, p.row < rows.count, p.col < rows[p.row].count, rows[p.row][p.col].id == id { return (p.row, p.col) }
         return rows.position(of: id)
     }
 

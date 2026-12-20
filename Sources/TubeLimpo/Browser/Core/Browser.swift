@@ -86,7 +86,7 @@ final class Browser: NSObject, ObservableObject {
     @Published var keySelection: String?
     /// Linha e coluna do cartão escolhido: o mesmo vídeo pode estar em várias filas (Início do canal),
     /// e procurar só pelo id levava as setas para a primeira fila onde ele aparece
-    var keyPosition: (row: Int, col: Int)?
+    @Published var keyPosition: KeyPosition?
     /// Colunas da grelha no ecrã (as páginas dizem quantas cabem), para ↑ ↓ saltarem uma linha
     var gridColumns = 4
     var keyMonitor: Any?
@@ -496,3 +496,6 @@ final class Browser: NSObject, ObservableObject {
         return ok.contains { h == $0 || h.hasSuffix("." + $0) } || h.hasPrefix("accounts.google.")
     }
 }
+
+/// Linha e coluna do cartão escolhido com as setas
+struct KeyPosition: Equatable { var row: Int; var col: Int }

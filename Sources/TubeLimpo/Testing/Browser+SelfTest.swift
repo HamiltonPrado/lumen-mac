@@ -124,7 +124,7 @@ extension Browser {
                 unsafeBitCast(method_getImplementation(m), to: Setter.self)(wv, sel, false)
             }
         }
-        for i in 0..<14 {
+        for i in 0..<(ProcessInfo.processInfo.environment["TL_TEST_TICKS"].flatMap(Int.init) ?? 14) {   // TL_TEST_TICKS: cenários mais compridos
             DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 2.5) { [weak self] in
                 guard let self else { return }
                 self.webView.evaluateJavaScript("""

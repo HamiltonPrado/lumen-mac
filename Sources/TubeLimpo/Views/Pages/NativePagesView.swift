@@ -145,9 +145,15 @@ struct NativePageView: View {
             .padding(.top, 16)
             .padding(.bottom, 40)
         }
-        .onChange(of: browser.keySelection) {
+        // a posição também: andar entre duas cópias do mesmo vídeo não muda o vídeo escolhido
+        .onChange(of: [browser.keySelection ?? "", "\(browser.keyPosition?.row ?? -1)"]) {
             let shown = model.navigationRows(columns: 1).map { Array($0.joined()) } ?? model.videos
             guard let id = browser.keySelection, shown.contains(where: { $0.id == id }) else { return }
+            // Início do canal: o mesmo vídeo pode estar em várias filas; desce até à fila escolhida
+            if let p = model.tabPages[model.tab], !p.sections.isEmpty, let row = browser.keyPosition?.row {
+                withAnimation(.smooth) { proxy.scrollTo("shelf-\(row)", anchor: .center) }
+                return
+            }
             withAnimation(.smooth) { proxy.scrollTo(id, anchor: .center) }
         }
         // quantas colunas cabem (mínimo 260 + espaço 24, margens 40+40): para ↑ ↓ saltarem uma linha

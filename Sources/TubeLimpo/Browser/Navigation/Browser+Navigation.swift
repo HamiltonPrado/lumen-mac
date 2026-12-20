@@ -275,6 +275,8 @@ extension Browser {
             if !backIsLight { withAnimation(.easeInOut(duration: 0.2)) { lightVideo = nil } }
             webView.goBack()
         } else {
+            // no início do histórico do site: volta ao ecrã nativo e deixa o site no Avançar
+            if let u = webView.url, u.absoluteString != "about:blank" { forwardPlaces.append(.web(u)) }
             let prev = backPlaces.popLast() ?? .home
             visit(prev)
         }
