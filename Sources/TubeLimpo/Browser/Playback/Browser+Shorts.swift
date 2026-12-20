@@ -5,6 +5,7 @@ import SwiftUI
 extension Browser {
     /// Abre o ecrã dos Shorts. Sem lista, vai buscar uma (Início, Subscrições e a sequência do YouTube).
     func openShorts(_ list: [Video]? = nil, at i: Int = 0) {
+        if !shortsMode { rememberBeforeWeb() }   // o Voltar dos Shorts regressa a este ecrã
         if let list, !list.isEmpty {
             shorts.start(with: list, at: i)
             playCurrentShort()
@@ -25,7 +26,7 @@ extension Browser {
     func exitShorts() {
         withAnimation(.smooth(duration: 0.3)) { shortsMode = false }
         lightVideo = nil
-        if let o = origin { show(o) } else { showHome() }
+        visit(backPlaces.popLast() ?? .home)
     }
 
     private func moveShort(by d: Int) {

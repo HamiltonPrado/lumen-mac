@@ -106,6 +106,22 @@ extension Browser {
                 act()
                 print("HISTORY \(what) → \(here()) · voltar=\(backPlaces.count) avançar=\(forwardPlaces.count) botões=\(backEnabled ? "◀︎" : "·")\(forwardEnabled ? "▶︎" : "·") caixa='\(query)'")
             }
+            if env["TL_TEST_HISTORY2"] == "1" {
+                // mini-leitor, Shorts e site completo pelo meio
+                switch i {
+                case 3: if let v = home.hero.first ?? home.shelves.first?.videos.first { step("abre vídeo") { open(v) } }
+                case 5: step("Subscrições") { go(.subscriptions) }
+                case 6: step("voltar") { goBack() }; print("HISTORY mini=\(miniPlayer) vídeo=\(lightVideo != nil)")
+                case 7: step("voltar") { goBack() }; print("HISTORY mini=\(miniPlayer) vídeo=\(lightVideo != nil)")
+                case 8: step("avançar") { goForward() }; print("HISTORY mini=\(miniPlayer) vídeo=\(lightVideo != nil)")
+                case 9: step("Shorts") { openShorts() }
+                case 10: step("voltar") { goBack() }; print("HISTORY shorts=\(shortsMode) mini=\(miniPlayer)")
+                case 11: step("site completo") { openWebPath("/feed/trending") }
+                case 12: step("voltar") { goBack() }
+                default: break
+                }
+                fflush(stdout); return
+            }
             switch i {
             case 3: step("pesquisa iphone") { query = "iphone"; search("iphone") }
             case 4: step("pesquisa macbook") { query = "macbook"; search("macbook") }
