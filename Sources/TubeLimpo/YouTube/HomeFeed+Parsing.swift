@@ -23,9 +23,7 @@ extension HomeFeed {
         if let header, let cm = first(key: "contentMetadataViewModel", in: header) as? [String: Any],
            let rows = cm["metadataRows"] as? [[String: Any]] {
             for r in rows {
-                parts += (r["metadataParts"] as? [[String: Any]] ?? []).compactMap {
-                    ($0["text"] as? [String: Any])?["content"] as? String
-                }
+                parts += (r["metadataParts"] as? [[String: Any]] ?? []).compactMap(metadataPartText)
             }
         }
         if parts.isEmpty, let c4 { parts = [text(c4["subscriberCountText"])].filter { !$0.isEmpty } }
@@ -159,8 +157,9 @@ extension HomeFeed {
             for r in mrows {
                 parts += (r["metadataParts"] as? [[String: Any]] ?? []).compactMap { part in
                     // o canal pode vir junto da foto: metadataParts[].avatarStack.avatarStackViewModel.text
+                    if part["text"] != nil { return metadataPartText(part) }   // números com ícones: ver metadataPartText
                     let stack = (part["avatarStack"] as? [String: Any])?["avatarStackViewModel"] as? [String: Any]
-                    return ((part["text"] ?? stack?["text"]) as? [String: Any])?["content"] as? String
+                    return (stack?["text"] as? [String: Any])?["content"] as? String
                 }.filter { !$0.isEmpty }
             }
         }
@@ -426,5 +425,27 @@ final class AvatarMemory: @unchecked Sendable {
             lock.unlock()
             if let file, let data = try? JSONEncoder().encode(snapshot) { try? data.write(to: file, options: .atomic) }
         }
+    }
+}
+
+
+extension HomeFeed {
+    /// Texto de uma parte do cabeçalho do canal. O YouTube passou a trocar as palavras por ícones
+    /// ("21,5 M" 👤 "1,8 mil" 🎬, que em texto ficava "21,5 M1,8 mil"): usa a versão por extenso
+    /// para leitores de ecrã ou, sem ela, separa os números no sítio dos ícones.
+    static func metadataPartText(_ part: [String: Any]) -> String? {
+        guard let t = part["text"] as? [String: Any], let content = t["content"] as? String else { return nil }
+        let runs = (t["attachmentRuns"] as? [[String: Any]] ?? []).compactMap { $0["startIndex"] as? Int }
+        guard !runs.isEmpty || part["leadingIcon"] != nil else { return content }
+        if let label = part["accessibilityLabel"] as? String, !label.isEmpty {
+            return label.replacingOccurrences(of: ", ", with: " · ")
+        }
+        var pieces: [String] = [], from = 0
+        let chars = Array(content)
+        for i in runs.sorted() where i > from && i < chars.count {
+            pieces.append(String(chars[from..<i])); from = i
+        }
+        pieces.append(String(chars[from...]))
+        return pieces.map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: " · ")
     }
 }
