@@ -75,6 +75,11 @@ final class Browser: NSObject, ObservableObject {
     @Published var backPlaces: [Place] = []
     @Published var forwardPlaces: [Place] = []
     var navigatingHistory = false
+    /// Posição vertical do ecrã nativo à vista, e a de cada sítio quando se saiu dele (para o Voltar a repor)
+    var scrollY: CGFloat = 0
+    var scrollMemory: [String: CGFloat] = [:]
+    var restoreScroll: (key: String, y: CGFloat)?
+    @Published var testScrollY: CGFloat?
     /// Início ou página nativa no ecrã: a WebView está escondida e pode ser libertada
     var nativeVisible: Bool { showingHome || nativePage != nil }
     var isWatching: Bool { lightVideo != nil || url?.path() == "/watch" }

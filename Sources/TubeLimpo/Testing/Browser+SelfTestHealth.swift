@@ -1,0 +1,107 @@
+#if LUMEN_TESTS
+import Foundation
+import WebKit
+
+/// Saúde dos dados do YouTube (TL_TEST_HEALTH=1, ou ./health.sh): o YouTube muda os formatos sem avisar.
+/// Lê o Início, uma pesquisa, um canal, as Subscrições e um vídeo — só leitura, nunca escreve na conta —
+/// e confirma que títulos, canais, números, durações e imagens têm o aspeto certo.
+/// Do Início e das Subscrições (pessoais) só mostra contagens; das páginas públicas mostra o exemplo que falhou.
+extension Browser {
+    func healthSteps(_ i: Int) {
+        guard i == 1 else { return }
+        let store = webView.configuration.websiteDataStore
+        Task {
+            var r = HealthReport()
+            let (cookie, loggedIn) = await HomeFeed.cookieHeader(from: store)
+
+            if let home = try? await HomeFeed.fetchHome(cookie: cookie) {
+                r.videos("Início", home.videos, personal: true, needsChannel: true)
+            } else { r.fail("Início", "não carregou") }
+
+            if let s = try? await HomeFeed.fetch(path: SearchFilter().resultsPath("iphone"), cookie: cookie) {
+                r.videos("Pesquisa", s, personal: false, needsChannel: true)
+            } else { r.fail("Pesquisa", "não carregou") }
+
+            let found = await SearchAPI.channels("mkbhd", limit: 3)
+            if let c = found.first {
+                r.check("Pesquisa de canais", !c.name.isEmpty && c.avatar != nil && HealthReport.readableStat(c.subscribers),
+                        "\(found.count) canais · '\(c.subscribers)'")
+            } else { r.fail("Pesquisa de canais", "sem resultados") }
+
+            if let ch = try? await HomeFeed.fetchChannel(path: "/@MKBHD", cookie: cookie), let info = ch.info {
+                r.check("Canal: cabeçalho", !info.title.isEmpty && info.avatar != nil && HealthReport.readableStat(info.subtitle),
+                        "'\(info.subtitle)'")
+                r.check("Canal: separadores", ch.tabs.count >= 3, "\(ch.tabs.count) separadores")
+                r.videos("Canal: vídeos", ch.videos, personal: false, needsChannel: false)
+            } else { r.fail("Canal", "não carregou") }
+
+            if loggedIn {
+                if let s = try? await HomeFeed.fetch(path: "/feed/subscriptions", cookie: cookie) {
+                    r.videos("Subscrições", s, personal: true, needsChannel: true)
+                } else { r.fail("Subscrições", "não carregou") }
+            } else { print("HEALTH – Subscrições: sem sessão, não verificado") }
+
+            // o YouTube às vezes responde vazio: uma segunda tentativa antes de dar erro
+            var watch = try? await CommentsAPI.watchPage(videoId: "dQw4w9WgXcQ")
+            if watch?.info.title.isEmpty ?? true {
+                try? await Task.sleep(for: .seconds(2))
+                watch = try? await CommentsAPI.watchPage(videoId: "dQw4w9WgXcQ")
+            }
+            if let w = watch?.info {
+                r.check("Vídeo: dados", !w.title.isEmpty && !w.ownerName.isEmpty && w.ownerAvatar != nil
+                        && w.views.contains(where: \.isLetter) && !w.description.isEmpty,
+                        "'\(w.views)' · '\(w.ownerSubs)'")
+                r.videos("Vídeo: relacionados", w.related, personal: false, needsChannel: true)
+            } else { r.fail("Vídeo", "não carregou") }
+
+            print("HEALTH RESULTADO \(r.failures == 0 ? "ok" : "falhou \(r.failures)") · \(r.checks) verificações")
+            fflush(stdout)
+        }
+    }
+}
+
+struct HealthReport {
+    var checks = 0, failures = 0
+
+    mutating func check(_ name: String, _ ok: Bool, _ detail: String) {
+        checks += 1
+        if !ok { failures += 1 }
+        print("HEALTH \(ok ? "✓" : "✗") \(name): \(detail)")
+    }
+
+    mutating func fail(_ name: String, _ why: String) { check(name, false, why) }
+
+    /// Números com palavras ("21,5 milhões de subscritores"), não colados ("21,5 M1,8 mil")
+    static func readableStat(_ s: String) -> Bool {
+        s.contains(where: \.isNumber) && s.contains(where: \.isLetter) && glued(s) == nil
+    }
+
+    /// "M1,8": uma letra logo seguida de um algarismo, sinal de texto colado
+    static func glued(_ s: String) -> String? {
+        // os @nomes dos canais podem ter números ("@canal123"): ficam de fora
+        let t = s.split(separator: " ").filter { !$0.hasPrefix("@") }.joined(separator: " ")
+        return t.range(of: #"\p{L}\d"#, options: .regularExpression).map { String(t[$0]) }
+    }
+
+    mutating func videos(_ name: String, _ v: [Video], personal: Bool, needsChannel: Bool) {
+        guard v.count >= 5 else { fail(name, "só \(v.count) vídeos"); return }
+        let n = Double(v.count)
+        func share(_ f: (Video) -> Bool) -> Double { Double(v.filter(f).count) / n }
+        let titles = share { !$0.title.isEmpty }
+        let channels = share { !$0.channel.isEmpty }
+        let metas = share { !$0.meta.isEmpty }
+        let thumbs = share { $0.thumbnail != nil }
+        let durations = share { ($0.badge ?? "").range(of: #"^\d{1,2}(:\d{2}){1,2}$"#, options: .regularExpression) != nil }
+        let gluedMeta = v.first { HealthReport.glued($0.meta) != nil }
+        var problems: [String] = []
+        if titles < 0.95 { problems.append("títulos \(Int(titles * 100))%") }
+        if needsChannel, channels < 0.8 { problems.append("canais \(Int(channels * 100))%") }
+        if metas < 0.7 { problems.append("visualizações/data \(Int(metas * 100))%") }
+        if thumbs < 0.95 { problems.append("miniaturas \(Int(thumbs * 100))%") }
+        if durations < 0.4 { problems.append("durações \(Int(durations * 100))%") }
+        if let g = gluedMeta { problems.append(personal ? "números colados" : "números colados: '\(g.meta)'") }
+        let summary = "\(v.count) vídeos · canais \(Int(channels * 100))% · durações \(Int(durations * 100))%"
+        check(name, problems.isEmpty, problems.isEmpty ? summary : problems.joined(separator: ", "))
+    }
+}
+#endif

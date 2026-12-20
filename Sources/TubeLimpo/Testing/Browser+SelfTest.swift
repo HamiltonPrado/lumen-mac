@@ -45,7 +45,9 @@ extension Browser {
             let arg = String(test.dropFirst(5))
             if arg.hasPrefix("search:") { search(String(arg.dropFirst(7))) } else { openPath(arg) }
         } else if test.hasPrefix("watch:") {
-            openWatch(id: String(test.dropFirst(6)), playlistId: nil)
+            // "watch:ID" ou "watch:ID&list=RD…" (um Mix)
+            let parts = test.dropFirst(6).components(separatedBy: "&list=")
+            openWatch(id: parts[0], playlistId: parts.count > 1 ? parts[1] : nil)
         } else if test.hasPrefix("light:") {
             loadLightPlayer(String(test.dropFirst(6)))
         } else if let u = URL(string: test) {

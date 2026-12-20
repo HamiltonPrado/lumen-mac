@@ -18,6 +18,15 @@ enum Place: Equatable {
     }
 
     var isVideo: Bool { if case .video = self { return true }; return false }
+
+    /// Chave para lembrar a posição na página (só Início e páginas; o vídeo abre sempre no topo)
+    var scrollKey: String? {
+        switch self {
+        case .home: return "home"
+        case let .page(p, f): return p.scrollKey(filter: f)
+        default: return nil
+        }
+    }
 }
 
 /// Histórico de Voltar / Avançar dos ecrãs nativos (Início, pesquisas, canais, vídeos).
@@ -32,6 +41,16 @@ extension Browser {
         return nil
     }
 
+    /// O sítio de onde se está a sair, guardando a posição na página para o Voltar a repor
+    func leavingPlace() -> Place? {
+        let p = currentPlace
+        if let k = p?.scrollKey {
+            scrollMemory[k] = scrollY
+            if scrollMemory.count > 60 { scrollMemory.removeAll(); scrollMemory[k] = scrollY }
+        }
+        return p
+    }
+
     /// Chamado depois de cada mudança de ecrã: guarda de onde se veio.
     /// De vídeo para vídeo (Mix, seguinte) não conta: para isso há o botão Anterior do leitor.
     func recordMove(from: Place?) {
@@ -44,6 +63,8 @@ extension Browser {
 
     /// Vai para um sítio do histórico sem o voltar a registar
     func visit(_ place: Place) {
+        // a página a que se volta abre onde se estava
+        restoreScroll = place.scrollKey.flatMap { k in scrollMemory[k].map { (k, $0) } }
         navigatingHistory = true
         defer { navigatingHistory = false }
         switch place {
@@ -65,7 +86,7 @@ extension Browser {
 
     /// Voltar dentro das páginas nativas; devolve false se não havia para onde
     func goBackPlace() -> Bool {
-        guard let cur = currentPlace else { return false }
+        guard let cur = leavingPlace() else { return false }
         guard let prev = backPlaces.popLast() ?? (cur == .home ? nil : .home) else { return false }
         forwardPlaces.append(cur)
         visit(prev)
@@ -74,7 +95,7 @@ extension Browser {
 
     func goForwardPlace() -> Bool {
         guard let next = forwardPlaces.popLast() else { return false }
-        if let cur = currentPlace { backPlaces.append(cur) }
+        if let cur = leavingPlace() { backPlaces.append(cur) }
         visit(next)
         return true
     }

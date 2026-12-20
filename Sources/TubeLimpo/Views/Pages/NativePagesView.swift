@@ -145,6 +145,7 @@ struct NativePageView: View {
             .padding(.top, 16)
             .padding(.bottom, 40)
         }
+        .remembersScroll(key: page.scrollKey(filter: model.filter), ready: model.phase == .loaded)
         // a posição também: andar entre duas cópias do mesmo vídeo não muda o vídeo escolhido
         .onChange(of: [browser.keySelection ?? "", "\(browser.keyPosition?.row ?? -1)"]) {
             let shown = model.navigationRows(columns: 1).map { Array($0.joined()) } ?? model.videos

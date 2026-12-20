@@ -23,7 +23,7 @@ extension Browser {
     /// Volta ao ecrã de vídeo a partir do mini-leitor.
     func expandMini() {
         guard let v = lightVideo else { return }
-        let from = currentPlace
+        let from = leavingPlace()
         defer { recordMove(from: from) }
         origin = nativePage
         withAnimation(.smooth(duration: 0.35)) { showingHome = false; nativePage = nil; miniPlayer = false }
@@ -59,7 +59,7 @@ extension Browser {
     /// Mostra uma página nativa e liberta a página do YouTube da memória.
     /// - Parameter from: de onde se veio, se já tiver mudado antes (a pesquisa muda o filtro primeiro)
     func show(_ p: NativePage, force: Bool = false, from: Place?? = nil) {
-        let from = from ?? currentPlace
+        let from = from ?? leavingPlace()
         defer { recordMove(from: from) }
         keySelection = nil
         let keepVideo = enterMiniIfWatching()
@@ -80,7 +80,7 @@ extension Browser {
     /// - Parameter keepPlace: com o mini-leitor ativo, troca o vídeo sem sair da página onde se está
     func open(_ v: Video, keepPlace: Bool = false) {
         if openPlaylistPage(v) { return }
-        let from = currentPlace
+        let from = leavingPlace()
         defer { recordMove(from: from) }
         if shortsMode, !shorts.contains(v.id) { shortsMode = false }   // abriu um vídeo normal: sai dos Shorts
         if let cur = lightVideo, cur.id != v.id, !goingBack {
@@ -239,7 +239,7 @@ extension Browser {
 
     /// Mostra o Início nativo e descarrega a página do YouTube (liberta a maior parte da RAM).
     func showHome(forceRefresh: Bool = false) {
-        let from = currentPlace
+        let from = leavingPlace()
         defer { recordMove(from: from) }
         keySelection = nil
         let keepVideo = enterMiniIfWatching()
@@ -294,7 +294,7 @@ extension Browser {
 
     /// Ao sair para o site completo: guarda o ecrã nativo para o Voltar
     func rememberBeforeWeb() {
-        guard !navigatingHistory, let cur = currentPlace else { return }
+        guard !navigatingHistory, let cur = leavingPlace() else { return }
         backPlaces.append(cur)
         forwardPlaces.removeAll()
     }
@@ -317,7 +317,7 @@ extension Browser {
         let q = text.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return }
         library.remember(search: q)
-        let from = currentPlace
+        let from = leavingPlace()
         pages.filter = SearchFilter()   // cada pesquisa nova começa sem filtros
         show(.search(q), from: from)
     }
@@ -331,6 +331,12 @@ extension Browser {
         withAnimation(.smooth(duration: 0.25)) { continueOffer = nil }
         open(s.video)
         pendingResume = s.time   // também em vídeos curtos: foi onde a app fechou
+        // a lista e a fila também voltam (antes só o vídeo: o resto do Mix perdia-se)
+        if let l = s.list, l.items.contains(where: { $0.id == s.id }) {
+            queue = l.items.map(\.video); queueTitle = l.title; queueListId = l.listId
+            queueIsMix = l.isMix; mixCursor = s.id
+        }
+        if let u = s.userQueue, !u.isEmpty { userQueue = u.map(\.video) }
     }
 
     func dismissContinueOffer() {
@@ -363,5 +369,15 @@ extension Browser {
         }
         return queueIsMix ? L("Música %lld de %lld · o Mix continua sem fim", i + 1, n)
                           : L("Música %lld de %lld", i + 1, n)
+    }
+}
+
+extension Browser {
+    /// A lista a guardar para a próxima sessão: até 200 vídeos à volta do atual (um Mix pode não ter fim)
+    func savedList(around id: String) -> LastSession.SavedList? {
+        guard !queue.isEmpty, let i = queue.firstIndex(where: { $0.id == id }) else { return nil }
+        let from = max(0, i - 50), to = min(queue.count, from + 200)
+        return LastSession.SavedList(listId: queueListId, title: queueTitle, isMix: queueIsMix,
+                                     items: queue[from..<to].map(LastSession.Item.init))
     }
 }

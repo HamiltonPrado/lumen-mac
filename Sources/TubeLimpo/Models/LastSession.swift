@@ -7,6 +7,15 @@ enum LastSession {
         var id: String, title: String, channel: String
         var thumb: String?, channelPath: String?
         var time: Double, duration: Double
+        /// A lista que estava a tocar (Mix ou playlist) e a fila "A seguir" do utilizador
+        var list: SavedList? = nil
+        var userQueue: [Item]? = nil
+
+        /// Quantas músicas faltam na lista, para o cartão "Continuar"
+        var listRemaining: Int {
+            guard let l = list, let i = l.items.firstIndex(where: { $0.id == id }) else { return 0 }
+            return l.items.count - i - 1
+        }
 
         var video: Video {
             Video(id: id, playlistId: nil, title: title, channel: channel, meta: "", badge: nil,
@@ -15,13 +24,36 @@ enum LastSession {
         }
     }
 
+    /// Um vídeo da lista, só com o que o ecrã precisa
+    struct Item: Codable {
+        var id: String, title: String, channel: String
+        var thumb: String?, channelPath: String?, badge: String?
+
+        init(_ v: Video) {
+            id = v.id; title = v.title; channel = v.channel
+            thumb = v.thumbnail?.absoluteString; channelPath = v.channelPath; badge = v.badge
+        }
+
+        var video: Video {
+            Video(id: id, playlistId: nil, title: title, channel: channel, meta: "", badge: badge,
+                  thumbnail: thumb.flatMap(URL.init(string:)) ?? Video.fallbackThumb(id), avatar: nil, progress: nil,
+                  channelPath: channelPath)
+        }
+    }
+
+    struct SavedList: Codable {
+        var listId: String?, title: String, isMix: Bool
+        var items: [Item]
+    }
+
     private static let key = "lastSession"
     private static var defaults: UserDefaults { TestMode.defaults }
 
-    static func save(_ v: Video, time: Double, duration: Double) {
+    static func save(_ v: Video, time: Double, duration: Double, list: SavedList? = nil, userQueue: [Video] = []) {
         guard !v.title.isEmpty, duration > 0 else { return }
         let s = Saved(id: v.id, title: v.title, channel: v.channel, thumb: v.thumbnail?.absoluteString,
-                      channelPath: v.channelPath, time: time, duration: duration)
+                      channelPath: v.channelPath, time: time, duration: duration,
+                      list: list, userQueue: userQueue.isEmpty ? nil : userQueue.prefix(100).map(Item.init))
         if let d = try? JSONEncoder().encode(s) { defaults.set(d, forKey: key) }
     }
 

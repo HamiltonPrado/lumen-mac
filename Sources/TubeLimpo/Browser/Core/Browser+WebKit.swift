@@ -153,7 +153,7 @@ extension Browser: WKScriptMessageHandler {
                 } else if abs(player.time - lastSavedTime) >= 5 || player.ended {
                     lastSavedTime = player.time
                     ResumeStore.save(id: v.id, time: player.ended ? player.duration : player.time, duration: player.duration)
-                    if player.ended { LastSession.clear() } else { LastSession.save(v, time: player.time, duration: player.duration) }
+                    if player.ended { LastSession.clear() } else { LastSession.save(v, time: player.time, duration: player.duration, list: savedList(around: v.id), userQueue: userQueue) }
                 }
             }
             if player.ended, !endedHandled, lightVideo != nil {

@@ -6,6 +6,21 @@ import WebKit
 /// Cenários de teste — Ecrãs e navegação: destinos, cartões, setas, atualização.
 extension Browser {
     func uiTestSteps(_ i: Int, _ env: [String: String]) {
+        if env["TL_TEST_HEALTH"] == "1" { healthSteps(i); return }
+        if env["TL_TEST_SESSION"] == "1" {
+            // depois de um Mix noutra sessão: o "Continuar" tem de trazer a lista de volta
+            switch i {
+            case 3:
+                if let s = continueOffer {
+                    print("SESSION oferta: lista=\(s.list?.items.count ?? 0) faltam=\(s.listRemaining) mix=\(s.list?.isMix ?? false) fila=\(s.userQueue?.count ?? 0)")
+                    resumeLastSession()
+                } else { print("SESSION sem oferta") }
+            case 7, 10:
+                print("SESSION fila=\(queue.count) mix=\(queueIsMix) lista=\(queueListId != nil) a tocar=\(lightVideo != nil) t=\(Int(player.time)) · \(mixSubtitle)")
+            default: break
+            }
+            fflush(stdout); return
+        }
         if env["TL_TEST_STRESS"] == "1", i >= 3 {
             // a app "à frente" (com TL_TEST_ACTIVE=1) enquanto o Início muda por baixo do carrossel:
             // esconder destaques, recarregar, abrir/fechar perfis e andar com as setas, tudo em poucos segundos.
@@ -106,6 +121,24 @@ extension Browser {
             func step(_ what: String, _ act: () -> Void) {
                 act()
                 print("HISTORY \(what) → \(here()) · voltar=\(backPlaces.count) avançar=\(forwardPlaces.count) botões=\(backEnabled ? "◀︎" : "·")\(forwardEnabled ? "▶︎" : "·") caixa='\(query)'")
+            }
+            if env["TL_TEST_HISTORY3"] == "1" {
+                // posição na página: desliza, muda de página, volta — tem de voltar ao mesmo sítio
+                func y() -> String { "y=\(Int(scrollY))" }
+                switch i {
+                case 3: step("pesquisa iphone") { search("iphone") }
+                case 5: testScrollY = 1500
+                case 6: print("HISTORY deslizou \(y())"); step("pesquisa macbook") { search("macbook") }
+                case 7: print("HISTORY página nova \(y())")
+                case 8: step("voltar") { goBack() }
+                case 9: print("HISTORY depois de voltar \(y())"); step("Início") { showHome() }
+                case 10: testScrollY = 900
+                case 11: print("HISTORY Início deslizou \(y())"); step("canal") { openChannel("/@MKBHD", name: "MKBHD") }
+                case 12: print("HISTORY canal \(y())"); step("voltar") { goBack() }
+                case 13: print("HISTORY Início depois de voltar \(y())")
+                default: break
+                }
+                fflush(stdout); return
             }
             if env["TL_TEST_HISTORY2"] == "1" {
                 // mini-leitor, Shorts e site completo pelo meio

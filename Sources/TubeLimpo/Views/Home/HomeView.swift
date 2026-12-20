@@ -58,6 +58,7 @@ struct HomeView: View {
             }
             .padding(.bottom, 40)
         }
+        .remembersScroll(key: "home", ready: home.phase == .loaded)
         .scrollIndicators(.automatic)
         // a barra de deslocamento começa por baixo da barra de cima (senão a pesquisa ficava por cima dela)
         .contentMargins(.top, geo.safeAreaInsets.top, for: .scrollIndicators)

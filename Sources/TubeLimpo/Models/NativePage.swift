@@ -29,6 +29,12 @@ enum NativePage: Hashable {
         }
     }
 
+    /// Chave da posição na página: a pesquisa conta com os filtros
+    func scrollKey(filter: SearchFilter) -> String {
+        if case .search = self { return key + "|" + filter.code }
+        return key
+    }
+
     var key: String {
         switch self {
         case .subscriptions: "subs"
