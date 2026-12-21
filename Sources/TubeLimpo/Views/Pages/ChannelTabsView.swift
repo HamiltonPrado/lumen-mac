@@ -177,15 +177,7 @@ struct ChannelTabContent: View {
     @ViewBuilder private func grid(_ videos: [Video], shorts: Bool, more: Bool = false) -> some View {
         let trigger = Set(videos.suffix(4).map(\.id))
         if shorts {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 190, maximum: 190), spacing: 16, alignment: .top)],
-                      alignment: .leading, spacing: 24) {
-                ForEach(Array(videos.enumerated()), id: \.element.id) { i, v in
-                    // largura fixa: com largura flexível a grelha de Shorts (9:16) entrava em ciclo de layout
-                    ShortTile(video: v, width: 190) { browser.openShorts(videos, at: i) }
-                        .onAppear { if more, trigger.contains(v.id) { model.loadMore(store: store) } }
-                }
-            }
-            .padding(.horizontal, 40)
+            ShortsGrid(videos: videos) { v in if more, trigger.contains(v.id) { model.loadMore(store: store) } }
         } else {
             LazyVGrid(columns: columns, alignment: .leading, spacing: 32) {
                 ForEach(videos) { v in
@@ -197,18 +189,8 @@ struct ChannelTabContent: View {
         }
     }
 
-    private var placeholderGrid: some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 32) {
-            ForEach(0..<8, id: \.self) { _ in
-                VStack(alignment: .leading, spacing: 12) {
-                    RoundedRectangle(cornerRadius: 12).fill(.primary.opacity(0.06)).aspectRatio(16 / 9, contentMode: .fit)
-                    RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.06)).frame(width: 200, height: 15)
-                    RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.04)).frame(width: 120, height: 13)
-                }
-            }
-        }
-        .shimmer()
-        .padding(.horizontal, 40)
+    @ViewBuilder private var placeholderGrid: some View {
+        if current?.isShorts ?? false, model.channelResults == nil { ShortsPlaceholder() } else { GridPlaceholder(columns: columns) }
     }
 
     private var store: WKWebsiteDataStore { browser.webView.configuration.websiteDataStore }
@@ -243,12 +225,40 @@ private struct ChannelShelf: View {
     }
 }
 
+/// Grelha de Shorts (separador do canal e filtro da pesquisa)
+struct ShortsGrid: View {
+    @EnvironmentObject var browser: Browser
+    let videos: [Video]
+    let onAppear: (Video) -> Void
+
+    static let width: CGFloat = 190
+    static let items = [GridItem(.adaptive(minimum: width, maximum: width), spacing: 16, alignment: .top)]
+    /// Quantos cabem por linha (margens 40+40, espaço 16)
+    nonisolated static func columns(in pageWidth: CGFloat) -> Int { max(1, Int((pageWidth - 80 + 16) / (190 + 16))) }
+
+    var body: some View {
+        LazyVGrid(columns: Self.items, alignment: .leading, spacing: 24) {
+            ForEach(Array(videos.enumerated()), id: \.element.id) { i, v in
+                // largura fixa: com largura flexível a grelha de Shorts (9:16) entrava em ciclo de layout
+                ShortTile(video: v, width: Self.width) { browser.openShorts(videos, at: i) }
+                    .id(v.id)
+                    .onAppear { onAppear(v) }
+            }
+        }
+        .padding(.horizontal, 40)
+    }
+}
+
 /// Um Short: miniatura vertical, título e visualizações
 struct ShortTile: View {
+    @EnvironmentObject var browser: Browser
+    @Environment(\.keyRowActive) private var keyRowActive
     let video: Video
     var width: CGFloat? = nil
     let action: () -> Void
     @StateObject private var hover = HoverState()
+    /// Escolhido com as setas do teclado
+    private var keySelected: Bool { keyRowActive && browser.keySelection == video.id }
 
     var body: some View {
         Button(action: action) {
@@ -259,8 +269,10 @@ struct ShortTile: View {
                     .overlay { RemoteImage(urls: video.thumbnailURLs, maxPixel: Int((width ?? 220) * 2)) }
                     .overlay(alignment: .bottom) { ThumbProgress(video: video) }
                     .clipShape(.rect(cornerRadius: 12))
-                    .shadow(color: .black.opacity(hover.on ? 0.45 : 0), radius: 16, y: 10)
-                    .scaleEffect(hover.on ? 1.03 : 1)
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.accentColor, lineWidth: keySelected ? 3 : 0))
+                    .shadow(color: .black.opacity(hover.on || keySelected ? 0.45 : 0), radius: 16, y: 10)
+                    .scaleEffect(hover.on || keySelected ? 1.03 : 1)
+                    .animation(.smooth(duration: 0.15), value: keySelected)
                 Text(video.title)
                     .font(.system(size: 14, weight: .semibold))
                     .lineLimit(2, reservesSpace: true)
@@ -275,6 +287,7 @@ struct ShortTile: View {
         }
         .buttonStyle(CardPressStyle())
         .onHover { h in withAnimation(.smooth(duration: 0.25)) { hover.on = h } }
+        .contextMenu { VideoMenuItems(video: video) }
         .help(video.title)
     }
 }

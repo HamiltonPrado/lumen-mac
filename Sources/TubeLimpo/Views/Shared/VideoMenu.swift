@@ -16,7 +16,7 @@ enum VideoMenu {
         let isCurrent = v.id == b.lightVideo?.id
         let single = v.playlistId == nil   // Mixes e playlists abrem-se; não entram na fila nem em listas
         var play: [Entry] = []
-        if !isCurrent { play.append(Entry(title: queued ? L("Tocar agora") : L("Ver"), symbol: "play") { b.open(v) }) }
+        if !isCurrent { play.append(Entry(title: queued ? L("Tocar agora") : L("Ver"), symbol: "play") { v.isShort ? b.openShorts([v]) : b.open(v) }) }
         if queued {
             play.append(Entry(title: L("Remover da fila"), symbol: "minus.circle") { b.removeFromQueue(v) })
         } else if single, !isCurrent {

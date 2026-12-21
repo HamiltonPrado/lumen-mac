@@ -20,6 +20,10 @@ struct RememberScroll: ViewModifier {
             .onScrollGeometryChange(for: CGFloat.self) { $0.contentOffset.y + $0.contentInsets.top } action: { _, y in browser.scrollY = y }
             .onAppear { browser.scrollY = 0; restore() }
             .onChange(of: ready) { restore() }
+            // outro filtro na mesma pesquisa: começa no topo (ou onde estava, se foi o Voltar)
+            .onChange(of: key) {
+                if browser.restoreScroll?.key == key { restore() } else { spot.position.scrollTo(edge: .top) }
+            }
             .onChange(of: browser.testScrollY) {
                 guard let y = browser.testScrollY else { return }
                 browser.testScrollY = nil

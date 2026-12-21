@@ -48,7 +48,11 @@ struct ChannelHeader: View {
                         .tracking(-0.8)
                         .lineLimit(1)
                     if let sub = info?.subtitle, !sub.isEmpty {
-                        Text(sub).font(.system(size: 14)).foregroundStyle(.secondary).lineLimit(1)
+                        // em janelas estreitas tira o @nome, para os subscritores e os vídeos não ficarem cortados
+                        ViewThatFits(in: .horizontal) {
+                            Text(sub).lineLimit(1)
+                            Text(sub.components(separatedBy: " · ").filter { !$0.hasPrefix("@") }.joined(separator: " · ")).lineLimit(1)
+                        }.font(.system(size: 14)).foregroundStyle(.secondary).lineLimit(1)
                     }
                     // a descrição por baixo do nome, como no site (estava solta debaixo da foto)
                     if let about = info?.about, !about.isEmpty { ChannelAbout(text: about) }

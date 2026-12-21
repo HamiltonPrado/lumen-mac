@@ -9,8 +9,9 @@ extension Browser {
             if home.chipIndex > 0 { return home.chipVideos.chunked(gridColumns) }
             return ([home.hero] + home.shelves.map(\.videos)).filter { !$0.isEmpty }
         }
-        guard nativePage != nil else { return [] }
-        if let rows = pages.navigationRows(columns: gridColumns) { return rows.filter { !$0.isEmpty } }
+        guard let page = nativePage else { return [] }
+        if case .search(let q) = page { return searchLayout(q, columns: gridColumns).rows(columns: gridColumns, shortColumns: shortColumns) }
+        if let rows = pages.navigationRows(columns: gridColumns, shortColumns: shortColumns) { return rows.filter { !$0.isEmpty } }
         if !pages.shelves.isEmpty { return pages.shelves.map(\.videos).filter { !$0.isEmpty } }
         return pages.videos.chunked(gridColumns)
     }
@@ -38,9 +39,25 @@ extension Browser {
     }
 
     func openSelection() {
-        guard let id = keySelection, let v = navigationRows().flatMap({ $0 }).first(where: { $0.id == id }) else { return }
+        let rows = navigationRows()
+        guard let p = currentKeyPosition(in: rows) else { return }
+        let row = rows[p.row], v = row[p.col]
         keySelection = nil
-        open(v)
+        // um Short abre no ecrã dos Shorts, com os vizinhos nas setas ↑ ↓ (como ao clicar)
+        guard v.isShort else { open(v); return }
+        // no Início do canal cada fila é uma lista; nas grelhas são os Shorts todos
+        let sectioned = !(pages.tabPages[pages.tab]?.sections.isEmpty ?? true)
+        let list = sectioned ? row : rows.flatMap { $0 }.filter(\.isShort)
+        openShorts(list, at: list.firstIndex { $0.id == v.id } ?? 0)
+    }
+
+    /// Como a página da pesquisa está arrumada (o ecrã e as setas usam o mesmo)
+    func searchLayout(_ q: String, columns: Int) -> SearchLayout {
+        let f = pages.filter
+        if f.kind == .shorts { return SearchLayout(grid: pages.shorts, gridIsShorts: true) }
+        let cut = pages.shorts.isEmpty ? 0 : min(pages.videos.count, columns * 2)   // os Shorts entram depois de duas linhas
+        return SearchLayout(mine: f.isDefault ? library.match(q, limit: 10) : [], top: Array(pages.videos.prefix(cut)),
+                            shorts: pages.shorts, grid: Array(pages.videos.dropFirst(cut)))
     }
 
     /// Trata as teclas de navegação; devolve true se a tecla foi usada
@@ -57,6 +74,25 @@ extension Browser {
         }
         return true
     }
+}
+
+struct SearchLayout {
+    var mine: [Video] = []      // "Do teu histórico"
+    var top: [Video] = []       // resultados antes da fila de Shorts
+    var shorts: [Video] = []    // a fila de Shorts
+    var grid: [Video]           // o resto (ou a grelha inteira)
+    var gridIsShorts = false
+
+    func rows(columns: Int, shortColumns: Int) -> [[Video]] {
+        ([mine] + top.chunked(columns) + [shorts] + grid.chunked(gridIsShorts ? shortColumns : columns)).filter { !$0.isEmpty }
+    }
+
+    /// Linha da fila de Shorts (para saber se o cartão escolhido é dela)
+    func shortsRow(columns: Int) -> Int { (mine.isEmpty ? 0 : 1) + top.chunked(columns).count }
+}
+
+extension Video {
+    var isShort: Bool { badge == "Short" }
 }
 
 extension Array {

@@ -94,6 +94,8 @@ final class Browser: NSObject, ObservableObject {
     @Published var keyPosition: KeyPosition?
     /// Colunas da grelha no ecrã (as páginas dizem quantas cabem), para ↑ ↓ saltarem uma linha
     var gridColumns = 4
+    /// O mesmo para as grelhas de Shorts (cartões mais estreitos)
+    var shortColumns = 6
     var keyMonitor: Any?
     var gestureMonitor: Any?
     var fullscreenObservers: [NSObjectProtocol] = []

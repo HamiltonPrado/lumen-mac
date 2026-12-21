@@ -57,7 +57,7 @@ struct SearchFilterBar: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(SearchFilter.Kind.allCases, id: \.self) { k in
-                    chip(k.title, on: filter.kind == k) { var f = filter; f.kind = k; if k == .channels { f.upload = .any; f.length = .any }; return f }
+                    chip(k.title, on: filter.kind == k) { var f = filter; f.kind = k; if k == .channels { f.upload = .any }; if !k.hasLength { f.length = .any }; return f }
                 }
                 if filter.kind != .channels {
                     Divider().frame(height: 18).padding(.horizontal, 4)
@@ -65,7 +65,7 @@ struct SearchFilterBar: View {
                         // carregar no que já está escolhido tira-o
                         chip(u.title, on: filter.upload == u) { var f = filter; f.upload = filter.upload == u ? .any : u; return f }
                     }
-                    if filter.kind != .playlists {
+                    if filter.kind.hasLength {
                         Divider().frame(height: 18).padding(.horizontal, 4)
                         Menu {
                             ForEach([SearchFilter.Length.any, .short, .medium, .long], id: \.self) { l in
@@ -91,6 +91,7 @@ struct SearchFilterBar: View {
                 }
             }
             .padding(.vertical, 2)
+            .padding(.horizontal, 40)   // dentro da fila: em janelas estreitas os botões deslizam até à borda
             .fixedSize()
         }
         // altura fixa: sem ela, a fila (dentro da página que também desliza) entra em ciclo de layout

@@ -82,6 +82,30 @@ enum HomeFeed {
         }.last
     }
 
+    /// Uma página de uma lista (pesquisa, Subscrições, Histórico, playlists): vídeos, Shorts e o token da seguinte
+    struct ListPage: Sendable {
+        var videos: [Video] = []
+        var shorts: [Video] = []
+        var next: String?
+
+        init(_ root: Any?) {
+            guard let root else { return }
+            videos = parse(root); shorts = parseShorts(root).videos; next = continuation(in: root)
+        }
+    }
+
+    static func fetchList(path: String, cookie: String) async throws -> ListPage {
+        let root = try await fetchRoot(path: path, cookie: cookie)
+        return await Task.detached(priority: .userInitiated) { ListPage(root) }.value
+    }
+
+    /// A página seguinte; nil se o pedido falhar
+    @MainActor
+    static func listMore(token: String, search: Bool, store: WKWebsiteDataStore) async -> ListPage? {
+        guard let data = try? await signedPOST(search ? "search" : "browse", body: ["continuation": token], store: store) else { return nil }
+        return await Task.detached(priority: .userInitiated) { ListPage(try? JSONSerialization.jsonObject(with: data)) }.value
+    }
+
     /// Mais uma página do Início (e o token da seguinte), assinada com a sessão
     @MainActor
     static func homePage(token: String, store: WKWebsiteDataStore) async -> (videos: [Video], next: String?) {

@@ -41,6 +41,15 @@ struct LiveTests {
         #expect(panel != nil, "sem painel de comentários")
     }
 
+    @Test("Pesquisa de Shorts")
+    func shortsSearch() async throws {
+        let page = try await HomeFeed.fetchList(path: SearchFilter(kind: .shorts).resultsPath("iphone"), cookie: cookie)
+        #expect(page.shorts.count >= 10, "só \(page.shorts.count) Shorts")
+        #expect(page.shorts.allSatisfy { !$0.title.isEmpty && $0.thumbnail != nil })
+        for s in page.shorts { expectReadableStat(s.meta, "visualizações do Short") }
+        #expect(page.next != nil, "sem página seguinte")
+    }
+
     @Test("Pesquisa de canais")
     func channelSearch() async throws {
         let c = try #require(await SearchAPI.channels("mkbhd").first, "sem canais")

@@ -15,6 +15,9 @@ final class PersonalLibrary {
         var last: Double        // última vez (segundos desde 1970)
         var sources: Set<String> // "history", "liked", "later", "app"
 
+        /// Os Shorts têm sempre esta miniatura (vertical): não entram nas listas de vídeos deitados
+        var isShort: Bool { thumb?.contains("/frame0.jpg") == true }
+
         var video: Video {
             Video(id: id, playlistId: nil, title: title, channel: channel, meta: "", badge: nil,
                   thumbnail: thumb.flatMap(URL.init(string:)) ?? Video.fallbackThumb(id), avatar: nil, progress: nil)
@@ -59,7 +62,7 @@ final class PersonalLibrary {
 
     /// Chamado ao abrir um vídeo no Lumen: conta uma visualização.
     func recordPlay(_ v: Video) {
-        guard !v.title.isEmpty else { return }
+        guard !v.title.isEmpty, !v.isShort, v.thumbnail?.lastPathComponent != "frame0.jpg" else { return }
         merge(v, source: "app", when: Date().timeIntervalSince1970)
         entries[v.id]?.plays += 1
         save()
@@ -123,7 +126,7 @@ final class PersonalLibrary {
         guard !qWords.isEmpty else { return [] }
         let qFull = Self.normalize(query.trimmingCharacters(in: .whitespaces))
         var hits: [(Entry, Double)] = []
-        for e in entries.values {
+        for e in entries.values where !e.isShort {
             let w = Self.words(e.title + " " + e.channel)
             guard qWords.allSatisfy({ q in w.contains { $0.hasPrefix(q) } }) else { continue }
             let title = Self.normalize(e.title)

@@ -22,6 +22,12 @@ extension Browser {
                 r.videos("Pesquisa", s, personal: false, needsChannel: true)
             } else { r.fail("Pesquisa", "não carregou") }
 
+            if let s = try? await HomeFeed.fetchList(path: SearchFilter(kind: .shorts).resultsPath("iphone"), cookie: cookie) {
+                let named = s.shorts.filter { !$0.title.isEmpty && $0.meta.contains(where: \.isNumber) && $0.thumbnail != nil }.count
+                r.check("Pesquisa de Shorts", s.shorts.count >= 10 && named * 10 >= s.shorts.count * 9 && s.next != nil,
+                        "\(s.shorts.count) Shorts · completos \(named) · mais páginas \(s.next != nil)")
+            } else { r.fail("Pesquisa de Shorts", "não carregou") }
+
             let found = await SearchAPI.channels("mkbhd", limit: 3)
             if let c = found.first {
                 r.check("Pesquisa de canais", !c.name.isEmpty && c.avatar != nil && HealthReport.readableStat(c.subscribers),

@@ -7,6 +7,36 @@ import WebKit
 extension Browser {
     func uiTestSteps(_ i: Int, _ env: [String: String]) {
         if env["TL_TEST_HEALTH"] == "1" { healthSteps(i); return }
+        if let mode = env["TL_TEST_SEARCHSHORTS"], mode == "1" || i < 5 {   // "2": pára com um Short escolhido
+            let store = webView.configuration.websiteDataStore
+            let state = { (t: String) in
+                let p = self.currentKeyPosition(in: self.navigationRows())
+                print("SHORTSQ \(t): filtro=\(self.pages.filter.code) vídeos=\(self.pages.videos.count) shorts=\(self.pages.shorts.count) mais=\(self.pages.next != nil) linhas=\(self.navigationRows().map(\.count)) seleção=\(p.map { "\($0.row),\($0.col)" } ?? "-") ecrã Shorts=\(self.shortsMode) \(self.shorts.index + 1)/\(self.shorts.items.count) · scroll=\(Int(self.scrollY))")
+            }
+            switch i {
+            case 1: search("iphone")
+            case 3: state("Tudo"); pages.loadNext(store: store)
+            case 4:
+                state("página 2")
+                if case .search(let q)? = nativePage {
+                    for _ in 0...searchLayout(q, columns: gridColumns).shortsRow(columns: gridColumns) { moveSelection(dx: 0, dy: 1) }
+                    moveSelection(dx: 1, dy: 0)
+                }
+            case 5: state("setas até aos Shorts"); openSelection()
+            case 7: state("Enter"); exitShorts()
+            case 8: state("voltar"); setSearchFilter(SearchFilter(kind: .shorts))
+            case 10: state("só Shorts"); pages.loadNext(store: store)
+            case 12: state("só Shorts, página 2"); setSearchFilter(SearchFilter(kind: .shorts, upload: .week))
+            case 14: state("Shorts desta semana")
+            default: break
+            }
+            fflush(stdout); return
+        }
+        if env["TL_TEST_PAGEMORE"] == "1" {   // "carregar mais" nas páginas pessoais: só contagens
+            if i == 3 || i == 5 || i == 7 { print("MAIS vídeos=\(pages.videos.count) únicos=\(Set(pages.videos.map(\.id)).count) há mais=\(pages.next != nil)"); fflush(stdout) }
+            if i == 3 || i == 5 { pages.loadNext(store: webView.configuration.websiteDataStore) }
+            return
+        }
         if env["TL_TEST_SHORTCUTS"] == "1", i == 2 { showShortcuts = true }
         if env["TL_TEST_SESSION"] == "1" {
             // depois de um Mix noutra sessão: o "Continuar" tem de trazer a lista de volta

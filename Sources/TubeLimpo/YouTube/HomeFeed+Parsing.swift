@@ -347,7 +347,11 @@ extension HomeFeed {
             if sequence == nil { sequence = ep["sequenceParams"] as? String }
             let o = l["overlayMetadata"] as? [String: Any]
             let title = ((o?["primaryText"] as? [String: Any])?["content"] as? String) ?? ""
-            let views = ((o?["secondaryText"] as? [String: Any])?["content"] as? String) ?? ""
+            var views = ((o?["secondaryText"] as? [String: Any])?["content"] as? String) ?? ""
+            if views.isEmpty {   // formato de dezembro de 2026: "607 mil visualizações · há 3 meses"
+                let parts = (o?["secondRow"] as? [String: Any])?["metadataParts"] as? [[String: Any]] ?? []
+                views = shortViews(parts.compactMap(metadataPartText).joined(separator: " · "))
+            }
             out.append(short(id: id, title: title, meta: views, endpoint: ep))
         }
         for any in all(key: "reelItemRenderer", in: root) {   // formato antigo
@@ -355,6 +359,14 @@ extension HomeFeed {
             out.append(short(id: id, title: text(r["headline"]), meta: text(r["viewCountText"]), endpoint: [:]))
         }
         return (out, sequence)
+    }
+
+    /// "607 mil visualizações · há 3 meses" → "607 mil · há 3 meses", como nos vídeos: no cartão estreito
+    /// de um Short a data ficava cortada
+    static func shortViews(_ s: String) -> String {
+        guard s.first?.isNumber == true, s.contains(" · ") else { return s }
+        return s.replacingOccurrences(of: #"\s+(de\s+)?(visualiza\p{L}+|views?|vues?)(?=\s+·)"#, with: "",
+                                      options: [.regularExpression, .caseInsensitive])
     }
 
     /// Resposta de reel/reel_watch_sequence: só os ids (o título chega quando o Short abre) e o token seguinte

@@ -31,7 +31,7 @@ struct NativePageView: View {
                         .tracking(-0.7)
                         .lineLimit(1)
                         .padding(.horizontal, 40)
-                    if case .search = page { SearchFilterBar(filter: model.filter).padding(.horizontal, 40) }
+                    if case .search = page { SearchFilterBar(filter: model.filter) }
                     if case .list(_, "/feed/history") = page { HistoryBar().padding(.horizontal, 40) }
                     if case .subscriptions = page, browser.home.loggedIn { SubscriptionChannelsRow(model: model) }
                     if page.playlistId != nil, !model.videos.isEmpty {
@@ -44,7 +44,7 @@ struct NativePageView: View {
                                 Label("Baralhar", systemImage: "shuffle")
                             }
                             .buttonStyle(.bordered)
-                            Text("\(model.videos.count) vídeos").font(.system(size: 13)).foregroundStyle(.secondary)
+                            Text("\(model.videos.count)\(model.next == nil ? "" : "+") vídeos").font(.system(size: 13)).foregroundStyle(.secondary)
                         }
                         .controlSize(.large)
                         .buttonBorderShape(.capsule)
@@ -62,7 +62,7 @@ struct NativePageView: View {
                     .padding(.top, 40)
                 case .loaded where !model.tabs.isEmpty:
                     ChannelTabContent(model: model, columns: columns)
-                case .loaded where model.videos.isEmpty && model.shelves.isEmpty && model.channels.isEmpty:
+                case .loaded where model.videos.isEmpty && model.shelves.isEmpty && model.channels.isEmpty && model.shorts.isEmpty:
                     StateView(symbol: emptySymbol, title: emptyTitle, message: emptyText) {
                         if signedOut {
                             Button("Iniciar sessão", systemImage: "person.crop.circle") { browser.signIn() }
@@ -83,37 +83,12 @@ struct NativePageView: View {
                             ForEach(model.channels) { ChannelResultCard(channel: $0) }
                         }
                         .padding(.horizontal, 40)
+                    } else if case .search(let q) = page {
+                        searchResults(browser.searchLayout(q, columns: columnCount))
                     } else {
-                        if case .search(let q) = page, model.filter.isDefault {
-                            let mine = browser.library.match(q, limit: 10)
-                            if !mine.isEmpty {
-                                VStack(alignment: .leading, spacing: 12) {
-                                    Text("Do teu histórico")
-                                        .font(.system(size: 17, weight: .semibold))
-                                        .padding(.horizontal, 40)
-                                    // do tamanho dos resultados por baixo: parece uma só grelha
-                                    ArrowScrollRow(count: mine.count, spacing: 24, verticalPadding: 8, arrowBottomPadding: 60) { i in
-                                        VideoCard(video: mine[i], width: gridCardWidth)
-                                    }
-                                }
-                            }
-                            if !model.channels.isEmpty {
-                                ChannelResultsRow(channels: Array(model.channels.prefix(3)))
-                            }
-                        }
                         if model.channelFilter != nil, model.channelVideos == nil {
                             // a buscar os vídeos do canal
-                            LazyVGrid(columns: columns, alignment: .leading, spacing: 32) {
-                                ForEach(0..<8, id: \.self) { _ in
-                                    VStack(alignment: .leading, spacing: 12) {
-                                        RoundedRectangle(cornerRadius: 12).fill(.primary.opacity(0.06)).aspectRatio(16 / 9, contentMode: .fit)
-                                        RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.06)).frame(width: 200, height: 15)
-                                        RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.04)).frame(width: 120, height: 13)
-                                    }
-                                }
-                            }
-                            .shimmer()
-                            .padding(.horizontal, 40)
+                            GridPlaceholder(columns: columns)
                         } else if let c = model.channelFilter, model.visibleVideos.isEmpty {
                             // nas Subscrições só vêm os vídeos recentes: o resto está na página do canal
                             StateView(symbol: "rectangle.stack", title: L("Sem vídeos recentes de %@", c.name),
@@ -124,22 +99,14 @@ struct NativePageView: View {
                             .padding(.top, 24)
                         }
                         LazyVGrid(columns: columns, alignment: .leading, spacing: 32) {
-                            ForEach(model.visibleVideos) { VideoCard(video: $0, width: nil).id($0.id) }
+                            videoCards(model.visibleVideos)
                         }
                         .padding(.horizontal, 40)
+                        nextPageSpinner
                     }
                 default:
-                    LazyVGrid(columns: columns, alignment: .leading, spacing: 32) {
-                        ForEach(0..<8, id: \.self) { _ in
-                            VStack(alignment: .leading, spacing: 12) {
-                                RoundedRectangle(cornerRadius: 12).fill(.primary.opacity(0.06)).aspectRatio(16 / 9, contentMode: .fit)
-                                RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.06)).frame(width: 200, height: 15)
-                                RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.04)).frame(width: 120, height: 13)
-                            }
-                        }
-                    }
-                    .shimmer()
-                    .padding(.horizontal, 40)
+                    if case .search = page, model.filter.kind == .shorts { ShortsPlaceholder() }
+                    else { GridPlaceholder(columns: columns) }
                 }
             }
             .padding(.top, 16)
@@ -148,8 +115,16 @@ struct NativePageView: View {
         .remembersScroll(key: page.scrollKey(filter: model.filter), ready: model.phase == .loaded)
         // a posição também: andar entre duas cópias do mesmo vídeo não muda o vídeo escolhido
         .onChange(of: [browser.keySelection ?? "", "\(browser.keyPosition?.row ?? -1)"]) {
-            let shown = model.navigationRows(columns: 1).map { Array($0.joined()) } ?? model.videos
-            guard let id = browser.keySelection, shown.contains(where: { $0.id == id }) else { return }
+            let rows = browser.navigationRows()
+            guard browser.nativePage == page, let id = browser.keySelection, let pos = browser.currentKeyPosition(in: rows) else { return }
+            // pesquisa: as filas horizontais têm âncora própria (o mesmo vídeo pode estar na grelha)
+            if case .search(let q) = page {
+                let l = browser.searchLayout(q, columns: browser.gridColumns)
+                let anchor = !l.mine.isEmpty && pos.row == 0 ? "search-mine"
+                    : !l.shorts.isEmpty && !l.gridIsShorts && pos.row == l.shortsRow(columns: browser.gridColumns) ? "search-shorts" : id
+                withAnimation(.smooth) { proxy.scrollTo(anchor, anchor: .center) }
+                return
+            }
             // Início do canal: o mesmo vídeo pode estar em várias filas; desce até à fila escolhida
             if let p = model.tabPages[model.tab], !p.sections.isEmpty, let row = browser.keyPosition?.row {
                 withAnimation(.smooth) { proxy.scrollTo("shelf-\(row)", anchor: .center) }
@@ -159,12 +134,87 @@ struct NativePageView: View {
         }
         // quantas colunas cabem (mínimo 260 + espaço 24, margens 40+40): para ↑ ↓ saltarem uma linha
         .onGeometryChange(for: Int.self) { g in max(1, Int((g.size.width - 80 + 24) / (260 + 24))) } action: { browser.gridColumns = $0 }
+        .onGeometryChange(for: Int.self) { g in ShortsGrid.columns(in: g.size.width) } action: { browser.shortColumns = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width.value = $0 }
         // Subscrições e canais: os vídeos já vistos ficam apagados, para os novos saltarem à vista
         .environment(\.dimWatched, page.dimsWatched)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.appBackground)
+    }
+
+    private var columnCount: Int { max(1, Int((pageWidth - 80 + 24) / (260 + 24))) }
+
+    /// Cartões da grelha; um dos últimos a aparecer pede a página seguinte
+    private func videoCards(_ videos: [Video]) -> some View {
+        let trigger = Set(videos.suffix(4).map(\.id))
+        return ForEach(videos) { v in
+            VideoCard(video: v, width: nil).id(v.id)
+                .onAppear { if trigger.contains(v.id) { loadNext() } }
+        }
+    }
+
+    private func loadNext() { model.loadNext(store: browser.webView.configuration.websiteDataStore) }
+
+    @ViewBuilder private var nextPageSpinner: some View {
+        if model.loadingNext {
+            ProgressView().controlSize(.small).frame(maxWidth: .infinity).padding(.vertical, 8)
+        }
+    }
+
+    /// Resultados da pesquisa: do teu histórico, canais, duas linhas de vídeos, Shorts e o resto
+    @ViewBuilder private func searchResults(_ l: SearchLayout) -> some View {
+        let row = browser.keySelection == nil ? nil : browser.keyPosition?.row
+        let col = browser.keyPosition?.col
+        if l.gridIsShorts {
+            let trigger = Set(l.grid.suffix(4).map(\.id))
+            ShortsGrid(videos: l.grid) { v in if trigger.contains(v.id) { loadNext() } }
+        } else {
+            let shortsRow = l.shortsRow(columns: columnCount)
+            if !l.mine.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Do teu histórico")
+                        .font(.system(size: 17, weight: .semibold))
+                        .padding(.horizontal, 40)
+                    // do tamanho dos resultados por baixo: parece uma só grelha
+                    ArrowScrollRow(count: l.mine.count, spacing: 24, verticalPadding: 8, arrowBottomPadding: 60, selected: row == 0 ? col : nil) { i in
+                        VideoCard(video: l.mine[i], width: gridCardWidth)
+                    }
+                }
+                .environment(\.keyRowActive, row == 0)
+                .id("search-mine")
+            }
+            if model.filter.isDefault, !model.channels.isEmpty {
+                ChannelResultsRow(channels: Array(model.channels.prefix(3)))
+            }
+            Group {
+                if !l.top.isEmpty {
+                    LazyVGrid(columns: columns, alignment: .leading, spacing: 32) { videoCards(l.top) }
+                        .padding(.horizontal, 40)
+                }
+                if !l.shorts.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("Shorts").font(.system(size: 17, weight: .semibold))
+                            Spacer()
+                            Button("Ver tudo") { browser.setSearchFilter(SearchFilter(kind: .shorts)) }
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel(L("Ver todos os Shorts"))
+                        }
+                        .padding(.horizontal, 40)
+                        ArrowScrollRow(count: l.shorts.count, spacing: 16, verticalPadding: 8, arrowBottomPadding: 60, selected: row == shortsRow ? col : nil) { i in
+                            ShortTile(video: l.shorts[i], width: 180) { browser.openShorts(l.shorts, at: i) }
+                        }
+                    }
+                    .id("search-shorts")
+                }
+                LazyVGrid(columns: columns, alignment: .leading, spacing: 32) { videoCards(l.grid) }
+                    .padding(.horizontal, 40)
+            }
+            // o mesmo vídeo pode estar no histórico e nos resultados: só fica marcado o da linha escolhida
+            .environment(\.keyRowActive, l.mine.isEmpty || row != 0)
+        }
+        nextPageSpinner
     }
 
     private var channelPath: String { if case .channel(let p, _) = page { p } else { "/" } }
@@ -295,3 +345,39 @@ struct SubscriptionChannelsRow: View {
 
 @MainActor
 private final class PageWidth: ObservableObject { @Published var value: CGFloat = 1200 }
+
+/// Cartões cinzentos enquanto a página carrega
+struct GridPlaceholder: View {
+    let columns: [GridItem]
+
+    var body: some View {
+        LazyVGrid(columns: columns, alignment: .leading, spacing: 32) {
+            ForEach(0..<8, id: \.self) { _ in
+                VStack(alignment: .leading, spacing: 12) {
+                    RoundedRectangle(cornerRadius: 12).fill(.primary.opacity(0.06)).aspectRatio(16 / 9, contentMode: .fit)
+                    RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.06)).frame(width: 200, height: 15)
+                    RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.04)).frame(width: 120, height: 13)
+                }
+            }
+        }
+        .shimmer()
+        .padding(.horizontal, 40)
+    }
+}
+
+/// O mesmo, com a forma dos Shorts
+struct ShortsPlaceholder: View {
+    var body: some View {
+        LazyVGrid(columns: ShortsGrid.items, alignment: .leading, spacing: 24) {
+            ForEach(0..<10, id: \.self) { _ in
+                VStack(alignment: .leading, spacing: 8) {
+                    RoundedRectangle(cornerRadius: 12).fill(.primary.opacity(0.06)).frame(width: ShortsGrid.width, height: ShortsGrid.width * 16 / 9)
+                    RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.06)).frame(width: 150, height: 14)
+                    RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.04)).frame(width: 90, height: 12)
+                }
+            }
+        }
+        .shimmer()
+        .padding(.horizontal, 40)
+    }
+}

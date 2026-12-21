@@ -75,6 +75,23 @@ struct ParsingTests {
         #expect(HealthReport.glued("@canal123 · 21,5 M") == nil, "nomes de canais com números não são erro")
     }
 
+    @Test("Short: visualizações no formato novo (secondRow) e no antigo")
+    func shortViews() {
+        func root(_ overlay: [String: Any]) -> [String: Any] {
+            ["shortsLockupViewModel": ["onTap": ["reelWatchEndpoint": ["videoId": "UaSb7wRgA5g"]], "overlayMetadata": overlay]]
+        }
+        let title = ["content": "Um Short"]
+        let new = HomeFeed.parseShorts(root(["primaryText": title, "secondRow": ["metadataParts": [["text": ["content": "607 mil visualizações · há 3 meses"]]]]]))
+        #expect(new.videos.first?.meta == "607 mil · há 3 meses")
+        #expect(HomeFeed.shortViews("1.5M views · 2 months ago") == "1.5M · 2 months ago")
+        #expect(HomeFeed.shortViews("15 M de vues · il y a 1 an") == "15 M · il y a 1 an")
+        #expect(HomeFeed.shortViews("6,8 M de visualizaciones · hace 2 meses") == "6,8 M · hace 2 meses")
+        #expect(HomeFeed.shortViews("15 M de visualizações") == "15 M de visualizações", "sem data fica a palavra")
+        let old = HomeFeed.parseShorts(root(["primaryText": title, "secondaryText": ["content": "15 M de visualizações"]]))
+        #expect(old.videos.first?.meta == "15 M de visualizações")
+        #expect(old.videos.first?.isShort == true)
+    }
+
     @Test("Página do vídeo: dono, descrição, relacionados, miniaturas da barra de tempo, comentários")
     func watchPage() throws {
         let (panel, info) = CommentsAPI.parseWatchPage(try Fixture.text("watch.html"), videoId: "dQw4w9WgXcQ")
