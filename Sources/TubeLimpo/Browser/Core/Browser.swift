@@ -77,6 +77,12 @@ final class Browser: NSObject, ObservableObject {
     var navigatingHistory = false
     /// Posição vertical do ecrã nativo à vista, e a de cada sítio quando se saiu dele (para o Voltar a repor)
     var scrollY: CGFloat = 0
+    /// Depois de voltar ao início do troço repetido, ignora os relatórios atrasados
+    var loopHeldUntil = Date.distantPast
+    /// Um link está por cima da janela, pronto a largar
+    @Published var dropTargeted = false
+    /// Só em teste: a última imagem tirada do vídeo
+    var testFrame: Data?
     var scrollMemory: [String: CGFloat] = [:]
     var restoreScroll: (key: String, y: CGFloat)?
     @Published var testScrollY: CGFloat?

@@ -19,6 +19,13 @@ extension Browser {
             if let self, !(NSApp.keyWindow?.firstResponder is NSTextView),
                e.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
                self.handleNavigationKey(e) { return nil }
+            // ⌘V fora de uma caixa de texto: abre o link do YouTube copiado
+            if let self, e.modifierFlags.intersection([.command, .control, .option, .shift]) == .command,
+               e.charactersIgnoringModifiers?.lowercased() == "v", self.nativeVisible || self.lightVideo != nil,
+               !(NSApp.keyWindow?.firstResponder is NSTextView), NSApp.keyWindow == self.webView.window, self.webView.window?.attachedSheet == nil,
+               let text = NSPasteboard.general.string(forType: .string) {
+                self.openDropped(text); return nil
+            }
             guard let self, self.lightVideo != nil,
                   !(NSApp.keyWindow?.firstResponder is NSTextView),
                   e.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return e }
@@ -52,6 +59,13 @@ extension Browser {
                     withAnimation(.smooth(duration: 0.3)) { d.set(!d.bool(forKey: Pref.theater), forKey: Pref.theater) }
                 case "c": self.setCaptions(self.player.caption.isEmpty ? (self.player.captionTracks.first?.code ?? "") : "")
                 case "a": self.toggleAudioOnly()                          // só áudio
+                case "r": self.cycleLoopSection()                         // repetir um troço
+                case "s" where !self.isCastingYouTube: self.captureFrame(save: false)   // copiar a imagem
+                case "<": self.stepRate(-1)
+                case ">": self.stepRate(1)
+                case ",": self.stepFrame(-1)
+                case ".": self.stepFrame(1)
+                case let c? where c.count == 1 && Int(c) != nil: self.seek(tenths: Int(c)!)
                 default: return e
                 }
             }

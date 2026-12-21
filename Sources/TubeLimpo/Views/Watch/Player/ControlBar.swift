@@ -36,12 +36,30 @@ struct ControlBar: View {
                     }
                     if !player.live {
 
-                        Text("\(PlayerState.clock(player.time)) / \(PlayerState.clock(player.duration))")
+                        ViewThatFits(in: .horizontal) {   // sem espaço: só o tempo atual
+                            Text("\(PlayerState.clock(player.time)) / \(PlayerState.clock(player.duration))").fixedSize()
+                            Text(PlayerState.clock(player.time)).fixedSize()
+                        }
+                            .layoutPriority(1)
                             .font(.system(size: 13, weight: .medium).monospacedDigit())
                             .foregroundStyle(.white.opacity(0.85))
                             .padding(.leading, 8)
                             .accessibilityLabel("\(PlayerState.spoken(player.time)) de \(PlayerState.spoken(player.duration))")
-                        if let ch = player.chapter(at: player.time), !ch.title.isEmpty {
+                        if player.loopStart != nil {   // troço a repetir: carregar desliga
+                            Button { browser.clearLoopSection() } label: {
+                                ViewThatFits(in: .horizontal) {   // sem espaço: só o símbolo
+                                    Label(player.loopRange ?? player.loopStart.map { PlayerState.clock($0) + " –" } ?? "", systemImage: "repeat.1").fixedSize()
+                                    Image(systemName: "repeat.1").fixedSize()
+                                }
+                                .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                                .padding(.horizontal, 8).padding(.vertical, 4)
+                                .background(Color.accentColor.opacity(0.55), in: Capsule())
+                            }
+                            .buttonStyle(PressScale())
+                            .padding(.leading, 6)
+                            .help("Desligar a repetição do troço")
+                            .accessibilityLabel(L("A repetir %@", player.loopRange ?? ""))
+                        } else if let ch = player.chapter(at: player.time), !ch.title.isEmpty {
                             Text("· \(ch.title)")
                                 .font(.system(size: 13, weight: .medium))
                                 .foregroundStyle(.white.opacity(0.85))

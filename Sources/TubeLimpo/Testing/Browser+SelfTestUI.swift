@@ -32,6 +32,8 @@ extension Browser {
             }
             fflush(stdout); return
         }
+        if env["TL_TEST_TOOLS"] == "1" { toolSteps(i); return }
+        if env["TL_TEST_GROUPS"] == "1" { groupSteps(i); return }
         if env["TL_TEST_PAGEMORE"] == "1" {   // "carregar mais" nas páginas pessoais: só contagens
             if i == 3 || i == 5 || i == 7 { print("MAIS vídeos=\(pages.videos.count) únicos=\(Set(pages.videos.map(\.id)).count) há mais=\(pages.next != nil)"); fflush(stdout) }
             if i == 3 || i == 5 { pages.loadNext(store: webView.configuration.websiteDataStore) }

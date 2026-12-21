@@ -9,6 +9,7 @@ struct NativePageView: View {
     private let columns = [GridItem(.adaptive(minimum: 260, maximum: 400), spacing: 24, alignment: .top)]
     /// Largura da página: para as filas horizontais terem cartões do tamanho dos da grelha
     @StateObject private var width = PageWidth()
+    @StateObject private var groupEditor = GroupEditorState()
     private var pageWidth: CGFloat { width.value }
 
     /// A largura de uma coluna da grelha (mínimo 260, máximo 400, espaço 24, margens 40+40)
@@ -33,7 +34,10 @@ struct NativePageView: View {
                         .padding(.horizontal, 40)
                     if case .search = page { SearchFilterBar(filter: model.filter) }
                     if case .list(_, "/feed/history") = page { HistoryBar().padding(.horizontal, 40) }
-                    if case .subscriptions = page, browser.home.loggedIn { SubscriptionChannelsRow(model: model) }
+                    if case .subscriptions = page, browser.home.loggedIn {
+                        SubscriptionBar(model: model, editor: groupEditor)
+                        SubscriptionChannelsRow(model: model, editor: groupEditor)
+                    }
                     if page.playlistId != nil, !model.videos.isEmpty {
                         HStack(spacing: 10) {
                             Button { browser.playList(model.videos, title: page.title, listId: page.playlistId, shuffle: false) } label: {
@@ -89,6 +93,15 @@ struct NativePageView: View {
                         if model.channelFilter != nil, model.channelVideos == nil {
                             // a buscar os vídeos do canal
                             GridPlaceholder(columns: columns)
+                        } else if page == .subscriptions, model.visibleVideos.isEmpty, !model.loadingNext,
+                                  model.channelFilter == nil || model.hideWatched && model.channelVideos?.isEmpty == false {
+                            // tudo escondido pelas escolhas desta pessoa
+                            StateView(symbol: model.hideWatched ? "checkmark.circle" : "rectangle.stack",
+                                      title: model.hideWatched ? L("Já viste tudo o que está aqui") : L("Sem vídeos recentes neste grupo"),
+                                      message: model.hideWatched ? L("Os vídeos vistos estão escondidos.") : model.next == nil ? "" : L("Carrega mais para procurar vídeos mais antigos.")) {
+                                if model.hideWatched { Button("Mostrar os vistos") { model.hideWatched = false }.buttonStyle(.bordered) }
+                            }
+                            .padding(.top, 24)
                         } else if let c = model.channelFilter, model.visibleVideos.isEmpty {
                             // nas Subscrições só vêm os vídeos recentes: o resto está na página do canal
                             StateView(symbol: "rectangle.stack", title: L("Sem vídeos recentes de %@", c.name),
@@ -103,6 +116,11 @@ struct NativePageView: View {
                         }
                         .padding(.horizontal, 40)
                         nextPageSpinner
+                        // com poucos vídeos à vista o fim da lista já apareceu e nada pede a página seguinte
+                        if page == .subscriptions, model.group != nil || model.hideWatched, model.channelFilter == nil,
+                           model.next != nil, !model.loadingNext, model.visibleVideos.count < 12 {
+                            Button("Carregar mais") { loadNext() }.buttonStyle(.bordered).buttonBorderShape(.capsule).frame(maxWidth: .infinity)
+                        }
                     }
                 default:
                     if case .search = page, model.filter.kind == .shorts { ShortsPlaceholder() }
@@ -259,20 +277,23 @@ struct NativePageView: View {
 struct SubscriptionChannelsRow: View {
     @EnvironmentObject var browser: Browser
     @ObservedObject var model: PageModel
+    @ObservedObject var editor: GroupEditorState
     @ObservedObject private var subs = SubscribedChannels.shared
+    @ObservedObject private var groups = SubGroups.shared
 
     /// Primeiro os que tinham vídeos novos quando a lista chegou (a ordem não muda ao abrir um canal,
     /// para o escolhido não saltar para outro sítio da fila)
     private var ordered: [SubChannel] {
         let first = subs.newAtLoad
-        return subs.channels.filter { first.contains($0.id) } + subs.channels.filter { !first.contains($0.id) }
+        let mine = model.group.map { g in subs.channels.filter { g.channels.contains($0.id) } } ?? subs.channels
+        return mine.filter { first.contains($0.id) } + mine.filter { !first.contains($0.id) }
     }
 
     var body: some View {
         let list = ordered
         // sempre um contentor (um Group vazio não chega a aparecer e o pedido dos canais nunca arrancava)
         VStack(alignment: .leading, spacing: 0) {
-            if list.isEmpty && !subs.loaded {
+            if list.isEmpty && !subs.loaded && model.group == nil {
                 // a carregar: o mesmo espaço da fila, para os vídeos não saltarem quando ela chega
                 HStack(spacing: 8) {
                     ForEach(0..<10, id: \.self) { _ in
@@ -302,6 +323,18 @@ struct SubscriptionChannelsRow: View {
                         } action: {
                             model.pickChannel(model.channelFilter?.id == c.id ? nil : c, store: store)
                             subs.markSeen(path: c.path)
+                        }
+                        .contextMenu {
+                            Button("Abrir o canal", systemImage: "person.crop.square") { browser.openChannel(c.path, name: c.name) }
+                            Divider()
+                            ForEach(groups.groups) { g in
+                                Toggle(g.name, isOn: Binding(get: { g.channels.contains(c.id) }, set: { _ in
+                                    groups.toggle(c, in: g)
+                                    // o grupo aberto mudou: volta a filtrar
+                                    if model.group?.id == g.id, let now = groups.groups.first(where: { $0.id == g.id }) { model.pickGroup(now, store: store) }
+                                }))
+                            }
+                            Button("Novo grupo com este canal…", systemImage: "plus") { editor.editing = SubGroup(name: "", channels: [c.id]) }
                         }
                     }
                 }

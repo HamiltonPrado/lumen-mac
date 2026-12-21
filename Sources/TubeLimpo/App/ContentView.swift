@@ -250,6 +250,23 @@ struct ContentView: View {
                 ProfilePickerView().transition(.opacity)
             }
         }
+        // largar um link do YouTube em qualquer sítio da janela abre-o
+        .onDrop(of: [.url, .plainText], isTargeted: $browser.dropTargeted) { browser.handleDrop($0) }
+        .overlay {
+            if browser.dropTargeted {
+                RoundedRectangle(cornerRadius: 16).strokeBorder(Color.accentColor, lineWidth: 4)
+                    .overlay {
+                        Label("Larga para abrir", systemImage: "link")
+                            .font(.system(size: 17, weight: .semibold))
+                            .padding(.horizontal, 20).padding(.vertical, 12)
+                            .glassEffect(.regular, in: .capsule)
+                    }
+                    .padding(6)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.smooth(duration: 0.15), value: browser.dropTargeted)
         .sheet(isPresented: $browser.showShortcuts) { ShortcutsView() }
         // depois de atualizar: o que mudou (no Início, sem interromper um vídeo)
         .sheet(isPresented: Binding(get: { whatsNew.showing && browser.showingHome && browser.lightVideo == nil && !browser.showProfiles },

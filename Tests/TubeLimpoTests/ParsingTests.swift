@@ -290,6 +290,53 @@ struct FeaturesTests {
         #expect(a("https://lumen/search?q=x") == nil)
     }
 
+    @Test("Links do YouTube largados ou colados")
+    func droppedLinks() {
+        func l(_ s: String) -> Browser.DroppedLink? { Browser.youtubeLink(in: s) }
+        let id = "dQw4w9WgXcQ"
+        #expect(l("https://www.youtube.com/watch?v=\(id)") == .video(id: id, list: nil, start: nil))
+        #expect(l("vê isto https://youtu.be/\(id)?si=abc&t=1m30s, é bom") == .video(id: id, list: nil, start: 90))
+        #expect(l("youtu.be/\(id)?t=42") == .video(id: id, list: nil, start: 42))
+        #expect(l("https://www.youtube.com/shorts/\(id)") == .short(id: id))
+        #expect(l("https://www.youtube.com/live/\(id)?t=5") == .video(id: id, list: nil, start: 5))
+        #expect(l("https://www.youtube.com/@MKBHD/videos").map { if case .channel = $0 { true } else { false } } == true)
+        #expect(l("https://www.youtube.com/playlist?list=PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf") == .playlist("PLrAXtmErZgOeiKm4sgNOknGvNjby9efdf"))
+        // o primeiro link que sirva, mesmo depois de outro site
+        #expect(l("https://exemplo.com https://youtu.be/\(id)") == .video(id: id, list: nil, start: nil))
+        for bad in ["", "olá", id, "https://evil.com/watch?v=\(id)", "https://notyoutube.com/watch?v=\(id)", "https://youtu.be/", "https://www.youtube.com/",
+                    "file:///watch?v=\(id)", "javascript:alert(1)"] { #expect(l(bad) == nil, "\(bad)") }
+    }
+
+    @Test("Tempo num link")
+    func linkSeconds() {
+        #expect(Browser.seconds("90") == 90)
+        #expect(Browser.seconds("90s") == 90)
+        #expect(Browser.seconds("1h2m3s") == 3723)
+        #expect(Browser.seconds("2m") == 120)
+        for bad in ["", "abc", "-5", "nan", "inf", "1x"] { #expect(Browser.seconds(bad) == nil, "\(bad)") }
+    }
+
+    @Test("Nome do ficheiro da imagem")
+    func frameName() {
+        #expect(Browser.frameFileName(title: "AC/DC: ao vivo", time: 83.9) == "AC DC  ao vivo 1.23.png")
+        #expect(Browser.frameFileName(title: "../..", time: 3723) == "Lumen 1.02.03.png")
+        #expect(Browser.frameFileName(title: String(repeating: "a", count: 300), time: 0).count < 100)
+    }
+
+    @Test("Canais de um grupo")
+    func groupMatcher() {
+        let c = SubChannel(id: "UCabc", name: "Canal A", path: "/@CanalA", avatar: nil, hasNew: false)
+        func v(_ ch: String, _ path: String?) -> Video {
+            Video(id: "dQw4w9WgXcQ", playlistId: nil, title: "t", channel: ch, meta: "", badge: nil, thumbnail: nil, avatar: nil, progress: nil, channelPath: path)
+        }
+        let m = ChannelMatcher([c])
+        #expect(m.matches(v("Canal A", "/@canala")))
+        #expect(m.matches(v("Outro nome", "/channel/UCabc")))
+        #expect(m.matches(v("Canal A", nil)))
+        #expect(!m.matches(v("Canal A", "/@imitador")))   // o mesmo nome noutro endereço não é o mesmo canal
+        #expect(!ChannelMatcher([]).matches(v("Canal A", "/@canala")))
+    }
+
     @Test("Passo do login que pede chave de segurança")
     func securityKeyPage() {
         #expect(Browser.isSecurityKeyChallenge(URL(string: "https://accounts.google.com/v3/signin/challenge/sk?TL=x")))

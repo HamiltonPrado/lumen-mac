@@ -36,6 +36,13 @@ final class PlayerState: ObservableObject {
 
     /// Repetir este vídeo (só nesta sessão)
     @Published var loop = false
+    /// Repetir só um troço (A-B): início e fim, em segundos
+    @Published var loopStart: Double?
+    @Published var loopEnd: Double?
+    var loopRange: String? {
+        guard let a = loopStart, let b = loopEnd else { return nil }
+        return "\(PlayerState.clock(a)) – \(PlayerState.clock(b))"
+    }
     /// Enquanto se arrasta a barra de tempo, ignora o tempo relatado (evita saltos)
     var scrubbing = false
     /// Até quando ignorar o volume que vem da página (a pessoa acabou de mexer; o leitor ainda não aplicou)
@@ -44,6 +51,7 @@ final class PlayerState: ObservableObject {
     func reset() {
         time = 0; duration = 0; buffered = 0; paused = true; ended = false; waiting = false
         qualities = []; quality = ""; live = false; liveFromVideo = false; liveFromAPI = false; captionTracks = []; caption = ""; segments = []; storyboard = nil
+        loopStart = nil; loopEnd = nil
     }
 
     func apply(_ d: [String: Any]) {

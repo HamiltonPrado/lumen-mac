@@ -133,6 +133,7 @@ extension Browser: WKScriptMessageHandler {
             }
             if isCastingYouTube, !player.paused { playerCommand("pause") }   // a ver na TV: o Mac fica calado
             if player.live, let id = lightVideo?.id, liveVideoId != id { liveVideoId = id }
+            repeatSectionIfNeeded()
             skipSegmentIfNeeded()
             checkSleepTimer()
             applyChannelRateIfNeeded()
@@ -156,7 +157,7 @@ extension Browser: WKScriptMessageHandler {
                     if player.ended { LastSession.clear() } else { LastSession.save(v, time: player.time, duration: player.duration, list: savedList(around: v.id), userQueue: userQueue) }
                 }
             }
-            if player.ended, !endedHandled, lightVideo != nil {
+            if player.ended, !endedHandled, lightVideo != nil, player.loopEnd == nil {   // com um troço a repetir, o fim não conta
                 endedHandled = true
                 if player.loop { seek(to: 0); playerCommand("play"); endedHandled = false }
                 else if shortsMode { nextShort() }   // Shorts: passa logo ao seguinte

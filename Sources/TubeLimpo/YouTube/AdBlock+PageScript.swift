@@ -105,6 +105,9 @@ extension AdBlock {
             case 'mute': has('mute') ? p.mute() : v && (v.muted = true); break;
             case 'unmute': has('unMute') ? p.unMute() : v && (v.muted = false); break;
             case 'rate': has('setPlaybackRate') ? p.setPlaybackRate(d.v) : v && (v.playbackRate = d.v); break;
+            case 'step':   // imagem a imagem (o YouTube não diz os fps: conta com 30)
+              if (v && v.paused) v.currentTime = Math.min(Math.max(0, v.currentTime + d.v / 30), v.duration || 1e9);
+              break;
             case 'quality':
               if (has('setPlaybackQualityRange')) p.setPlaybackQualityRange(d.v, d.v);
               setTimeout(emitQuality, 1200); break;

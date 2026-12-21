@@ -20,6 +20,7 @@ struct SettingsMenu: View {
                 if !player.qualities.isEmpty {
                     Text(PlayerState.short(player.quality))
                         .font(.system(size: 9, weight: .heavy))
+                        .fixedSize()
                         .padding(.horizontal, 3)
                         .overlay(RoundedRectangle(cornerRadius: 3).stroke(.white.opacity(0.8), lineWidth: 1))
                 }
@@ -47,7 +48,7 @@ struct SettingsMenu: View {
         }
         if !p.live {
             let sub = NSMenu()
-            for r in [0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0] {
+            for r in Browser.rates {
                 sub.addItem(ClosureItem(r == 1 ? "Normal" : "\(r.formatted())×", checked: p.rate == r) { b.setRate(r) })
             }
             menu.addItem(submenuItem(L("Velocidade"), symbol: "gauge.with.dots.needle.50percent", detail: p.rate == 1 ? "Normal" : "\(p.rate.formatted())×", sub))
@@ -75,7 +76,21 @@ struct SettingsMenu: View {
         })
         if !p.live {
             menu.addItem(ClosureItem(L("Repetir vídeo"), symbol: "repeat", checked: p.loop) { p.loop.toggle() })
+            do {   // repetir um troço (A-B)
+                let sub = NSMenu()
+                sub.addItem(ClosureItem(L("Marcar o início aqui"), checked: p.loopStart != nil) { b.markLoopStart() })
+                let end = ClosureItem(L("Marcar o fim aqui"), checked: p.loopEnd != nil) { b.markLoopEnd() }
+                end.isEnabled = p.loopStart != nil
+                sub.addItem(end)
+                let off = ClosureItem(L("Desligar")) { b.clearLoopSection() }
+                off.isEnabled = p.loopStart != nil
+                sub.autoenablesItems = false
+                sub.addItem(.separator()); sub.addItem(off)
+                menu.addItem(submenuItem(L("Repetir um troço"), symbol: "repeat.1", detail: p.loopRange ?? p.loopStart.map { PlayerState.clock($0) + " –" } ?? L("Desligado"), sub))
+            }
             menu.addItem(.separator())
+            menu.addItem(ClosureItem(L("Copiar imagem deste momento"), symbol: "camera") { b.captureFrame(save: false) })
+            menu.addItem(ClosureItem(L("Guardar imagem deste momento…"), symbol: "square.and.arrow.down") { b.captureFrame(save: true) })
             menu.addItem(ClosureItem(L("Copiar link neste momento"), symbol: "link.badge.plus") { b.copyLinkAtTime() })
         }
         menu.addItem(.separator())

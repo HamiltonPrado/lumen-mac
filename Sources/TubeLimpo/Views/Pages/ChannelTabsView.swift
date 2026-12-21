@@ -134,11 +134,17 @@ struct ChannelTabContent: View {
                 }
             } else {
                 VStack(alignment: .leading, spacing: 20) {
-                    if page.sorts.count > 1 {
+                    let hides = ["videos", "streams"].contains(model.tab)
+                    let shown = hides ? model.unwatched(page.videos) : page.videos
+                    if page.sorts.count > 1 || hides {
                         HStack(spacing: 8) {
-                            ForEach(page.sorts, id: \.token) { s in
-                                FilterChip(title: s.title, on: s.selected) { model.sort(s, store: store) }
+                            if page.sorts.count > 1 {
+                                ForEach(page.sorts, id: \.token) { s in
+                                    FilterChip(title: s.title, on: s.selected) { model.sort(s, store: store) }
+                                }
+                                if hides { Divider().frame(height: 18).padding(.horizontal, 4) }
                             }
+                            if hides { HideWatchedChip(model: model) }
                         }
                         .padding(.horizontal, 40)
                     }
@@ -149,7 +155,15 @@ struct ChannelTabContent: View {
                                   message: L("Este separador do canal está vazio.")) { EmptyView() }
                             .padding(.top, 24)
                     } else {
-                        grid(page.videos, shorts: current?.isShorts ?? false, more: page.next != nil)
+                        grid(shown, shorts: current?.isShorts ?? false, more: page.next != nil)
+                        if shown.count < 12, shown.count < page.videos.count, page.next != nil, !model.loadingMore {
+                            Button("Carregar mais") { model.loadMore(store: store) }.buttonStyle(.bordered).buttonBorderShape(.capsule).frame(maxWidth: .infinity)
+                        } else if shown.isEmpty, !model.loadingMore {
+                            StateView(symbol: "checkmark.circle", title: L("Já viste tudo o que está aqui"),
+                                      message: L("Os vídeos vistos estão escondidos.")) {
+                                Button("Mostrar os vistos") { model.hideWatched = false }.buttonStyle(.bordered)
+                            }
+                        }
                         if model.loadingMore {
                             ProgressView()
                                 .controlSize(.small)

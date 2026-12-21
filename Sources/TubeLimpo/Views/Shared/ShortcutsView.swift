@@ -10,6 +10,11 @@ struct ShortcutsView: View {
             ("J  ·  L", "Recuar / avançar 10 segundos"),
             ("←  ·  →", "Recuar / avançar 5 segundos"),
             ("↑  ·  ↓", "Volume"),
+            ("0 … 9", "Saltar para 0% … 90% do vídeo"),
+            ("<  ·  >", "Mais devagar / mais depressa"),
+            (",  ·  .", "Em pausa: imagem anterior / seguinte"),
+            ("R", "Repetir um troço: início, fim, desligar"),
+            ("S", "Copiar a imagem do vídeo"),
             ("M", "Sem som"),
             ("F", "Ecrã inteiro (Esc para sair)"),
             ("T", "Modo cinema"),
@@ -22,6 +27,7 @@ struct ShortcutsView: View {
         ]),
         ("Na app", [
             ("⌘F", "Pesquisar"),
+            ("⌘V", "Abrir o link do YouTube copiado"),
             ("⌘1 … ⌘7", "Início, Subscrições, Histórico, Ver mais tarde, Gostos, Playlists, Biblioteca"),
             ("⌘[  ·  ⌘]", "Voltar / avançar"),
             ("⌘R", "Recarregar"),
@@ -41,6 +47,7 @@ struct ShortcutsView: View {
             ("botões laterais do rato", "Voltar / avançar"),
             ("clique no vídeo", "Reproduzir / pausar (duplo clique: ecrã inteiro)"),
             ("clique direito ou ⋮", "Opções de um vídeo"),
+            ("largar um link", "Abrir um link do YouTube"),
         ]),
     ]
 
@@ -58,9 +65,9 @@ struct ShortcutsView: View {
                     ForEach(groups, id: \.0) { g in
                         VStack(alignment: .leading, spacing: 8) {
                             Text(L(g.0)).font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary)
-                            ForEach(g.1, id: \.1) { k in   // a mesma tecla pode aparecer duas vezes (↑ ↓)
+                            ForEach(Array(g.1.enumerated()), id: \.offset) { _, k in   // teclas e descrições podem repetir-se
                                 HStack(alignment: .firstTextBaseline, spacing: 16) {
-                                    Text(k.0)
+                                    Text(L(k.0))
                                         .font(.system(size: 12, weight: .semibold).monospaced())
                                         .padding(.horizontal, 8).padding(.vertical, 3)
                                         .background(.primary.opacity(0.08), in: .rect(cornerRadius: 6))

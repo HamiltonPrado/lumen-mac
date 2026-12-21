@@ -32,6 +32,12 @@ struct Scrubber: View {
                         .frame(width: max(2, w * (min(s.end, d) - s.start) / d), height: barH)
                         .offset(x: w * min(1, s.start / d))
                 }
+                // troço a repetir (A-B)
+                if let a = player.loopStart {
+                    Rectangle().fill(Color.accentColor)
+                        .frame(width: max(3, w * (min(player.loopEnd ?? a, d) - a) / d), height: barH)
+                        .offset(x: w * min(1, a / d))
+                }
                 // capítulo debaixo do rato: um pouco mais claro
                 if let h = ui.scrubHover, let r = chapterRange(at: h * d, d) {
                     Rectangle().fill(.white.opacity(0.25))

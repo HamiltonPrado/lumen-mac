@@ -134,6 +134,24 @@ final class PageModel: ObservableObject {
     /// Os vídeos recentes do canal escolhido (separador "Vídeos" do canal); nil enquanto chegam
     @Published private(set) var channelVideos: [Video]?
     private var channelCache: [String: (date: Date, videos: [Video])] = [:]
+    /// Subscrições: só os canais deste grupo (nil = todos)
+    @Published private(set) var group: SubGroup?
+    private var groupMatcher: ChannelMatcher?
+    /// Esconde os vídeos já vistos nas Subscrições e nos vídeos dos canais
+    @Published var hideWatched = TestMode.defaults.bool(forKey: Pref.hideWatched) {
+        didSet { TestMode.defaults.set(hideWatched, forKey: Pref.hideWatched) }
+    }
+
+    func pickGroup(_ g: SubGroup?, store: WKWebsiteDataStore) {
+        channelFilter = nil; channelVideos = nil
+        group = g
+        groupMatcher = g.map { g in ChannelMatcher(SubscribedChannels.shared.channels.filter { g.channels.contains($0.id) }) }
+        if g != nil, visibleVideos.count < 12 { loadNext(store: store) }   // o feed traz poucos de cada canal: vai buscar mais
+    }
+
+    /// Os que se mostram: sem os já vistos, se foi essa a escolha
+    func unwatched(_ list: [Video]) -> [Video] { hideWatched ? list.filter { !$0.watched } : list }
+
 
     /// Escolhe um canal na fila das Subscrições (nil = todos) e vai buscar os vídeos recentes dele:
     /// o feed das Subscrições só traz alguns de cada canal
@@ -294,16 +312,21 @@ final class PageModel: ObservableObject {
         if !tabs.isEmpty, let p = tabPages[tab] {
             // os Shorts são mais estreitos: cabem mais por linha
             let isShorts = tabs.first { $0.name == tab }?.isShorts ?? false
-            return p.sections.isEmpty ? p.videos.chunked(isShorts ? shortColumns : columns) : p.sections.map(\.videos)
+            return p.sections.isEmpty ? (["videos", "streams"].contains(tab) ? unwatched(p.videos) : p.videos).chunked(isShorts ? shortColumns : columns) : p.sections.map(\.videos)
         }
-        if channelFilter != nil { return visibleVideos.chunked(columns) }
+        if current == "subs" { return visibleVideos.chunked(columns) }
         return nil
     }
 
     /// Os vídeos a mostrar, com o canal escolhido nas Subscrições
     var visibleVideos: [Video] {
-        guard channelFilter != nil else { return videos }
-        return channelVideos ?? []
+        guard current == "subs" else { return videos }
+        return shownInSubscriptions(channelFilter != nil ? channelVideos ?? [] : videos)
+    }
+
+    private func shownInSubscriptions(_ list: [Video]) -> [Video] {
+        let mine = channelFilter == nil ? groupMatcher.map { m in list.filter(m.matches) } ?? list : list
+        return unwatched(mine)
     }
 
     /// Perto do fim da lista: junta a página seguinte
@@ -313,8 +336,12 @@ final class PageModel: ObservableObject {
         let key = current, isSearch = current.hasPrefix("search:"), onlyShorts = isSearch && filter.kind == .shorts
         Task {
             defer { loadingNext = false }
-            // o YouTube às vezes manda uma página só com repetidos: tenta mais duas antes de parar
-            for _ in 0..<3 {
+            // o YouTube às vezes manda uma página só com repetidos: tenta mais duas antes de parar.
+            // Com um grupo ou sem os vistos, junta páginas até haver o que mostrar
+            let filtered = current == "subs" && (group != nil || hideWatched)
+            let picked = group?.id
+            var shown = 0
+            for _ in 0..<(filtered ? 4 : 3) {
                 guard current == key, let token = next else { return }
                 guard let page = await HomeFeed.listMore(token: token, search: isSearch, store: store), current == key, next == token else { return }
                 next = page.next
@@ -323,7 +350,8 @@ final class PageModel: ObservableObject {
                 if isSearch { fresh = ChannelBlocklist.shared.filter(fresh) }
                 if onlyShorts { shorts += fresh } else { videos += fresh }
                 if var c = cache[key] { c.videos = videos; c.shorts = shorts; c.next = next; cache[key] = c }
-                if !fresh.isEmpty { return }
+                shown += filtered ? shownInSubscriptions(fresh).count : fresh.count
+                if shown >= (filtered ? 8 : 1) || group?.id != picked { return }
             }
         }
     }
@@ -332,7 +360,7 @@ final class PageModel: ObservableObject {
         var key = page.key
         if case .search = page { key += "|" + filter.code }
         let filter = self.filter
-        if key != current { channelFilter = nil; channelVideos = nil; clearTabs() }
+        if key != current { channelFilter = nil; channelVideos = nil; group = nil; groupMatcher = nil; clearTabs() }
         current = key
         if !force, let c = cache[key], Date().timeIntervalSince(c.date) < 300 {
             videos = c.videos; shelves = c.shelves; channel = c.channel; channels = c.channels; shorts = c.shorts; next = c.next; phase = .loaded

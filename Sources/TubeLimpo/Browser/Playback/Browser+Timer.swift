@@ -54,16 +54,16 @@ extension Browser {
     /// A pessoa mudou a velocidade: fica guardada para este canal (1× apaga)
     func rememberRate(_ r: Double) {
         guard let v = lightVideo, let k = channelKey(v), !player.live else { return }
-        var all = UserDefaults.standard.dictionary(forKey: Self.ratesKey) as? [String: Double] ?? [:]
+        var all = TestMode.defaults.dictionary(forKey: Self.ratesKey) as? [String: Double] ?? [:]
         all[k] = r == 1 ? nil : r
-        UserDefaults.standard.set(all, forKey: Self.ratesKey)
+        TestMode.defaults.set(all, forKey: Self.ratesKey)
     }
 
     /// Vídeo novo de um canal com velocidade guardada: aplica-a (uma vez, quando já se sabe o canal)
     func applyChannelRateIfNeeded() {
         guard !channelRateApplied, let v = lightVideo, let k = channelKey(v), player.duration > 0, !player.live else { return }
         channelRateApplied = true
-        guard let r = (UserDefaults.standard.dictionary(forKey: Self.ratesKey) as? [String: Double])?[k], r != player.rate else { return }
+        guard let r = (TestMode.defaults.dictionary(forKey: Self.ratesKey) as? [String: Double])?[k], r != player.rate else { return }
         player.rate = r
         playerCommand("rate", r)
         showToast(L("Velocidade %@× (a deste canal)", String(describing: r.formatted())))
