@@ -26,6 +26,21 @@ func expectUsable(_ videos: [Video], atLeast n: Int, _ where_: String, needsChan
     let withMeta = videos.filter { !$0.meta.isEmpty }.count
     #expect(withMeta * 10 >= videos.count * 7, "\(where_): \(withMeta)/\(videos.count) com visualizações/data", sourceLocation: sourceLocation)
     #expect(Set(videos.map(\.id)).count == videos.count, "\(where_): vídeos repetidos", sourceLocation: sourceLocation)
+    let withThumb = videos.filter { $0.thumbnail != nil }.count
+    #expect(withThumb * 20 >= videos.count * 19, "\(where_): \(withThumb)/\(videos.count) com miniatura", sourceLocation: sourceLocation)
+    let withDuration = videos.filter { $0.badge?.contains(":") == true }.count
+    #expect(withDuration * 10 >= videos.count * 4, "\(where_): \(withDuration)/\(videos.count) com duração", sourceLocation: sourceLocation)
+    for v in videos { expectNotGlued(v.meta, where_, sourceLocation: sourceLocation) }
+}
+
+/// "21,5 M1,8 mil": o YouTube trocou o separador por ícones e os números ficaram colados
+func expectNotGlued(_ s: String, _ where_: String, sourceLocation: SourceLocation = #_sourceLocation) {
+    #expect(HealthReport.glued(s) == nil, "\(where_): números colados em '\(s)'", sourceLocation: sourceLocation)
+}
+
+/// Subscritores, visualizações…: um número com palavras, e nada colado
+func expectReadableStat(_ s: String, _ where_: String, sourceLocation: SourceLocation = #_sourceLocation) {
+    #expect(HealthReport.readableStat(s), "\(where_): '\(s)' não se lê bem", sourceLocation: sourceLocation)
 }
 
 @Suite("Leitura dos dados do YouTube (respostas guardadas)")
@@ -47,6 +62,17 @@ struct ParsingTests {
         #expect(info.subtitle.contains("@RickAstleyYT"), "subtítulo: '\(info.subtitle)'")
         // na página do canal os vídeos não trazem o nome do canal (a app usa o do cabeçalho)
         expectUsable(HomeFeed.parse(try Fixture.json("channelvideos.json")), atLeast: 12, "vídeos do canal", needsChannel: false)
+    }
+
+    @Test("Cabeçalho do canal com ícones (dezembro de 2026): os números não ficam colados")
+    func iconMetadata() throws {
+        let text: [String: Any] = ["content": "21,5 M1,8 mil", "attachmentRuns": [["startIndex": 0], ["startIndex": 6]]]
+        let withLabel = try #require(HomeFeed.metadataPartText(["text": text, "accessibilityLabel": "21,5 milhões de subscritores, 1,8 mil vídeos"]))
+        #expect(withLabel == "21,5 milhões de subscritores · 1,8 mil vídeos")
+        let noLabel = try #require(HomeFeed.metadataPartText(["text": text]))
+        #expect(noLabel == "21,5 M · 1,8 mil")
+        #expect(HealthReport.glued("21,5 M1,8 mil") != nil, "o teste tem de apanhar o erro original")
+        #expect(HealthReport.glued("@canal123 · 21,5 M") == nil, "nomes de canais com números não são erro")
     }
 
     @Test("Página do vídeo: dono, descrição, relacionados, miniaturas da barra de tempo, comentários")

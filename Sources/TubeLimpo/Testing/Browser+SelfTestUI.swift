@@ -7,6 +7,7 @@ import WebKit
 extension Browser {
     func uiTestSteps(_ i: Int, _ env: [String: String]) {
         if env["TL_TEST_HEALTH"] == "1" { healthSteps(i); return }
+        if env["TL_TEST_SHORTCUTS"] == "1", i == 2 { showShortcuts = true }
         if env["TL_TEST_SESSION"] == "1" {
             // depois de um Mix noutra sessão: o "Continuar" tem de trazer a lista de volta
             switch i {

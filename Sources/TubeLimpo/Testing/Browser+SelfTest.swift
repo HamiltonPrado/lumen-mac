@@ -323,7 +323,8 @@ extension Browser {
                     self.webView.evaluateJavaScript(extra) { r, e in print("TESTJS \(r ?? e ?? "")"); fflush(stdout) }
                 }
                 if i == Int(ProcessInfo.processInfo.environment["TL_TEST_WINSHOT_AT"] ?? "11"), let out = ProcessInfo.processInfo.environment["TL_TEST_WINSHOT"],
-                   let view = self.webView.window?.contentView?.superview ?? self.webView.window?.contentView {
+                   let window = self.webView.window?.attachedSheet ?? self.webView.window,
+                   let view = window.contentView?.superview ?? window.contentView {
                     // desenha a própria janela para um PNG (funciona mesmo com o Stage Manager)
                     if let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
                         view.cacheDisplay(in: view.bounds, to: rep)

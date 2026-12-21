@@ -24,6 +24,8 @@ struct LiveTests {
         #expect(load.tabs.contains { $0.name == "videos" }, "sem o separador Vídeos")
         #expect(i.title == "Rick Astley")
         #expect(i.avatar != nil)
+        expectReadableStat(i.subtitle, "cabeçalho do canal")
+        #expect(load.tabs.count >= 3, "só \(load.tabs.count) separadores")
         expectUsable(videos, atLeast: 12, "canal ao vivo", needsChannel: false)
     }
 
@@ -32,9 +34,19 @@ struct LiveTests {
         let (panel, info) = try await CommentsAPI.watchPage(videoId: "dQw4w9WgXcQ")
         #expect(info.ownerName == "Rick Astley")
         #expect(!info.description.isEmpty)
+        expectReadableStat(info.views, "visualizações do vídeo")
+        expectReadableStat(info.ownerSubs, "subscritores no vídeo")
         #expect(info.storyboard != nil, "sem miniaturas para a barra de tempo")
         expectUsable(info.related, atLeast: 5, "relacionados ao vivo")
         #expect(panel != nil, "sem painel de comentários")
+    }
+
+    @Test("Pesquisa de canais")
+    func channelSearch() async throws {
+        let c = try #require(await SearchAPI.channels("mkbhd").first, "sem canais")
+        #expect(!c.name.isEmpty)
+        #expect(c.avatar != nil, "canal sem foto")
+        expectReadableStat(c.subscribers, "subscritores na pesquisa")
     }
 
     @Test("Sugestões da pesquisa")

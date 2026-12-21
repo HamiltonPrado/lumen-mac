@@ -528,3 +528,9 @@
 "espaço" = "space";
 "o Mix continua" = "the Mix continues";
 "mais %lld na fila" = "%lld more in the queue";
+"Mostrar ou esconder a barra lateral" = "Show or hide the sidebar";
+"Enviar o comentário" = "Send the comment";
+"Nas listas de vídeos" = "In video lists";
+"Andar pelos vídeos" = "Move between videos";
+"Abrir o vídeo escolhido" = "Open the selected video";
+"Deixar de escolher" = "Clear the selection";

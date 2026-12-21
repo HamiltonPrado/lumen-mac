@@ -12,6 +12,7 @@ struct ShortcutsView: View {
             ("↑  ·  ↓", "Volume"),
             ("M", "Sem som"),
             ("F", "Ecrã inteiro (Esc para sair)"),
+            ("T", "Modo cinema"),
             ("C", "Legendas"),
             ("A", "Só áudio"),
             ("⇧N  ·  ⇧P", "Vídeo seguinte / anterior"),
@@ -24,9 +25,16 @@ struct ShortcutsView: View {
             ("⌘1 … ⌘7", "Início, Subscrições, Histórico, Ver mais tarde, Gostos, Playlists, Biblioteca"),
             ("⌘[  ·  ⌘]", "Voltar / avançar"),
             ("⌘R", "Recarregar"),
+            ("⌘0", "Mostrar ou esconder a barra lateral"),
             ("⌘T", "Sempre no topo"),
             ("⌘,", "Definições"),
             ("⌘/", "Este ecrã"),
+            ("⌘↩", "Enviar o comentário"),
+        ]),
+        ("Nas listas de vídeos", [
+            ("←  →  ↑  ↓", "Andar pelos vídeos"),
+            ("↩", "Abrir o vídeo escolhido"),
+            ("Esc", "Deixar de escolher"),
         ]),
         ("Rato e trackpad", [
             ("deslizar com 3 dedos", "Voltar / avançar"),
@@ -50,7 +58,7 @@ struct ShortcutsView: View {
                     ForEach(groups, id: \.0) { g in
                         VStack(alignment: .leading, spacing: 8) {
                             Text(L(g.0)).font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary)
-                            ForEach(g.1, id: \.0) { k in
+                            ForEach(g.1, id: \.1) { k in   // a mesma tecla pode aparecer duas vezes (↑ ↓)
                                 HStack(alignment: .firstTextBaseline, spacing: 16) {
                                     Text(k.0)
                                         .font(.system(size: 12, weight: .semibold).monospaced())
