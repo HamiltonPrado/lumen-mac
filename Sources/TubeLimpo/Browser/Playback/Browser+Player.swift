@@ -30,7 +30,7 @@ extension Browser {
     /// Link para o momento atual do vídeo
     func copyLinkAtTime() {
         guard let v = lightVideo else { return }
-        let t = Int(player.time)
+        let t = Int(isCastingYouTube ? castTime : player.time)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(v.watchURL.absoluteString + "&t=\(t)s", forType: .string)
         showToast(L("Link copiado em %@", PlayerState.clock(Double(t))))
@@ -59,6 +59,11 @@ extension Browser {
         if isCastingYouTube { castSeek(by: d); return }
         seek(to: player.time + d)
     }
+    /// Um passo de volume (setas ↑ ↓), no Mac ou na TV
+    func nudgeVolume(_ up: Bool) {
+        if isCastingYouTube { if let v = castState.volume { castSetVolume(v + (up ? 5 : -5)) }; return }
+        setVolume(player.volume + (up ? 0.1 : -0.1))
+    }
     func setVolume(_ v: Double) {
         let v = (min(1, max(0, v)) * 100).rounded() / 100
         player.volumeHeldUntil = Date().addingTimeInterval(1.5)
@@ -66,6 +71,7 @@ extension Browser {
         playerCommand("volume", v)
     }
     func toggleMute() {
+        if isCastingYouTube { castToggleMute(); return }
         // ativar o som com a barra no zero ficava em silêncio: repõe metade
         if player.muted, player.volume == 0 { setVolume(0.5); return }
         player.volumeHeldUntil = Date().addingTimeInterval(1.5)
@@ -82,6 +88,7 @@ extension Browser {
 
     /// Próximo da lista "A seguir" quando o vídeo acaba
     func playNext() {
+        if isCastingYouTube { castNext(); return }
         guard let cur = lightVideo, let next = upNext(excluding: cur.id).first else { return }
         open(next, keepPlace: true)
     }
@@ -133,6 +140,7 @@ extension Browser {
     /// Anterior: com mais de 5 s de vídeo recomeça; senão volta ao vídeo visto antes
     /// (ou, num Mix, à música anterior).
     func playPrevious() {
+        if isCastingYouTube, castTime > 5 || lightVideo == nil || !hasPrevious { castSeek(to: 0); return }
         if player.time > 5 || (playedStack.isEmpty && previousInMix == nil) { seek(to: 0); return }
         if let prev = previousInMix ?? playedStack.popLast() {
             if previousInMix?.id == prev.id, playedStack.last?.id == prev.id { playedStack.removeLast() }

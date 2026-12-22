@@ -10,14 +10,20 @@ extension Browser {
 
     /// 0–9: salta para 0 %, 10 % … 90 % do vídeo
     func seek(tenths n: Int) {
-        guard !player.live, player.duration > 0, (0...9).contains(n) else { return }
-        let t = player.duration * Double(n) / 10
-        if isCastingYouTube { castSeek(by: t - castTime) } else { seek(to: t) }
+        let duration = isCastingYouTube ? castState.duration : player.duration
+        guard !player.live, duration > 0, (0...9).contains(n) else { return }
+        let t = duration * Double(n) / 10
+        if isCastingYouTube { castSeek(to: t) } else { seek(to: t) }
+    }
+
+    /// Salta para um momento, no Mac ou na TV (capítulos, tempos na descrição e nos comentários)
+    func jump(to t: Double) {
+        if isCastingYouTube { castSeek(to: t) } else { seek(to: t); playerCommand("play") }
     }
 
     /// < e >: velocidade anterior / seguinte
     func stepRate(_ d: Int) {
-        guard !player.live else { return }
+        guard !player.live, !isCastingYouTube else { return }
         let now = Self.rates.enumerated().min { abs($0.element - player.rate) < abs($1.element - player.rate) }?.offset ?? 2
         let r = Self.rates[min(max(0, now + d), Self.rates.count - 1)]
         if r != player.rate { setRate(r) }

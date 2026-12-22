@@ -153,7 +153,11 @@ struct ContentView: View {
                     .animation(.smooth(duration: 0.25), value: browser.url)
             }
             .overlay(alignment: .bottom) {
-                if let s = browser.continueOffer, browser.showingHome, browser.lightVideo == nil {
+                if let tv = browser.castingTo, !light {
+                    CastBar(tv: tv, width: geo.size.width)
+                        .padding(.bottom, 24)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                } else if let s = browser.continueOffer, browser.showingHome, browser.lightVideo == nil {
                     ContinueBar(saved: s)
                         .padding(.bottom, 24)
                         .transition(.move(edge: .bottom).combined(with: .opacity))

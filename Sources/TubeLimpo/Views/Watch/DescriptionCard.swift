@@ -61,7 +61,7 @@ struct DescriptionCard: View {
             .environment(\.openURL, OpenURLAction { url in
                 guard url.scheme == "lumen" else { return .systemAction }  // sites: navegador
                 switch url.host() {
-                case "seek": if let t = Double(url.lastPathComponent) { browser.seek(to: t); browser.playerCommand("play") }
+                case "seek": if let t = Double(url.lastPathComponent) { browser.jump(to: t) }
                 case "watch": browser.openWatch(id: url.lastPathComponent, playlistId: nil)
                 case "channel": browser.openChannel(url.path())
                 default: break
@@ -90,7 +90,7 @@ private struct ChapterStrip: View {
         ArrowScrollRow(count: chapters.count, spacing: 12, horizontalPadding: 16, verticalPadding: 4, compact: true, arrowBottomPadding: 30) { i in
             let c = chapters[i]
             let isCurrent = current == c
-            Button { browser.seek(to: c.start); browser.playerCommand("play") } label: {
+            Button { browser.jump(to: c.start) } label: {
                 VStack(alignment: .leading, spacing: 6) {
                     ZStack(alignment: .bottomLeading) {
                         if let sb = player.storyboard {

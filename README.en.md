@@ -65,7 +65,7 @@ Lumen combines native screens (Home, Subscriptions, Library, search, channels) w
 
 **Watch on TV**
 - AirPlay (Apple TV and AirPlay smart TVs)
-- YouTube on TV: finds TVs on the network or links with the TV code, and controls them from the Mac
+- YouTube on TV: finds TVs on the network or links with the TV code, and controls them from the Mac (time, volume, queue), even with another page open; the Mac follows what you do with the TV remote
 
 **Mac**
 - Light, dark or automatic theme; keyboard shortcuts (⌘/ lists them all) and arrow-key navigation between videos

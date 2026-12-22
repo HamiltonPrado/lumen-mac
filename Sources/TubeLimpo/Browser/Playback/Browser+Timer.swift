@@ -31,7 +31,7 @@ extension Browser {
     func checkSleepTimer() {
         guard let end = sleepTimerEnd, Date() >= end else { return }
         sleepTimerEnd = nil
-        if isCastingYouTube { castTogglePlay() } else if !player.paused { playerCommand("pause") }
+        if isCastingYouTube { if !castState.paused { castTogglePlay() } } else if !player.paused { playerCommand("pause") }
         showToast(L("Temporizador: vídeo em pausa. Boa noite"))
     }
 

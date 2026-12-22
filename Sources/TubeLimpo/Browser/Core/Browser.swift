@@ -178,11 +178,21 @@ final class Browser: NSObject, ObservableObject {
     @Published var scanningTV = false
     @Published var castConnecting: String?        // id da TV a que se está a ligar
     @Published var castingTo: CastScreen?
-    @Published var castPaused = false
+    @Published var castState = TVState()          // o que a TV diz que está a fazer
+    @Published var castVideo: Video?              // o vídeo que está na TV (mesmo com outra página aberta no Mac)
+    @Published var castSilent = false             // ligado, mas a TV não dá sinal
+    @Published var castOnline: [String: Bool] = [:]   // screenId → ligada?
+    @Published var tvNetworkBlocked = false
+    var castQueue: [Video] = []                   // a lista que a TV tem
     var castSession: LoungeSession?
+    var castKey: UUID?                            // sessão atual: os avisos de uma anterior ignoram-se
+    var castExpected: (id: String, until: Date)?  // vídeo mandado e ainda não confirmado
+    var castEndedId: String?
+    var castFollowing = false                     // o Mac acompanha a TV: abrir sem voltar a mandar
+    var castVolumeHeldUntil = Date.distantPast
+    var castVolumeTask: Task<Void, Never>?
+    var castVolumeBeforeMute: Int?
     var castTokens: [String: String] = [:]        // screenId → loungeToken
-    var castPosition = 0.0                        // posição na TV quando se carregou em play/pausa/saltar
-    var castClock = Date()
     var lastTVScan: Date?
 
     // MARK: - Conta, sessão e biblioteca
@@ -356,7 +366,7 @@ final class Browser: NSObject, ObservableObject {
     func switchAccount(to id: String) {
         guard id != Accounts.activeId || TestMode.isOn else { return }
         // pára o que estiver a tocar e esquece o que era da outra conta
-        lightVideo = nil; miniPlayer = false; queue = []; userQueue = []; castSession = nil; castingTo = nil
+        lightVideo = nil; miniPlayer = false; queue = []; userQueue = []; endCast(); castOnline = [:]
         webView.load(URLRequest(url: URL(string: "about:blank")!))
         Accounts.setActive(id)
         let cfg = Self.makeConfiguration(store: Accounts.store(for: id))

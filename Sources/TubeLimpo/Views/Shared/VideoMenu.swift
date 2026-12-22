@@ -23,6 +23,10 @@ enum VideoMenu {
             play.append(Entry(title: L("Tocar a seguir"), symbol: "text.line.first.and.arrowtriangle.forward") { b.playNextInQueue(v) })
             play.append(Entry(title: L("Adicionar à fila"), symbol: "text.badge.plus") { b.addToQueue(v) })
         }
+        // direto do cartão para a TV; já a ver lá, "Ver" manda-o para a TV
+        if !b.isCastingYouTube, single, let tv = b.lastTV {
+            play.append(Entry(title: L("Ver em %@", tv.name), symbol: "tv") { b.castTo(tv, video: v) })
+        }
 
         var save: [Entry] = []
         if single, b.home.loggedIn {

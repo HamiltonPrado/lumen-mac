@@ -67,7 +67,7 @@ O Lumen junta ecrãs nativos (Início, Subscrições, Biblioteca, pesquisa, cana
 
 **Ver na TV**
 - AirPlay (Apple TV e Smart TVs com AirPlay)
-- YouTube na TV: encontra as TVs na rede ou associa com o código da TV, e comanda a partir do Mac
+- YouTube na TV: encontra as TVs na rede ou associa com o código da TV, e comanda a partir do Mac (tempo, volume, fila), mesmo com outra página aberta; o Mac acompanha o que se faz no comando da TV
 
 **Mac**
 - Tema claro, escuro ou automático

@@ -15,6 +15,11 @@ extension Browser {
 
     /// Ao sair do ecrã de vídeo: se houver vídeo, passa para o mini-leitor (em vez de o parar).
     func enterMiniIfWatching() -> Bool {
+        if isCastingYouTube {   // o vídeo está na TV: em vez de um mini-leitor parado, a barra "a ver na TV"
+            if let v = lightVideo, v.id == castVideo?.id { castVideo = v }
+            miniPlayer = false
+            return false
+        }
         guard lightVideo != nil, !player.ended, UserDefaults.standard.bool(forKey: Pref.miniPlayer) else { return false }
         if !miniPlayer { withAnimation(.smooth(duration: 0.35)) { miniPlayer = true } }
         return true
@@ -188,18 +193,23 @@ extension Browser {
                          badge: nil, thumbnail: nil, avatar: nil, progress: nil)
         open(stub)
         Task {
-            guard let u = URL(string: "https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=\(id)"),
-                  let (data, _) = try? await URLSession.shared.data(from: u),
-                  let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
-            guard lightVideo?.id == id, lightVideo?.title.isEmpty == true else { return }
-            let v = Video(id: id, playlistId: playlistId, title: j["title"] as? String ?? "",
-                          channel: j["author_name"] as? String ?? "", meta: "", badge: nil,
-                          thumbnail: nil, avatar: nil, progress: nil,
-                          channelPath: (j["author_url"] as? String).flatMap { URL(string: $0)?.path() })
+            guard let v = await Self.basicInfo(id: id, playlistId: playlistId),
+                  lightVideo?.id == id, lightVideo?.title.isEmpty == true else { return }
             lightVideo = v
             title = v.title
             library.recordPlay(v)
         }
+    }
+
+    /// Título e canal de um vídeo de que só se sabe o id
+    static func basicInfo(id: String, playlistId: String?) async -> Video? {
+        guard let u = URL(string: "https://www.youtube.com/oembed?format=json&url=https://www.youtube.com/watch?v=\(id)"),
+              let (data, _) = try? await URLSession.shared.data(from: u),
+              let j = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return Video(id: id, playlistId: playlistId, title: j["title"] as? String ?? "",
+                     channel: j["author_name"] as? String ?? "", meta: "", badge: nil,
+                     thumbnail: nil, avatar: nil, progress: nil,
+                     channelPath: (j["author_url"] as? String).flatMap { URL(string: $0)?.path() })
     }
 
     /// Canal nativo

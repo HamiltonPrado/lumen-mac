@@ -84,6 +84,11 @@ struct Toolbar: ToolbarContent {
                         menuButton(d.title, d.symbol) { browser.go(d) }
                     }
                 }
+                if let tv = browser.castingTo {
+                    menuButton(L("Desligar de %@", tv.name), "tv.slash") { browser.leaveTV() }
+                } else if let tv = browser.lastTV {
+                    menuButton(L("Comandar %@", tv.name), "appletvremote.gen4") { browser.castTo(tv, remoteOnly: true) }
+                }
                 // só aparece quando há um vídeo aberto (antes ficavam duas linhas cinzentas)
                 if browser.canCopyLink || browser.isWatching {
                     Section("Vídeo") {

@@ -9,6 +9,22 @@ struct CastScreen: Codable, Hashable, Identifiable, Sendable {
     var screenId: String?
     /// Endereço DIAL da app do YouTube na TV (descoberta na rede; permite abrir a app)
     var appURL: String?
+
+    /// O que se encontrou na rede + as TVs guardadas, sem repetir. Com a app do YouTube fechada a TV não diz
+    /// o screenId: reconhece-se pelo endereço (senão a mesma TV aparecia duas vezes). Fica o nome que a pessoa deu.
+    static func merge(found: [CastScreen], saved: [CastScreen]) -> [CastScreen] {
+        var out: [CastScreen] = []
+        for var f in found {
+            if let s = saved.first(where: { $0.screenId != nil && $0.screenId == f.screenId || $0.appURL != nil && $0.appURL == f.appURL }) {
+                f.name = s.name
+                f.screenId = f.screenId ?? s.screenId
+            }
+            if !out.contains(where: { $0.id == f.id }) { out.append(f) }
+        }
+        // as já usadas primeiro, pela ordem em que foram usadas
+        let known = saved.map { s in out.first { $0.id == s.id || $0.appURL != nil && $0.appURL == s.appURL } ?? s }
+        return known + out.filter { o in !known.contains { $0.id == o.id } }
+    }
 }
 
 // MARK: - Registo (para perceber onde falha a ligação à TV)
@@ -23,6 +39,7 @@ enum TVLog {
     private static let queue = DispatchQueue(label: "lumen.tvlog")
 
     static func write(_ s: String) {
+        if TestMode.value("LOUNGE") != nil { TestMode.log("TV \(s)"); return }   // TV simulada: não entra no registo da pessoa
         let line = "\(ISO8601DateFormatter().string(from: Date())) \(s)\n"
         queue.async {
             if let h = try? FileHandle(forWritingTo: url) { h.seekToEndOfFile(); h.write(Data(line.utf8)); try? h.close() }
@@ -178,11 +195,21 @@ enum DIALDiscovery {
 
 /// API do YouTube usada pelo telemóvel para comandar a app da TV (não oficial: pode mudar).
 enum LoungeAPI {
+    /// Nos testes pode apontar para uma TV simulada
+    static let base = TestMode.value("LOUNGE") ?? "https://www.youtube.com/api/lounge"
+
+    /// A TV está ligada e com o YouTube aberto? (só pergunta; nil = não se sabe)
+    static func isOnline(token: String) async -> Bool? {
+        guard let o = await postForm(base + "/pairing/get_screen_availability", ["lounge_token": token]) else { return nil }
+        // desligada: a resposta vem vazia, sem "screens"
+        return ((o["screens"] as? [[String: Any]])?.first?["status"] as? String) == "online"
+    }
+
     /// "Associar com código de TV": o código de 12 dígitos que a TV mostra → a TV
     static func pair(code: String) async -> (screen: CastScreen, token: String)? {
         let digits = code.filter(\.isNumber)
         guard digits.count >= 12 else { TVLog.write("código: tem \(digits.count) dígitos (precisa de 12)"); return nil }
-        let o = await postForm("https://www.youtube.com/api/lounge/pairing/get_screen", ["pairing_code": digits])
+        let o = await postForm(base + "/pairing/get_screen", ["pairing_code": digits])
         guard let s = o?["screen"] as? [String: Any], let id = s["screenId"] as? String,
               let token = s["loungeToken"] as? String else {
             TVLog.write("código: recusado pelo YouTube (resposta: \(o.map { Array($0.keys).joined(separator: ",") } ?? "nenhuma"))"); return nil
@@ -193,7 +220,7 @@ enum LoungeAPI {
 
     /// Senha temporária para falar com a TV (dura cerca de duas semanas)
     static func loungeToken(screenId: String) async -> String? {
-        let o = await postForm("https://www.youtube.com/api/lounge/pairing/get_lounge_token_batch", ["screen_ids": screenId])
+        let o = await postForm(base + "/pairing/get_lounge_token_batch", ["screen_ids": screenId])
         let t = ((o?["screens"] as? [[String: Any]])?.first)?["loungeToken"] as? String
         TVLog.write("senha da TV: \(t != nil ? "obtida" : "falhou")")
         return t
@@ -217,92 +244,171 @@ enum LoungeAPI {
     }
 }
 
-/// Uma sessão de comando com uma TV: liga-se, manda o vídeo e depois play/pausa/saltos.
+/// Uma sessão de comando com uma TV: liga-se, manda comandos e ouve o que a TV diz.
+/// Ouvir é também o que mantém a ligação viva: sem isso o YouTube fechava-a ao fim de ~2 minutos.
 actor LoungeSession {
     let screen: CastScreen
-    private let token: String
+    private var token: String
     private let deviceId = UUID().uuidString
     private var sid: String?
     private var gsession: String?
     private var rid = Int.random(in: 10_000...80_000)
     private var ofs = 0
-    private let bind = "https://www.youtube.com/api/lounge/bc/bind"
+    private var lastId = 0
+    private var closed = false
+    private var connecting: Task<Bool, Never>?
+    private var listener: Task<Void, Never>?
+    private let onMessages: @Sendable ([LoungeMessage]) async -> Void
+    private let onLost: @Sendable () async -> Void
+    private let bind = LoungeAPI.base + "/bc/bind"
 
-    init(screen: CastScreen, token: String) {
+    init(screen: CastScreen, token: String, onMessages: @escaping @Sendable ([LoungeMessage]) async -> Void,
+         onLost: @escaping @Sendable () async -> Void) {
         self.screen = screen
         self.token = token
+        self.onMessages = onMessages
+        self.onLost = onLost
     }
 
-    var connected: Bool { sid != nil }
+    // MARK: Ligar
+
+    /// Uma ligação de cada vez (um comando e a escuta podem dar pela quebra ao mesmo tempo)
+    func connect() async -> Bool {
+        if let c = connecting { return await c.value }
+        let t = Task { await open() }
+        connecting = t
+        defer { connecting = nil }
+        return await t.value
+    }
 
     /// Liga como "comando" (a TV pode mostrar que um aparelho se ligou)
-    func connect() async -> Bool {
-        let params = ["RID": String(nextRID()), "VER": "8", "CVER": "1", "loungeIdToken": token]
+    private func open() async -> Bool {
+        sid = nil; gsession = nil; ofs = 0; lastId = 0
         let body = ["device": "REMOTE_CONTROL", "id": deviceId, "name": "Lumen (Mac)", "mdx-version": "3",
                     "pairing_type": "cast", "app": "android-phone-13.14.55", "count": "0"]
-        guard let text = await post(params: params, body: body) else { TVLog.write("ligar: o YouTube recusou a ligação"); return false }
-        sid = match(#""c","([^"]+)""#, in: text)
-        gsession = match(#""S","([^"]+)""#, in: text)
-        TVLog.write("ligar: sessão \(sid != nil ? "aberta" : "sem SID") · gsession \(gsession != nil ? "sim" : "não") · \(text.count) bytes")
+        var (code, text) = await post(params: baseParams(), body: body)
+        if code == 401 || code == 403, let id = screen.screenId, let fresh = await LoungeAPI.loungeToken(screenId: id) {
+            token = fresh   // a senha da TV dura cerca de duas semanas
+            (code, text) = await post(params: baseParams(), body: body)
+        }
+        guard !closed, let text else { TVLog.write("ligar: o YouTube recusou a ligação"); return false }
+        let first = LoungeStream.parse(text)
+        sid = first.first { $0.name == "c" }?.args.first as? String
+        gsession = first.first { $0.name == "S" }?.args.first as? String
+        lastId = first.map(\.id).max() ?? 0
+        TVLog.write("ligar: sessão \(sid != nil ? "aberta" : "sem SID")")
+        if sid != nil { await onMessages(first) }
         return sid != nil
     }
+
+    // MARK: Ouvir a TV
+
+    func listen() {
+        guard listener == nil, !closed else { return }
+        listener = Task { await listenLoop() }
+    }
+
+    private func listenLoop() async {
+        var failures = 0
+        while !closed, !Task.isCancelled {
+            if failures > 0 {
+                if failures > 7 { TVLog.write("ouvir: desisti"); if !closed { await onLost() }; return }
+                try? await Task.sleep(for: .seconds(min(15, 1 << (failures - 1))))
+                if closed || Task.isCancelled { return }
+            }
+            if sid == nil, !(await connect()) { failures += 1; continue }
+            let current = sid, began = Date()
+            var params = baseParams()
+            params["RID"] = "rpc"; params["SID"] = current; params["gsessionid"] = gsession
+            params["AID"] = String(lastId); params["CI"] = "0"; params["TYPE"] = "xmlhttp"
+            guard let u = url(params) else { return }
+            var req = URLRequest(url: u, timeoutInterval: 90)   // sem nada durante 90 s: volta a perguntar
+            req.setValue(token, forHTTPHeaderField: "X-YouTube-LoungeId-Token")
+            do {
+                let (bytes, resp) = try await URLSession.shared.bytes(for: req)
+                guard (resp as? HTTPURLResponse)?.statusCode == 200 else {
+                    TVLog.write("ouvir: HTTP \((resp as? HTTPURLResponse)?.statusCode ?? 0), a ligar de novo")
+                    if sid == current { sid = nil }
+                    failures += 1; continue
+                }
+                var stream = LoungeStream()
+                for try await b in bytes {
+                    let news = stream.feed(b).filter { $0.id > lastId }
+                    guard sid == current, let last = news.last else { continue }
+                    lastId = last.id; failures = 0
+                    await onMessages(news)
+                }
+                // o YouTube fecha a resposta de vez em quando: é normal, volta-se a pedir
+                failures = Date().timeIntervalSince(began) < 1 ? failures + 1 : 0
+            } catch {
+                if closed || Task.isCancelled { return }
+                if (error as? URLError)?.code != .timedOut { failures += 1 }
+            }
+        }
+    }
+
+    // MARK: Comandos
 
     /// Manda um comando (setPlaylist, play, pause, seekTo, setVolume…)
     @discardableResult
     func send(_ action: String, _ args: [String: String] = [:]) async -> Bool {
-        if sid == nil, !(await connect()) { return false }
-        var body = ["count": "1", "ofs": String(ofs), "req0__sc": action]
-        for (k, v) in args { body["req0_" + k] = v }
-        ofs += 1
-        var params = ["RID": String(nextRID()), "VER": "8", "CVER": "1", "loungeIdToken": token]
-        params["SID"] = sid
-        params["gsessionid"] = gsession
-        if await post(params: params, body: body) != nil { TVLog.write("comando \(action): ok"); return true }
-        TVLog.write("comando \(action): falhou, a ligar de novo")
-        // a sessão pode ter expirado: liga de novo e tenta uma vez
-        sid = nil
-        guard await connect() else { return false }
-        params["SID"] = sid; params["gsessionid"] = gsession; params["RID"] = String(nextRID())
-        return await post(params: params, body: body) != nil
+        guard !closed else { return false }
+        for attempt in 0..<2 {
+            if sid == nil, !(await connect()) { return false }
+            let current = sid
+            var body = ["count": "1", "ofs": String(ofs), "req0__sc": action]
+            for (k, v) in args { body["req0_" + k] = v }
+            ofs += 1
+            var params = baseParams()
+            params["SID"] = current; params["gsessionid"] = gsession
+            if await post(params: params, body: body).text != nil { TVLog.write("comando \(action): ok"); return true }
+            TVLog.write("comando \(action): falhou\(attempt == 0 ? ", a ligar de novo" : "")")
+            if sid == current { sid = nil }   // a sessão pode ter expirado: liga de novo e tenta uma vez
+        }
+        return false
     }
 
-    /// Toca este vídeo na TV, a partir deste tempo
-    func play(videoId: String, at seconds: Double) async -> Bool {
-        await send("setPlaylist", ["videoId": videoId, "videoIds": videoId, "currentIndex": "0",
+    /// Toca o primeiro vídeo a partir deste tempo; os outros ficam a seguir, na própria TV
+    func play(_ ids: [String], at seconds: Double) async -> Bool {
+        await send("setPlaylist", ["videoId": ids.first ?? "", "videoIds": ids.joined(separator: ","), "currentIndex": "0",
                                    "currentTime": String(Int(seconds)), "listId": "", "audioOnly": "false",
                                    "params": "", "playerParams": ""])
     }
 
     func disconnect() async {
+        guard !closed else { return }
+        closed = true
+        listener?.cancel(); listener = nil
         guard sid != nil else { return }
-        var params = ["RID": String(nextRID()), "VER": "8", "CVER": "1", "loungeIdToken": token, "TYPE": "terminate"]
-        params["SID"] = sid
-        params["gsessionid"] = gsession
+        var params = baseParams()
+        params["TYPE"] = "terminate"; params["SID"] = sid; params["gsessionid"] = gsession
         _ = await post(params: params, body: ["ui": ""])
         sid = nil
     }
 
-    private func nextRID() -> Int { rid += 1; return rid }
+    // MARK: Rede
 
-    private func post(params: [String: String], body: [String: String]) async -> String? {
-        var c = URLComponents(string: bind)!
-        c.queryItems = params.map { URLQueryItem(name: $0.key, value: $0.value) }
-        guard let u = c.url else { return nil }
+    private func baseParams() -> [String: String] {
+        rid += 1
+        return ["RID": String(rid), "VER": "8", "CVER": "1", "loungeIdToken": token]
+    }
+
+    private func url(_ params: [String: String]) -> URL? {
+        var c = URLComponents(string: bind)
+        c?.queryItems = params.map { URLQueryItem(name: $0.key, value: $0.value) }
+        return c?.url
+    }
+
+    private func post(params: [String: String], body: [String: String]) async -> (code: Int, text: String?) {
+        guard let u = url(params) else { return (0, nil) }
         var req = URLRequest(url: u, timeoutInterval: 10)
         req.httpMethod = "POST"
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         req.setValue(token, forHTTPHeaderField: "X-YouTube-LoungeId-Token")
         req.httpBody = LoungeAPI.form(body).data(using: .utf8)
         guard let (data, resp) = try? await URLSession.shared.data(for: req),
-              let code = (resp as? HTTPURLResponse)?.statusCode else { TVLog.write("rede: sem resposta do YouTube"); return nil }
-        guard (200..<300).contains(code) else {
-            TVLog.write("rede: HTTP \(code) · \(String(data: data.prefix(160), encoding: .utf8) ?? "")"); return nil
-        }
-        return String(data: data, encoding: .utf8) ?? ""
-    }
-
-    private func match(_ pattern: String, in text: String) -> String? {
-        guard let r = text.range(of: pattern, options: .regularExpression) else { return nil }
-        return String(text[r]).components(separatedBy: "\"").dropLast().last
+              let code = (resp as? HTTPURLResponse)?.statusCode else { TVLog.write("rede: sem resposta do YouTube"); return (0, nil) }
+        guard (200..<300).contains(code) else { TVLog.write("rede: HTTP \(code)"); return (code, nil) }
+        return (code, String(data: data, encoding: .utf8) ?? "")
     }
 }

@@ -18,14 +18,17 @@ struct CastPanel: View {
             Text("Ver na TV").font(.system(size: 17, weight: .semibold))
 
             if let tv = browser.castingTo {
-                HStack(spacing: 10) {
-                    Image(systemName: "tv.fill").foregroundStyle(Color.accentColor)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("A ver em \(tv.name)").font(.system(size: 13, weight: .semibold))
-                        Text("Os controlos do Lumen comandam a TV").font(.system(size: 11)).foregroundStyle(.secondary)
+                VStack(spacing: 8) {
+                    HStack(spacing: 10) {
+                        Image(systemName: "tv.fill").foregroundStyle(Color.accentColor)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("A ver em \(tv.name)").font(.system(size: 13, weight: .semibold))
+                            Text("Os controlos do Lumen comandam a TV").font(.system(size: 11)).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button("Parar") { browser.stopCasting(); browser.showCastPanel = false }
                     }
-                    Spacer()
-                    Button("Parar") { browser.stopCasting(); browser.showCastPanel = false }
+                    CastVolume()
                 }
                 .padding(10)
                 .background(Color.fieldFill, in: .rect(cornerRadius: 10))
@@ -56,7 +59,18 @@ struct CastPanel: View {
                 }
             }
 
-            if browser.castTargets.isEmpty, !browser.scanningTV {
+            if browser.tvNetworkBlocked {
+                HStack(alignment: .top, spacing: 8) {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("O macOS não deixa o Lumen ver a rede local, e por isso não encontra TVs novas.")
+                            .font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
+                        Button("Abrir as Definições do Sistema") {
+                            if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork") { NSWorkspace.shared.open(u) }
+                        }
+                    }
+                }
+            } else if browser.castTargets.isEmpty, !browser.scanningTV {
                 Text("Nenhuma TV encontrada. A TV tem de estar ligada (não em espera), com a app do YouTube aberta e na mesma rede Wi-Fi. Se mesmo assim não aparecer, associa com o código da TV (em baixo).")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -65,7 +79,11 @@ struct CastPanel: View {
                 Button { browser.castTo(tv) } label: {
                     HStack {
                         row(symbol: browser.castingTo?.id == tv.id ? "tv.fill" : "tv", title: tv.name,
-                            detail: tv.screenId == nil ? L("Abre a app do YouTube na TV") : (tv.appURL == nil ? L("Guardada · clique direito para mudar o nome") : L("Na rede")))
+                            detail: detail(tv))
+                        // ponto verde: ligada e com o YouTube aberto
+                        if let on = tv.screenId.flatMap({ browser.castOnline[$0] }), browser.castConnecting != tv.id {
+                            Circle().fill(on ? Color.green : Color.secondary.opacity(0.4)).frame(width: 8, height: 8).accessibilityHidden(true)
+                        }
                         if browser.castConnecting == tv.id { ProgressView().controlSize(.small) }
                     }
                 }
@@ -99,6 +117,16 @@ struct CastPanel: View {
         .padding(16)
         .frame(width: 340)
         .onAppear { browser.scanTVs() }
+    }
+
+    private func detail(_ tv: CastScreen) -> String {
+        if browser.castConnecting == tv.id { return L("A ligar…") }
+        guard let id = tv.screenId else { return L("Abre a app do YouTube na TV") }
+        switch browser.castOnline[id] {
+        case true?: return L("Pronta · YouTube aberto")
+        case false?: return tv.appURL == nil ? L("Desligada ou com o YouTube fechado") : L("YouTube fechado · abre-se ao escolher")
+        case nil: return tv.appURL == nil ? L("Guardada · clique direito para mudar o nome") : L("Na rede")
+        }
     }
 
     private func row(symbol: String, title: String, detail: String) -> some View {
@@ -137,27 +165,42 @@ struct CastCover: View {
     var body: some View {
         let thumb = video.thumbnailURLs
         GeometryReader { geo in
+            let tight = geo.size.height < 340
             ZStack {
                 Color.black
                 RemoteImage(urls: thumb, maxPixel: 320)
                     .frame(width: geo.size.width, height: geo.size.height)
                     .clipped().blur(radius: 40).opacity(0.5)
-                VStack(spacing: 16) {
-                    Image(systemName: airplay ? "airplay.video" : "tv")
-                        .font(.system(size: 44, weight: .light))
-                    Text(airplay ? "A tocar por AirPlay" : "A ver em \(tvName)")
+                VStack(spacing: tight ? 10 : 16) {
+                    if !tight || airplay {
+                        Image(systemName: airplay ? "airplay.video" : "tv")
+                            .font(.system(size: 40, weight: .light))
+                    }
+                    Text(airplay ? L("A tocar por AirPlay") : CastStatus.text(browser))
                         .font(.system(size: 17, weight: .semibold))
                     if !airplay {
-                        HStack(spacing: 20) {
-                            button("gobackward.10", L("Recuar 10 segundos")) { browser.castSeek(by: -10) }
-                            button(browser.castPaused ? "play.fill" : "pause.fill", browser.castPaused ? "Continuar" : "Pausar", big: true) { browser.castTogglePlay() }
-                            button("goforward.10", L("Avançar 10 segundos")) { browser.castSeek(by: 10) }
-                            button("forward.end.fill", "Seguinte") { browser.playNext() }
+                        if browser.castSilent {
+                            Text("Confirma que a TV está ligada e com a app do YouTube aberta.")
+                                .font(.system(size: 13)).opacity(0.8)
                         }
-                        Button("Parar e continuar no Mac") { browser.stopCasting() }
-                            .buttonStyle(.glass)
+                        HStack(spacing: tight ? 12 : 18) {
+                            button("backward.end.fill", L("Anterior")) { browser.playPrevious() }
+                            button("gobackward.10", L("Recuar 10 segundos")) { browser.castSeek(by: -10) }
+                            button(browser.castState.paused ? "play.fill" : "pause.fill", browser.castState.paused ? L("Reproduzir") : L("Pausa"), big: true) { browser.castTogglePlay() }
+                            button("goforward.10", L("Avançar 10 segundos")) { browser.castSeek(by: 10) }
+                            button("forward.end.fill", L("Seguinte")) { browser.playNext() }
+                                .disabled(!browser.castHasNext)
+                        }
+                        CastProgress().frame(maxWidth: 520)
+                        HStack(spacing: 16) {
+                            CastVolume().tint(.white).frame(width: 150)
+                            if browser.castState.canSkipAd { Button("Saltar anúncio") { browser.castSkipAd() }.buttonStyle(.glass) }
+                            Button("Parar e continuar no Mac") { browser.stopCasting() }.buttonStyle(.glass)
+                        }
                     }
                 }
+                .padding(.horizontal, 24)
+                .environment(\.colorScheme, .dark)
                 .foregroundStyle(.white)
             }
         }

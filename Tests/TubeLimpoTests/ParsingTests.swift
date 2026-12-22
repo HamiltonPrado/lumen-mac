@@ -706,3 +706,57 @@ struct TintTests {
         #expect(HeroStyle.off.height(window: 900, card: true) == 0)
     }
 }
+
+@Suite("Ver na TV")
+struct CastTests {
+    @Test("Avisos da TV partidos em qualquer sítio, com parênteses e aspas nos textos")
+    func stream() {
+        let text = "61\n[[0,[\"c\",\"SID1\",\"\",8]],[1,[\"S\",\"g\"]]]\n99\n[[2,[\"nowPlaying\",{\"videoId\":\"abc\",\"title\":\"é ] \\\"[ {\"}]]\n]"
+            + "\n12\n[[3,[\"noop\"]]]\n"
+        let all = LoungeStream.parse(text.replacingOccurrences(of: "\n]\n12", with: "]\n12"))
+        #expect(all.map(\.name) == ["c", "S", "nowPlaying", "noop"])
+        #expect(all.map(\.id) == [0, 1, 2, 3])
+        #expect(all[0].args.first as? String == "SID1")
+        #expect(all[2].info["videoId"] as? String == "abc")
+        #expect(LoungeStream.parse("5\n[[1,").isEmpty)
+    }
+
+    @Test("Estado da TV: tempo, pausa, fim, anúncio e volume")
+    func state() {
+        let t0 = Date(timeIntervalSince1970: 1000)
+        func m(_ n: String, _ d: [String: Any]) -> LoungeMessage { LoungeMessage(id: 1, name: n, args: [d]) }
+        var s = TVState()
+        s.apply(m("nowPlaying", ["videoId": "a", "currentTime": "10.5", "duration": "100", "state": "1"]), now: t0)
+        #expect(s.status == .playing && s.videoId == "a")
+        #expect(s.time(at: t0 + 5) == 15.5)
+        #expect(s.time(at: t0 + 500) == 100)             // nunca passa do fim
+        s.apply(m("onStateChange", ["currentTime": "20", "duration": "100", "state": "2"]), now: t0)
+        #expect(s.paused && s.time(at: t0 + 50) == 20)
+        s.apply(m("onStateChange", ["currentTime": "30", "duration": "100", "state": "3"]), now: t0)
+        #expect(s.status == .buffering)
+        s.apply(m("onStateChange", ["currentTime": "30", "duration": "100", "state": "1081"]), now: t0)
+        s.apply(m("adPlaying", ["isSkipEnabled": "true"]), now: t0)
+        #expect(s.status == .ad && s.canSkipAd && s.time(at: t0 + 9) == 30)
+        s.apply(m("onStateChange", ["currentTime": "99.5", "duration": "100", "state": "0"]), now: t0)
+        #expect(s.status == .stopped && !s.canSkipAd)
+        s.apply(m("onVolumeChanged", ["volume": "35", "muted": "false"])); #expect(s.volume == 35)
+        s.apply(m("onVolumeChanged", ["volume": "35", "muted": "true"])); #expect(s.volume == 0)
+        s.apply(m("nowPlaying", [:]), now: t0); #expect(s.videoId == nil && s.status == .stopped)
+        s.apply(m("onStateChange", ["currentTime": "nan", "duration": "inf", "state": "1"]), now: t0)
+        #expect(s.position == 0 && s.duration == 0)
+        s.apply(m("loungeScreenDisconnected", [:])); #expect(s.closed)
+    }
+
+    @Test("A mesma TV não aparece duas vezes")
+    func merge() {
+        let saved = [CastScreen(name: "Sala", screenId: "s1", appURL: "http://tv/YouTube"), CastScreen(name: "Quarto", screenId: "s2", appURL: nil)]
+        // fechada (sem screenId) e por estrear
+        let l = CastScreen.merge(found: [CastScreen(name: "Nova", screenId: nil, appURL: "http://nova/YouTube"),
+                                         CastScreen(name: "BRAVIA 4K", screenId: nil, appURL: "http://tv/YouTube")], saved: saved)
+        #expect(l.map(\.name) == ["Sala", "Quarto", "Nova"])
+        #expect(l[0].screenId == "s1" && l[0].appURL != nil)
+        // o screenId mudou (app reinstalada): continua a ser a mesma, com o novo
+        let m = CastScreen.merge(found: [CastScreen(name: "BRAVIA", screenId: "novo", appURL: "http://tv/YouTube")], saved: saved)
+        #expect(m.map(\.name) == ["Sala", "Quarto"] && m[0].screenId == "novo")
+    }
+}

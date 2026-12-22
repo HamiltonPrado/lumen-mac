@@ -149,7 +149,7 @@ extension Browser: WKScriptMessageHandler {
             skipSegmentIfNeeded()
             checkSleepTimer()
             applyChannelRateIfNeeded()
-            if let v = lightVideo, !player.live, player.duration > 0 {
+            if let v = lightVideo, !player.live, player.duration > 0, !isCastingYouTube {
                 if pendingResume == nil, let f = pendingResumeFraction {   // progresso do YouTube → segundos
                     pendingResumeFraction = nil
                     let t = f * player.duration
@@ -169,7 +169,7 @@ extension Browser: WKScriptMessageHandler {
                     if player.ended { LastSession.clear() } else { LastSession.save(v, time: player.time, duration: player.duration, list: savedList(around: v.id), userQueue: userQueue) }
                 }
             }
-            if player.ended, !endedHandled, lightVideo != nil, player.loopEnd == nil {   // com um troço a repetir, o fim não conta
+            if player.ended, !isCastingYouTube, !endedHandled, lightVideo != nil, player.loopEnd == nil {   // com um troço a repetir, o fim não conta
                 endedHandled = true
                 if player.loop || shortsMode && TestMode.defaults.bool(forKey: Pref.shortsLoop) { seek(to: 0); playerCommand("play"); endedHandled = false }
                 else if shortsMode { nextShort() }   // Shorts: passa logo ao seguinte

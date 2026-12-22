@@ -27,6 +27,7 @@ extension Browser {
             }
             if i == 8 { showCastPanel = false; testScrubHover = nil; castingTo = CastScreen(name: "TV da sala", screenId: "teste", appURL: nil) }
         }
+        if env["TL_TEST_CASTSIM"] == "1", TestMode.value("LOUNGE") != nil { castSimSteps(i) }
         if env["TL_TEST_DIAL"] == "1", i == 2 {
             // só procura e lê o estado (não abre nada na TV, não se liga a ela)
             Task { @MainActor in
@@ -51,12 +52,48 @@ extension Browser {
             Task { @MainActor in
                 for s in self.savedTVs {
                     let tok = await s.screenId.asyncMap { await LoungeAPI.loungeToken(screenId: $0) } ?? nil
-                    print("SAVEDTV \(s.name): acesso sem código \(tok != nil ? "ok" : "FALHOU")")
+                    let on = await tok.asyncMap { await LoungeAPI.isOnline(token: $0) } ?? nil
+                    print("SAVEDTV acesso sem código \(tok != nil ? "ok" : "FALHOU") · ligada: \(on.map(String.init) ?? "não se sabe")")
                 }
                 if self.savedTVs.isEmpty { print("SAVEDTV nenhuma") }
                 fflush(stdout)
             }
         }
+    }
+
+    /// Com a TV simulada (Tests/fake-tv.py): tudo o que se faz a ver na TV, dos dois lados. Só vídeos públicos.
+    private func castSimSteps(_ i: Int) {
+        func video(_ id: String, _ t: String) -> Video { Video(id: id, playlistId: nil, title: t, channel: "", meta: "", badge: "1:00", thumbnail: nil, avatar: nil, progress: nil) }
+        func remote(_ q: String) {
+            guard let u = URL(string: LoungeAPI.base.replacingOccurrences(of: "/api/lounge", with: "/tv?cmd=") + q) else { return }
+            Task {
+                guard let (d, _) = try? await URLSession.shared.data(from: u) else { return }
+                if q == "state" { print("CASTSIM   TV: \(String(data: d, encoding: .utf8) ?? "")"); fflush(stdout) }
+            }
+        }
+        func say(_ s: String) {
+            print("CASTSIM \(i) \(s): \(castState.status) vídeo=\(castVideo?.id ?? "-") t=\(Int(castTime))/\(Int(castState.duration)) vol=\(castState.volume ?? -1) saltar=\(castState.canSkipAd) mac=\(lightVideo?.id ?? "-") fila=\(userQueue.count) ligado=\(castingTo != nil)")
+        }
+        switch i {
+        case 3: castTo(CastScreen(name: "TV da sala", screenId: "sim", appURL: nil), video: video("kJQP7kiw5Fk", "Despacito"))
+        case 5: say("a tocar, no Início"); remote("pause")
+        case 6: say("pausa no comando da TV"); remote("play")
+        case 7: say("play no comando"); addToQueue(video("dQw4w9WgXcQ", "Never Gonna Give You Up")); castSeek(to: 57)
+        case 9: say("acabou → a fila"); remote("expire")
+        case 10: castTogglePlay()
+        case 11: say("sessão expirou, pausa do Mac"); castTogglePlay(); remote("video&id=9bZkp7q19f0")
+        case 13: say("outro vídeo escolhido na TV (título: \(castVideo?.title.isEmpty == false))"); castSetVolume(10); castSetVolume(25); castSetVolume(30)
+        case 14: say("volume 30"); remote("ad")
+        case 15: say("anúncio"); castSkipAd()
+        case 16: say("anúncio saltado"); showCastVideo()
+        case 18: say("página do vídeo aberta sem recomeçar"); open(video("kJQP7kiw5Fk", "Despacito"))
+        case 20: say("outro vídeo aberto no Mac → TV"); seek(by: 10)
+        case 21: say("avançar 10"); showHome()
+        case 22: say("de volta ao Início (mini=\(miniPlayer))"); remote("state"); remote("close")
+        case 24: say("YouTube fechado na TV")
+        default: break
+        }
+        fflush(stdout)
     }
 }
 #endif
