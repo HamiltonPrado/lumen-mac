@@ -12,9 +12,15 @@
 <meta property="og:title" content="Lumen — YouTube para Mac">
 <meta property="og:description" content="Uma app de YouTube feita para o Mac: leve, sem anúncios e com controlos próprios em Liquid Glass.">
 <meta property="og:image" content="https://hamiltonprado.github.io/lumen-mac/video.jpg">
+<meta property="og:image:width" content="1600">
+<meta property="og:image:height" content="1000">
+<meta property="og:image:alt" content="Ecrã do vídeo do Lumen, com os controlos do leitor e a coluna A seguir">
 <meta property="og:locale" content="pt_PT">
 <meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="es_ES">
+<meta property="og:locale:alternate" content="fr_FR">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://hamiltonprado.github.io/lumen-mac/">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://api.github.com">
@@ -29,6 +35,7 @@
     --text: #f4f2f8;
     --muted: #aaa6b7;            /* 8.4:1 sobre o fundo */
     --grad: linear-gradient(135deg, #7352ff 0%, #b04cf0 50%, #ff5aa1 100%);
+    --grad-btn: linear-gradient(135deg, #6b48f5 0%, #9a38da 50%, #cf2f7b 100%); /* mais escuro: texto branco com 4,5:1 */
     --grad-text: linear-gradient(135deg, #a996ff 0%, #d38cff 50%, #ff8cc0 100%); /* claro: texto pequeno legível */
     --ring: #c4b5ff;
     --radius: 22px;
@@ -111,7 +118,7 @@
     transition: transform 160ms var(--ease-out), box-shadow .2s ease, background-color .2s ease;
   }
   .btn:active { transform: scale(.97); }
-  .btn.primary { background: var(--grad); color: #fff; box-shadow: 0 10px 30px rgba(176,76,240,.4); }
+  .btn.primary { background: var(--grad-btn); color: #fff; box-shadow: 0 10px 30px rgba(176,76,240,.4); }
   .btn.ghost { background: var(--card); border: 1px solid var(--line); }
   .btn svg { width: 18px; height: 18px; flex: none; }
   .req { margin-top: 16px; font-size: 13px; color: var(--muted); letter-spacing: .005em; font-variant-numeric: tabular-nums; }
@@ -167,7 +174,7 @@
   .step::before {
     counter-increment: s; content: counter(s);
     display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
-    background: var(--grad); font-weight: 700; font-size: 15px; margin-bottom: 14px;
+    background: var(--grad-btn); font-weight: 700; font-size: 15px; margin-bottom: 14px;
   }
   .step h3 { font-size: 17px; font-weight: 650; }
   .step p { color: var(--muted); font-size: 14.5px; margin-top: 6px; }
@@ -228,6 +235,7 @@
     nav::after { display: none; }
   }
 
+  @media (max-width: 1020px) { nav .links .wide-only { display: none; } }
   @media (max-width: 860px) {
     .grid, .privacy { grid-template-columns: 1fr 1fr; }
     .steps, .stats { grid-template-columns: 1fr; }
@@ -274,7 +282,7 @@
   nav .links a[aria-current="true"] { color: var(--text); background: rgba(255,255,255,.07); }
   .nav-cta {
     display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #fff;
-    background: var(--grad); border-radius: 99px; padding: 7px 14px; min-height: 32px; white-space: nowrap;
+    background: var(--grad-btn); border-radius: 99px; padding: 7px 14px; min-height: 32px; white-space: nowrap;
     opacity: 0; transform: translateY(-4px); pointer-events: none;
     transition: opacity .2s ease, transform .25s var(--ease-out);
   }
@@ -356,12 +364,13 @@
 <body>
 <a class="skip" href="#conteudo"><span data-l="pt">Saltar para o conteúdo</span><span data-l="en">Skip to content</span><span data-l="es">Saltar al contenido</span><span data-l="fr">Aller au contenu</span></a>
 
-<nav aria-label="Principal">
+<nav aria-label="Principal" data-label-en="Main" data-label-es="Principal" data-label-fr="Navigation principale">
   <div class="wrap">
     <a class="brand" href="#" translate="no"><img src="icon.png" alt="" width="28" height="28">Lumen</a>
     <div class="links">
       <a href="#funcionalidades"><span data-l="pt">Funcionalidades</span><span data-l="en">Features</span><span data-l="es">Funciones</span><span data-l="fr">Fonctionnalités</span></a>
       <a class="keep" href="#instalar"><span data-l="pt">Instalar</span><span data-l="en">Install</span><span data-l="es">Instalar</span><span data-l="fr">Installer</span></a>
+      <a href="#perguntas"><span data-l="pt">Perguntas</span><span data-l="en">FAQ</span><span data-l="es">Preguntas</span><span data-l="fr">FAQ</span></a>
       <a href="#privacidade"><span data-l="pt">Privacidade</span><span data-l="en">Privacy</span><span data-l="es">Privacidad</span><span data-l="fr">Confidentialité</span></a>
       <a href="novidades.html"><span data-l="pt">Novidades</span><span data-l="en">What’s new</span><span data-l="es">Novedades</span><span data-l="fr">Nouveautés</span></a>
       <a class="wide-only" href="https://github.com/HamiltonPrado/lumen-mac" translate="no">GitHub</a>
@@ -435,7 +444,7 @@
       <div class="stat reveal" style="--d:60ms"><b>0</b>
         <span data-l="pt">anúncios. Bloqueados em todo o lado.</span>
         <span data-l="en">ads. Blocked everywhere.</span><span data-l="es">anuncios. Bloqueados en todas partes.</span><span data-l="fr">publicité. Bloquée partout.</span></div>
-      <div class="stat reveal" style="--d:110ms"><b>4&nbsp;MB</b>
+      <div class="stat reveal" style="--d:110ms"><b id="dmg-size">8&nbsp;MB</b>
         <span data-l="pt">para descarregar</span>
         <span data-l="en">to download</span><span data-l="es">de descarga</span><span data-l="fr">à télécharger</span></div>
     </div>
@@ -524,7 +533,7 @@
           <div class="screen"><button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image" data-label-es="Ampliar imagen" data-label-fr="Agrandir l’image">
             <img src="canal.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Página de um canal no Lumen" data-alt-en="A channel page in Lumen" data-alt-es="Una página de canal en Lumen" data-alt-fr="Une page de chaîne dans Lumen">
           </button></div>
-          <figcaption><span data-l="pt">A página do canal, com o botão Subscrever e os vídeos em grelha.</span><span data-l="en">The channel page, with a Subscribe button and videos in a grid.</span><span data-l="es">La página del canal, con botón Suscribirse y vídeos en cuadrícula.</span><span data-l="fr">La page de la chaîne, avec un bouton S’abonner et les vidéos en grille.</span></figcaption>
+          <figcaption><span data-l="pt">A página do canal, com os seus separadores, as filas de vídeos e pesquisa.</span><span data-l="en">The channel page, with its tabs, rows of videos and search.</span><span data-l="es">La página del canal, con sus pestañas, filas de vídeos y búsqueda.</span><span data-l="fr">La page de la chaîne, avec ses onglets, ses rangées de vidéos et la recherche.</span></figcaption>
         </figure>
       </div>
       <div class="panel" role="tabpanel" id="panel-perfis" aria-labelledby="tab-perfis">
@@ -661,7 +670,7 @@
   </div>
 </footer>
 
-<dialog class="lightbox" id="lightbox" aria-label="Imagem ampliada">
+<dialog class="lightbox" id="lightbox" aria-label="Imagem ampliada" data-label-en="Enlarged image" data-label-es="Imagen ampliada" data-label-fr="Image agrandie">
   <button class="lb-close" type="button" aria-label="Fechar" data-label-en="Close" data-label-es="Cerrar" data-label-fr="Fermer">✕</button>
   <img alt="">
 </dialog>
@@ -677,6 +686,10 @@
   const T = {   // textos fora das <span data-l>
     title: { pt: 'Lumen — YouTube para Mac, leve e sem anúncios', en: 'Lumen — YouTube for Mac, light and ad-free',
              es: 'Lumen — YouTube para Mac, ligero y sin anuncios', fr: 'Lumen — YouTube pour Mac, léger et sans publicité' },
+    description: { pt: 'Lumen é uma app de YouTube feita para o Mac: leve, sem anúncios e com controlos próprios em Liquid Glass.',
+                   en: 'Lumen is a YouTube app made for the Mac: light, ad-free and with its own Liquid Glass controls.',
+                   es: 'Lumen es una app de YouTube hecha para el Mac: ligera, sin anuncios y con sus propios controles Liquid Glass.',
+                   fr: 'Lumen est une app YouTube faite pour le Mac : légère, sans publicité et avec ses propres commandes Liquid Glass.' },
     tabs: { pt: 'Ecrãs da app', en: 'App screens', es: 'Pantallas de la app', fr: 'Écrans de l’app' },
     copied: { pt: 'Copiado', en: 'Copied', es: 'Copiado', fr: 'Copié' },
     version: { pt: 'Versão ', en: 'Version ', es: 'Versión ', fr: 'Version ' },
@@ -691,6 +704,7 @@
     root.lang = l;
     picker.value = l;
     document.title = T.title[l];
+    document.querySelector('meta[name=description]').content = T.description[l];
     altPt.forEach((pt, img) => { img.alt = l === 'pt' ? pt : img.dataset['alt' + cap(l)]; });
     labelPt.forEach((pt, el) => el.setAttribute('aria-label', l === 'pt' ? pt : el.dataset['label' + cap(l)]));
     document.querySelector('[role=tablist]')?.setAttribute('aria-label', T.tabs[l]);
@@ -769,12 +783,14 @@
     setTimeout(() => { b.innerHTML = old; }, 1600);
   }));
 
-  // versão atual, do GitHub (se não responder, fica só o requisito)
+  // versão atual e tamanho, do GitHub (se não responder, ficam o requisito e o tamanho escrito na página)
   fetch('https://api.github.com/repos/HamiltonPrado/lumen-mac/releases/latest')
     .then(r => r.ok ? r.json() : null)
     .then(j => {
       const v = j?.tag_name?.replace(/^v/, '');
       if (!v) return;
+      const bytes = j.assets?.find(a => a.name.endsWith('.dmg'))?.size;
+      if (bytes) document.getElementById('dmg-size').textContent = Math.round(bytes / 1048576) + '\u00a0MB';
       document.querySelectorAll('.ver').forEach(el => {
         el.textContent = ' · ' + T.version[el.closest('[data-l]').dataset.l] + v;
       });

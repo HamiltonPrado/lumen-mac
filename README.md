@@ -22,7 +22,7 @@
 O Lumen junta ecrãs nativos (Início, Subscrições, Biblioteca, pesquisa, canais) a um leitor leve que mostra só o vídeo, com controlos próprios em Liquid Glass. A página completa do YouTube só abre quando é mesmo precisa. Por isso a app gasta bastante menos memória do que o site num navegador. A app segue a língua do Mac (português, inglês, espanhol ou francês).
 
 <p align="center">
-  <img src="docs/video.jpg" width="800" alt="Ecrã do vídeo: leitor em modo só áudio, com os controlos e a pré-visualização da barra de tempo, e a coluna A seguir">
+  <img src="docs/video.jpg" width="800" alt="Ecrã do vídeo: leitor com os controlos, a cor do vídeo no fundo e a coluna A seguir">
 </p>
 
 <p align="center">

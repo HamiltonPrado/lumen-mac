@@ -13,6 +13,7 @@
 <meta property="og:description" content="O que mudou em cada versão do Lumen, a app de YouTube para Mac.">
 <meta property="og:image" content="https://hamiltonprado.github.io/lumen-mac/video.jpg">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://hamiltonprado.github.io/lumen-mac/novidades.html">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://api.github.com">
@@ -22,6 +23,7 @@
     --bg: #0b0a10; --card: rgba(255,255,255,.045); --line: rgba(255,255,255,.09);
     --text: #f4f2f8; --muted: #aaa6b7; --ring: #c4b5ff; --radius: 22px; --nav-h: 60px;
     --grad: linear-gradient(135deg, #7352ff 0%, #b04cf0 50%, #ff5aa1 100%);
+    --grad-btn: linear-gradient(135deg, #6b48f5 0%, #9a38da 50%, #cf2f7b 100%); /* mais escuro: texto branco com 4,5:1 */
     --grad-text: linear-gradient(135deg, #a996ff 0%, #d38cff 50%, #ff8cc0 100%);
     --ease-out: cubic-bezier(.23, 1, .32, 1);
   }
@@ -50,7 +52,7 @@
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 17px; min-height: 44px; margin-right: auto; }
   .brand img { width: 28px; height: 28px; border-radius: 7px; }
   .nav-cta { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #fff;
-    background: var(--grad); border-radius: 99px; padding: 7px 14px; min-height: 32px; white-space: nowrap; }
+    background: var(--grad-btn); border-radius: 99px; padding: 7px 14px; min-height: 32px; white-space: nowrap; }
   .nav-cta svg { width: 14px; height: 14px; }
   .lang { font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); background: var(--card);
     border: 1px solid var(--line); border-radius: 99px; min-width: 44px; min-height: 32px; padding: 5px 26px 5px 12px; cursor: pointer;
@@ -76,7 +78,7 @@
   .rel.latest { border-color: rgba(196,181,255,.35); box-shadow: 0 0 0 1px rgba(196,181,255,.08), 0 20px 60px rgba(115,82,255,.12); }
   .meta h2 { font-size: 24px; letter-spacing: -.02em; font-weight: 720; font-variant-numeric: tabular-nums; }
   .meta time { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
-  .badge { display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 650; color: #fff; background: var(--grad);
+  .badge { display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 650; color: #fff; background: var(--grad-btn);
     border-radius: 99px; padding: 3px 10px; }
   .meta a.gh { display: inline-block; margin-top: 12px; font-size: 13.5px; color: var(--muted);
     text-decoration: underline; text-decoration-color: rgba(255,255,255,.25); text-underline-offset: 3px; padding: 4px 0; }
@@ -88,7 +90,7 @@
     border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
   .items a { color: var(--text); text-decoration: underline; text-decoration-color: rgba(255,255,255,.3); text-underline-offset: 3px; }
   .rel .dl { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; font-weight: 600; font-size: 15px; color: #fff;
-    background: var(--grad); border-radius: 99px; padding: 10px 20px; min-height: 44px; }
+    background: var(--grad-btn); border-radius: 99px; padding: 10px 20px; min-height: 44px; }
   .rel .dl svg { width: 16px; height: 16px; }
   .rel .dl:active, .nav-cta:active { transform: scale(.97); }
 
@@ -190,6 +192,9 @@
     .map(l => l.toLowerCase().slice(0, 2)).find(l => LANGS.includes(l)) ?? 'pt';
   const T = {
     title: { pt: 'Novidades do Lumen', en: 'What’s new in Lumen', es: 'Novedades de Lumen', fr: 'Nouveautés de Lumen' },
+    description: { pt: 'O que mudou em cada versão do Lumen, a app de YouTube para Mac.', en: 'What changed in each version of Lumen, the YouTube app for Mac.',
+                   es: 'Qué cambió en cada versión de Lumen, la app de YouTube para Mac.', fr: 'Ce qui a changé à chaque version de Lumen, l’app YouTube pour Mac.' },
+    nav: { pt: 'Principal', en: 'Main', es: 'Principal', fr: 'Navigation principale' },
     latest: { pt: 'Versão atual', en: 'Latest', es: 'Versión actual', fr: 'Version actuelle' },
     github: { pt: 'Ver no GitHub', en: 'View on GitHub', es: 'Ver en GitHub', fr: 'Voir sur GitHub' },
     download: { pt: 'Descarregar', en: 'Download', es: 'Descargar', fr: 'Télécharger' },
@@ -204,6 +209,8 @@
     root.lang = l;
     picker.value = l;
     document.title = T.title[l];
+    document.querySelector('meta[name=description]').content = T.description[l];
+    document.querySelector('nav').setAttribute('aria-label', T.nav[l]);
     if (releases) render();
   };
   setLang(store.get('lumen-lang') || preferred());
