@@ -26,6 +26,7 @@ extension AdBlock {
         // Leitor leve (iframe): a app desenha os controlos; aqui só se relata o estado do vídeo
         const send = (o) => { try { window.webkit.messageHandlers.tubelimpo.postMessage(o); } catch (_) {} };
         let lastState = '';
+        const serial = Number((/;n=(\d+)/.exec(window.name) || [])[1]) || 0;   // qual dos leitores abertos é este
         const report = () => {
           const v = document.querySelector('video');
           if (!v) return;
@@ -43,6 +44,7 @@ extension AdBlock {
           const vol = isFinite(apiVol) ? Math.round(apiVol) / 100 : Math.round(v.volume * 100) / 100;
           const muted = ds.tlMuted === undefined ? v.muted : ds.tlMuted === '1';
           const st = {
+            n: serial,
             t: Math.round(v.currentTime * 10) / 10,
             d: isFinite(v.duration) ? Math.round(v.duration * 10) / 10 : 0,
             buf: b.length ? Math.round(b.end(b.length - 1)) : 0,
@@ -79,7 +81,8 @@ extension AdBlock {
           .ended-mode .html5-video-container, .ended-mode video { opacity: 1 !important; filter: none !important; }
           .html5-video-player { background: #000 !important; cursor: default !important; }
           /* legendas sobem quando a barra de controlos da app aparece, para não ficarem tapadas */
-          .ytp-caption-window-container { transition: transform .25s cubic-bezier(.25,.1,.25,1); }
+          /* (com z-index próprio: ao subir, o transform punha-as por trás do vídeo) */
+          .ytp-caption-window-container { z-index: 50 !important; transition: transform .25s cubic-bezier(.25,.1,.25,1); }
           .tl-controls .ytp-caption-window-container { transform: translateY(-108px); }
         `;
         (document.head || document.documentElement).appendChild(hideUI);

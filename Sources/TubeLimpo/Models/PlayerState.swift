@@ -9,6 +9,21 @@ final class PlayerState: ObservableObject {
     @Published var buffered = 0.0
     @Published var paused = true
     @Published var ended = false
+    /// Já há imagem a andar (até lá mostra-se a miniatura)
+    @Published var started = false
+    /// À espera que comece: mostra a rodinha em vez do botão de reproduzir
+    @Published var starting = false
+    private var startTask: Task<Void, Never>?
+
+    /// Se passados 6 s ainda estiver em pausa, volta o botão de reproduzir (o arranque automático foi recusado)
+    func waitForStart() {
+        starting = true
+        startTask?.cancel()
+        startTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(6))
+            if !Task.isCancelled { self?.starting = false }
+        }
+    }
     @Published var volume = 1.0
     @Published var muted = false
     @Published var rate = 1.0
@@ -55,6 +70,7 @@ final class PlayerState: ObservableObject {
     }
 
     func apply(_ d: [String: Any]) {
+        let before = time
         if !scrubbing, let t = d["t"] as? Double, t.isFinite { time = t }
         if let v = d["d"] as? Double, v.isFinite { duration = v }
         if let v = d["buf"] as? Double { buffered = v }
@@ -66,6 +82,8 @@ final class PlayerState: ObservableObject {
         }
         if let v = d["rate"] as? Double { rate = v }
         if let v = d["waiting"] as? Bool { waiting = v }
+        // o tempo andou um pouco (um salto não conta: a imagem desse ponto ainda não chegou)
+        if !started, !paused, !waiting, time > before, time - before < 2 { started = true; starting = false; TestMode.log("COMEÇOU t=\(time)") }
         if let v = d["live"] as? Bool { liveFromVideo = v; live = liveFromVideo || liveFromAPI }
         if let v = d["air"] as? Bool, v != airplayActive { airplayActive = v }
         if let v = d["airAvail"] as? Bool, v != airplayAvailable { airplayAvailable = v }
@@ -122,6 +140,13 @@ final class PlayerState: ObservableObject {
         f.unitsStyle = .full
         var cal = Calendar.current; cal.locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "pt-PT"); f.calendar = cal
         return f.string(from: s) ?? clock(s)
+    }
+
+    /// "12:34" ou "1:02:03" → segundos (a duração escrita nos cartões)
+    nonisolated static func seconds(clock: String) -> Double? {
+        let p = clock.split(separator: ":", omittingEmptySubsequences: false).map { Int($0) }
+        guard (2...3).contains(p.count), !p.contains(nil) else { return nil }
+        return Double(p.compactMap { $0 }.reduce(0) { $0 * 60 + $1 })
     }
 
     static func clock(_ s: Double) -> String {

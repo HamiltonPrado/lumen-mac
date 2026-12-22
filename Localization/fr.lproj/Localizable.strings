@@ -688,3 +688,15 @@
 "A seguir em 5 segundos: %@" = "À suivre dans 5 secondes : %@";
 "anúncio bloqueado nesta sessão" = "publicité bloquée pendant cette session";
 "anúncios bloqueados nesta sessão" = "publicités bloquées pendant cette session";
+"Ligação reposta" = "Connexion rétablie";
+"Sem Internet · o vídeo continua quando ela voltar" = "Pas d’internet · la vidéo reprendra à son retour";
+"Sem ligação à Internet" = "Pas de connexion internet";
+"Tamanho das legendas" = "Taille des sous-titres";
+"Fundo das legendas" = "Fond des sous-titres";
+"Tamanho" = "Taille";
+"Fundo" = "Fond";
+"Pequeno" = "Petite";
+"Muito grande" = "Très grande";
+"Normal" = "Normale";
+"Sem fundo" = "Sans fond";
+"Preto" = "Noir";

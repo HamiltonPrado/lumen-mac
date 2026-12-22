@@ -835,4 +835,23 @@ struct ReviewTests {
         #expect(HomeFeed.cookies(in: r).map(\.name) == ["A"])
         #expect(HomeFeed.cookies(in: nil).isEmpty)
     }
+
+    @Test("Duração escrita no cartão")
+    func badgeSeconds() {
+        #expect(PlayerState.seconds(clock: "12:34") == 754)
+        #expect(PlayerState.seconds(clock: "1:02:03") == 3723)
+        for bad in ["EM DIRETO", "Short", "", "12", "1:2:3:4", ":30", "-1:20x"] { #expect(PlayerState.seconds(clock: bad) == nil, "\(bad)") }
+    }
+
+    @Test("A miniatura só sai quando o vídeo anda")
+    @MainActor func poster() {
+        let p = PlayerState()
+        p.apply(["t": 0.0, "d": 600.0, "paused": true]); #expect(!p.started)
+        p.apply(["t": 300.0, "paused": false, "waiting": true]); #expect(!p.started)
+        p.apply(["t": 300.0, "waiting": false]); #expect(!p.started)
+        p.apply(["t": 300.3]); #expect(p.started)
+        // um salto para o ponto de retoma não é o vídeo a andar
+        let q = PlayerState()
+        q.apply(["t": 0.0, "paused": false, "waiting": false]); q.apply(["t": 300.0]); #expect(!q.started)
+    }
 }

@@ -182,8 +182,7 @@ extension Browser {
         TestMode.log("DROP \(link)")
         switch link {
         case .video(let id, let list, let start):
-            openWatch(id: id, playlistId: list)
-            if let start, start > 0 { pendingResume = start; pendingResumeFraction = nil }
+            openWatch(id: id, playlistId: list, startAt: start.flatMap { $0 > 0 ? $0 : nil })
         case .short(let id):
             openShorts([Video(id: id, playlistId: nil, title: "", channel: "", meta: "", badge: "Short",
                               thumbnail: URL(string: "https://i.ytimg.com/vi/\(id)/frame0.jpg"), avatar: nil, progress: nil)])

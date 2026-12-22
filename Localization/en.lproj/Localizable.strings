@@ -688,3 +688,15 @@
 "A seguir em 5 segundos: %@" = "Up next in 5 seconds: %@";
 "anúncio bloqueado nesta sessão" = "ad blocked this session";
 "anúncios bloqueados nesta sessão" = "ads blocked this session";
+"Ligação reposta" = "Back online";
+"Sem Internet · o vídeo continua quando ela voltar" = "No internet · the video resumes when it’s back";
+"Sem ligação à Internet" = "No internet connection";
+"Tamanho das legendas" = "Caption size";
+"Fundo das legendas" = "Caption background";
+"Tamanho" = "Size";
+"Fundo" = "Background";
+"Pequeno" = "Small";
+"Muito grande" = "Extra large";
+"Normal" = "Normal";
+"Sem fundo" = "None";
+"Preto" = "Black";

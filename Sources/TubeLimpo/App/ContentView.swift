@@ -148,6 +148,13 @@ struct ContentView: View {
                     .padding(.top, geo.safeAreaInsets.top + 12)
             }
             .overlay(alignment: .top) {
+                if browser.offline {
+                    OfflineBanner(watching: browser.lightVideo != nil && !browser.isCastingYouTube)
+                        .padding(.top, geo.safeAreaInsets.top + 12)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                }
+            }
+            .overlay(alignment: .top) {
                 SecurityKeyHint()
                     .padding(.top, geo.safeAreaInsets.top + 12)
                     .animation(.smooth(duration: 0.25), value: browser.url)
@@ -178,7 +185,7 @@ struct ContentView: View {
                         .padding(.horizontal, 16)
                         .padding(.vertical, 8)
                         .glassEffect(.regular, in: .capsule)
-                        .padding(.top, geo.safeAreaInsets.top + 12)
+                        .padding(.top, geo.safeAreaInsets.top + (browser.offline ? 56 : 12))   // por baixo do aviso sem rede
                         .transition(.move(edge: .top).combined(with: .opacity))
                         .allowsHitTesting(false)
                 }

@@ -15,6 +15,7 @@ struct PlayerOverlay: View {
 
     var body: some View {
         ZStack {
+            VideoPoster(player: player, video: browser.lightVideo)
             if browser.audioOnly, let v = browser.lightVideo {
                 AudioOnlyCover(video: v, playing: !player.paused)
                     .transition(.opacity)
@@ -36,7 +37,7 @@ struct PlayerOverlay: View {
             } else if let next = browser.upcoming {
                 EndCard(next: next, countdown: browser.countdown)
                     .transition(.scale(scale: 0.95).combined(with: .opacity))
-            } else if player.waiting {
+            } else if player.waiting || player.starting {
                 ProgressView().controlSize(.large).tint(.white).allowsHitTesting(false)
                     .accessibilityLabel("A carregar")
             } else if player.paused || player.ended {
@@ -126,6 +127,31 @@ final class OverlayUI: ObservableObject {
             self.visible = false
             NSCursor.setHiddenUntilMouseMoves(true)
         }
+    }
+}
+
+/// A miniatura por cima do leitor até o vídeo começar (em vez de um retângulo preto)
+struct VideoPoster: View {
+    @ObservedObject var player: PlayerState
+    let video: Video?
+
+    var body: some View {
+        ZStack {
+            if !player.started, let video {
+                Color.clear   // preenche sem mudar o tamanho do leitor
+                    .overlay {
+                        RemoteImage(urls: video.thumbnailURLs, maxPixel: 1280)
+                            .overlay(.black.opacity(0.25))   // a rodinha tem de se ver numa miniatura clara
+                    }
+                    .background(.black)
+                    .clipped()
+                    .id(video.id)
+                    .transition(.asymmetric(insertion: .identity, removal: .opacity))   // entra logo: a aparecer aos poucos via-se preto
+            }
+        }
+        .animation(.smooth(duration: 0.3), value: player.started)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 

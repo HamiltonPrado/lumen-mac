@@ -21,6 +21,13 @@ extension Browser {
             ucc.addUserScript(WKUserScript(source: """
               setInterval(() => { try { document.documentElement.dataset.tlLogged = String(window.ytcfg && ytcfg.get('LOGGED_IN')); } catch (_) {} }, 2000);
             """, injectionTime: .atDocumentEnd, forMainFrameOnly: false, in: .page))
+            // TL_TEST_FRAMEJS: código no mundo da página, dentro do leitor; o que devolver aparece no registo como "FRAME …"
+            if let js = env["TL_TEST_FRAMEJS"] {
+                ucc.addUserScript(WKUserScript(source: "if (window.top !== window) setInterval(() => { try { document.documentElement.dataset.tlProbe = String((() => { \(js) })()); } catch (e) { document.documentElement.dataset.tlProbe = 'erro ' + e; } }, 1000);",
+                                               injectionTime: .atDocumentEnd, forMainFrameOnly: false, in: .page))
+                ucc.addUserScript(WKUserScript(source: "if (window.top !== window) setInterval(() => window.webkit.messageHandlers.tubelimpo.postMessage({ debug: 'FRAME ' + (document.documentElement.dataset.tlProbe || '-') }), 1000);",
+                                               injectionTime: .atDocumentEnd, forMainFrameOnly: false, in: .defaultClient))
+            }
             if env["TL_TEST_UIPROBE"] == "1" {
                 ucc.addUserScript(WKUserScript(source: """
                   if (window.top !== window) setTimeout(() => {
@@ -294,6 +301,25 @@ extension Browser {
                     if let v = all.first(where: { $0.badge == "EM DIRETO" }) { print("OPENLIVE \(v.title.prefix(40))"); self.open(v) }
                     else { print("OPENLIVE nenhum direto no Início") }
                     fflush(stdout)
+                }
+                // TL_TEST_OFFLINE=1: faz de conta que a rede caiu (bloqueia o vídeo no leitor) e que voltou
+                if env["TL_TEST_OFFLINE"] == "1" {
+                    let ucc = self.webView.configuration.userContentController
+                    if i == 4 {
+                        WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "tl-offline", encodedContentRuleList:
+                            #"[{"trigger":{"url-filter":"googlevideo"},"action":{"type":"block"}}]"#) { list, _ in
+                            if let list { ucc.add(list) }
+                            self.connectivity?.update(lost: true)
+                            if TestMode.flag("OFFLINE_SEEK") { self.seek(to: self.player.duration * 0.8) }
+                        }
+                    }
+                    if i == Int(env["TL_TEST_OFFLINE_END"] ?? "9") {
+                        WKContentRuleListStore.default().lookUpContentRuleList(forIdentifier: "tl-offline") { list, _ in
+                            if let list { ucc.remove(list) }
+                            self.connectivity?.update(lost: false)
+                        }
+                    }
+                    print("OFFLINE \(i) aviso=\(self.offline) t=\(self.player.time) à espera=\(self.player.waiting) pausa=\(self.player.paused) aviso2=\(self.toast ?? "-")"); fflush(stdout)
                 }
                 if env["TL_TEST_CC"] == "1", self.lightVideo != nil {
                     if i == 8 { let c = self.player.captionTracks.first?.code ?? ""; print("CMD captions \(c)"); self.setCaptions(c) }

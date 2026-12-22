@@ -5,6 +5,8 @@ struct PlaybackSettings: View {
     @AppStorage(Pref.autoplay) private var autoplay = true
     @AppStorage(Pref.preferredQuality) private var quality = "auto"
     @AppStorage(Pref.captionsDefault) private var captions = "youtube"
+    @AppStorage(Pref.captionSize, store: TestMode.defaults) private var captionSize = 0
+    @AppStorage(Pref.captionBackground, store: TestMode.defaults) private var captionBackground = "youtube"
     @AppStorage(Pref.miniPlayer) private var miniPlayer = true
     @AppStorage(Pref.videoTint, store: TestMode.defaults) private var videoTint = true
 
@@ -36,6 +38,12 @@ struct PlaybackSettings: View {
                 Picker("Legendas", selection: $captions) {
                     Text("Como no YouTube").tag("youtube")
                     Text("Desligadas por omissão").tag("off")
+                }
+                Picker("Tamanho das legendas", selection: $captionSize) {
+                    ForEach(CaptionStyle.Size.allCases, id: \.rawValue) { Text(L($0.title)).tag($0.rawValue) }
+                }
+                Picker("Fundo das legendas", selection: $captionBackground) {
+                    ForEach(CaptionStyle.Background.allCases, id: \.rawValue) { Text(L($0.title)).tag($0.rawValue) }
                 }
             } header: {
                 SettingsHeader(title: "Reprodução", symbol: "play.circle.fill", color: .orange)

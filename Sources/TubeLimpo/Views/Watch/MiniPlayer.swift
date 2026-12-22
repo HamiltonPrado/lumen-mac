@@ -15,6 +15,7 @@ struct MiniPlayerOverlay: View {
 
     var body: some View {
         ZStack {
+            VideoPoster(player: player, video: browser.lightVideo)
             Color.black.opacity(shown ? 0.35 : 0.001)
                 .contentShape(Rectangle())
                 .onTapGesture { browser.expandMini() }

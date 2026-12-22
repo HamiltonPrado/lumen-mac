@@ -62,7 +62,8 @@ extension AdBlock {
         const P = () => document.getElementById('movie_player');
         const V = () => document.querySelector('video');
         // qualidade preferida: aplicada mal o leitor existe, antes de o vídeo começar (depois, recomeçava do zero)
-        const wanted = (/^tlq=(\w+)$/.exec(window.name) || [])[1];
+        const opts = Object.fromEntries((window.name.startsWith('tl;') ? window.name.slice(3) : '').split(';').map((x) => x.split('=')));
+        const wanted = opts.q;
         if (wanted) {
           let tries = 0;
           const early = setInterval(() => {
@@ -73,6 +74,41 @@ extension AdBlock {
             } else if (++tries > 400) clearInterval(early);
           }, 10);
         }
+        // ao começar a meio, o leitor às vezes fica preso: tudo carregado, mas o tempo não anda.
+        // Um salto de um instante solta-o. (Só com imagem pronta: uma espera por rede não é isto.)
+        let stuckAt = -1, stuckFor = 0;
+        setInterval(() => {
+          const v = V();
+          if (!v || v.paused || v.ended || v.seeking || v.readyState < 4 || v.currentTime !== stuckAt) {
+            stuckAt = v ? v.currentTime : -1; stuckFor = 0; return;
+          }
+          if (++stuckFor >= 3) {
+            stuckFor = 0;
+            document.documentElement.dataset.tlNudges = String((Number(document.documentElement.dataset.tlNudges) || 0) + 1);
+            v.currentTime = v.currentTime + 0.05;
+          }
+        }, 200);
+        // legendas: tamanho e fundo escolhidos na app ("tamanho,fundo")
+        const styleCaptions = (code) => {
+          const [size, bg] = String(code || '').split(',');
+          let s = document.getElementById('tl-capstyle');
+          if (!s) { s = document.createElement('style'); s.id = 'tl-capstyle'; (document.head || document.documentElement).appendChild(s); }
+          s.textContent = bg === 'none'
+            ? '.ytp-caption-segment { background: none !important; text-shadow: 0 0 3px #000, 0 0 6px #000, 0 1px 2px #000 !important; } .caption-window { background: none !important; }'
+            : bg === 'solid' ? '.ytp-caption-segment { background: #000 !important; }' : '';
+          const p = P();
+          try { if (p && typeof p.setOption === 'function') p.setOption('captions', 'fontSize', Number(size) || 0); } catch (_) {}
+        };
+        let capCode = opts.c;
+        // o leitor só aceita o tamanho depois de carregar o módulo das legendas
+        let capTries = 0;
+        const capTimer = setInterval(() => {
+          const p = P();
+          let ready = false;
+          try { ready = !!p && typeof p.getOptions === 'function' && (p.getOptions() || []).includes('captions'); } catch (_) {}
+          if (ready) { styleCaptions(capCode); clearInterval(capTimer); }
+          else if (++capTries > 600) clearInterval(capTimer);
+        }, 100);
         // volume do leitor (0–100) num atributo: o script que relata o estado corre num mundo isolado
         // e não vê as funções do leitor; o volume do <video> vem reduzido pela normalização de som
         setInterval(() => {
@@ -133,7 +169,9 @@ extension AdBlock {
                 if (!d.v) { p.setOption('captions', 'track', {}); if (has('unloadModule')) p.unloadModule('captions'); }
                 else { if (has('loadModule')) p.loadModule('captions'); p.setOption('captions', 'track', { languageCode: d.v }); }
               } catch (_) {}
+              setTimeout(() => styleCaptions(capCode), 400);
               setTimeout(emitCaptions, 700); break;
+            case 'capstyle': capCode = String(d.v); styleCaptions(capCode); break;
             case 'live':
               try { has('seekTo') && p.seekTo(has('getDuration') ? p.getDuration() : 1e9, true); }
               catch (_) { if (v && v.seekable.length) v.currentTime = v.seekable.end(v.seekable.length - 1); }

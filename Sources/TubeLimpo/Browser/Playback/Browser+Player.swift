@@ -48,11 +48,14 @@ extension Browser {
         if isCastingYouTube { castTogglePlay(); return }
         if player.ended { seek(to: 0); playerCommand("play"); return }
         player.paused ? playerCommand("play") : playerCommand("pause")
+        if offline { playWhenOnline = player.paused }   // o que se quer quando a rede voltar
         player.paused.toggle() // resposta imediata; o estado real chega a seguir
     }
     func seek(to t: Double) {
         let v = max(0, min(t, player.duration > 0 ? player.duration - 0.5 : t))
         player.time = v
+        if player.paused, player.duration > 0 { player.started = true }   // em pausa: mostra a imagem do ponto escolhido
+        if offline { timeWhenLost = v }
         playerCommand("seek", v)
     }
     func seek(by d: Double) {

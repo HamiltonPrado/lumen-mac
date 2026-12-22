@@ -13,14 +13,22 @@ extension Browser {
         playerFrame = nil   // o frame do vídeo anterior deixa de existir
         var src = "https://www.youtube.com/embed/\(videoId)?autoplay=1&rel=0&playsinline=1&modestbranding=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&enablejsapi=1&origin=\(Self.lightOrigin)"
         if let playlistId { src += "&list=\(playlistId)" }
+        // a meio: começa logo no ponto certo (antes começava do zero e saltava)
+        startedAtResume = false
+        if let r = pendingResume, r.isFinite, r >= 1, r < 1e6 { src += "&start=\(Int(r))"; startedAtResume = true }
+        player.started = false
+        player.waitForStart()
         // a qualidade vai no nome do iframe: pedida só depois de começar, o YouTube recarregava o vídeo do zero
-        let quality = startQuality.map { "tlq=" + $0 } ?? ""
+        // (e o aspeto das legendas, para não mudarem de tamanho a meio)
+        captionStyleSent = CaptionStyle.code
+        playerSerial += 1
+        let options = "tl;q=\(startQuality ?? "");c=\(captionStyleSent);n=\(playerSerial)"
         let html = """
         <!doctype html><html><head><meta charset="utf-8">
         <meta name="referrer" content="strict-origin-when-cross-origin">
         <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}
         iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style></head>
-        <body><iframe name="\(quality)" src="\(src)" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        <body><iframe name="\(options)" src="\(src)" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
         allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></body></html>
         """
         webView.loadHTMLString(html, baseURL: URL(string: Self.lightOrigin + "/watch/" + videoId))
@@ -38,6 +46,10 @@ extension Browser {
     }
 
     func applyPrefs() {
+        if lightVideo != nil, captionStyleSent != CaptionStyle.code {
+            captionStyleSent = CaptionStyle.code
+            playerCommand("capstyle", nil, captionStyleSent)
+        }
         let d = UserDefaults.standard
         let js = """
           (() => { const c = document.documentElement.classList;
@@ -147,11 +159,14 @@ extension Browser: WKScriptMessageHandler {
         // a ponte corre num mundo isolado, mas também em iframes: ignora tudo o que não venha do YouTube ou do leitor leve
         guard Self.isTrustedOrigin(message.frameInfo.securityOrigin.host) else { return }
         if let body = message.body as? [String: Any], let st = body["player"] as? [String: Any] {
+            // o leitor do vídeo anterior: o tempo dele aparecia no novo e podia fazê-lo saltar
+            if let n = st["n"] as? Int, n > 0, n != playerSerial { return }
             playerFrame = message.frameInfo
             if TestMode.flag("PLAYER") {
                 TestMode.log("ST @\(Date().timeIntervalSince1970) t=\(st["t"] ?? "") paused=\(st["paused"] ?? "") waiting=\(st["waiting"] ?? "")")
             }
             player.apply(st)
+            trackTimeOffline()
             if let v = lightVideo, !isCastingYouTube {   // histórico do YouTube (o embed não leva a sessão)
                 WatchHistory.shared.observe(videoId: v.id, time: player.time, duration: player.duration,
                                             paused: player.paused || player.waiting, store: webView.configuration.websiteDataStore)
@@ -168,9 +183,14 @@ extension Browser: WKScriptMessageHandler {
                     let t = f * player.duration
                     if ResumeStore.worthResuming(at: t, duration: player.duration, channel: v.channel) { pendingResume = t }
                 }
-                if let r = pendingResume {                       // retomar onde se ficou
+                // retomar onde se ficou: o leitor já abre nesse ponto; o salto é só para quando não abriu
+                let there = pendingResume.map { abs(player.time - $0) < 5 } ?? false
+                if let r = pendingResume, startedAtResume, !there, player.time < 0.5 {
+                    _ = r   // ainda a caminho do ponto: espera
+                } else if let r = pendingResume {
                     pendingResume = nil
-                    seek(to: r)
+                    if !there { seek(to: r) }
+                    TestMode.log("RETOMA em \(Int(r)) t=\(player.time) \(there ? "já lá estava" : "saltou")")
                     withAnimation(.smooth(duration: 0.25)) { resumedFrom = r }
                     Task { [weak self] in
                         try? await Task.sleep(for: .seconds(7))

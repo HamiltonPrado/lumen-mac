@@ -84,7 +84,8 @@ extension Browser {
 
     /// - Parameter keepPlace: com o mini-leitor ativo, troca o vídeo sem sair da página onde se está
     /// - Parameter resume: continua onde o vídeo ficou, mesmo numa lista
-    func open(_ v: Video, keepPlace: Bool = false, resume: Bool = false) {
+    /// - Parameter startAt: começa neste segundo (link com tempo, última sessão)
+    func open(_ v: Video, keepPlace: Bool = false, resume: Bool = false, startAt: Double? = nil) {
         if openPlaylistPage(v) { return }
         let from = leavingPlace()
         defer { recordMove(from: from) }
@@ -126,9 +127,15 @@ extension Browser {
         if v.playlistId == nil { library.recordPlay(v) }   // num Mix, conta depois de saber a música real
         // Continuar onde se ficou: primeiro o que se viu neste Mac; senão o progresso do YouTube
         // (a barra vermelha do cartão: vídeos vistos no telemóvel ou no site)
-        let resumable = v.playlistId == nil && (resume || !queue.contains { $0.id == v.id })
+        let resumable = !shortsMode && v.playlistId == nil && (resume || !queue.contains { $0.id == v.id })
         pendingResume = resumable ? ResumeStore.position(v.id, channel: v.channel) : nil
         pendingResumeFraction = resumable && pendingResume == nil ? v.progress.flatMap { $0 > 0.02 && $0 < 0.95 ? $0 : nil } : nil
+        // com a duração do cartão já se sabe o segundo, e o vídeo abre logo lá
+        if let f = pendingResumeFraction, let d = v.badge.flatMap(PlayerState.seconds(clock:)) {
+            pendingResumeFraction = nil
+            if ResumeStore.worthResuming(at: f * d, duration: d, channel: v.channel) { pendingResume = f * d }
+        }
+        if let startAt { pendingResume = startAt; pendingResumeFraction = nil }
         lastSavedTime = 0
         resumedFrom = nil
         unplayable = nil
@@ -186,12 +193,12 @@ extension Browser {
 
     /// Abre um vídeo de que só sabemos o id (links dentro das páginas do YouTube);
     /// o título e o canal chegam depois via oEmbed (pedido pequeno).
-    func openWatch(id: String, playlistId: String?) {
+    func openWatch(id: String, playlistId: String?, startAt: Double? = nil) {
         guard Browser.isVideoId(id) else { return }
         let playlistId = playlistId.flatMap { Browser.isPlaylistId($0) ? $0 : nil }
         let stub = Video(id: id, playlistId: playlistId, title: "", channel: "", meta: "",
                          badge: nil, thumbnail: nil, avatar: nil, progress: nil)
-        open(stub)
+        open(stub, startAt: startAt)
         Task {
             guard let v = await Self.basicInfo(id: id, playlistId: playlistId),
                   lightVideo?.id == id, lightVideo?.title.isEmpty == true else { return }
@@ -315,6 +322,8 @@ extension Browser {
         if showingHome { home.load(store: store) }
         else if nativePage?.key == "list:/feed/history", !pages.historyQuery.isEmpty { pages.searchHistory(pages.historyQuery, store: store) }
         else if let p = nativePage { pages.load(p, store: store, force: true) }
+        // o leitor é uma página feita pela app: recarregá-la pela WebView dava uma página que não existe
+        else if lightVideo != nil, lightEnabled { reloadPlayer(at: player.time) }
         else { webView.reload() }
     }
 
@@ -341,8 +350,7 @@ extension Browser {
     func resumeLastSession() {
         guard let s = continueOffer else { return }
         withAnimation(.smooth(duration: 0.25)) { continueOffer = nil }
-        open(s.video)
-        pendingResume = s.time   // também em vídeos curtos: foi onde a app fechou
+        open(s.video, startAt: s.time)   // também em vídeos curtos: foi onde a app fechou
         // a lista e a fila também voltam (antes só o vídeo: o resto do Mix perdia-se)
         if let l = s.list, l.items.contains(where: { $0.id == s.id }) {
             queue = l.items.map(\.video); queueTitle = l.title; queueListId = l.listId

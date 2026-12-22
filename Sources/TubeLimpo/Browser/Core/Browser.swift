@@ -226,6 +226,16 @@ final class Browser: NSObject, ObservableObject {
     var captionsApplied = false
     /// Retomar: posição a aplicar quando o vídeo tiver duração conhecida
     var pendingResume: Double?
+    /// O leitor foi aberto já no ponto de retoma (start=): não é preciso saltar
+    var startedAtResume = false
+    var captionStyleSent = ""
+    /// Número do leitor aberto: o anterior ainda manda o seu estado durante um instante
+    var playerSerial = 0
+    /// Sem ligação à Internet
+    @Published var offline = false
+    var connectivity: Connectivity?
+    var playWhenOnline = false   // estava a tocar quando a rede caiu
+    var timeWhenLost = 0.0
     /// Retomar pela fração vista no YouTube (a duração só se sabe quando o vídeo carrega)
     var pendingResumeFraction: Double?
     var lastSavedTime = 0.0
@@ -273,6 +283,7 @@ final class Browser: NSObject, ObservableObject {
         library.onChange = { [weak self] in if let l = self?.library { SpotlightIndex.scheduleUpdate(l) } }
         SpotlightIndex.scheduleUpdate(library)
         UpdateChecker.shared.checkIfDue()
+        connectivity = Connectivity { [weak self] lost in self?.connectionChanged(offline: lost) }
         if !TestMode.isOn { CrashReporter.checkOnLaunch() }
         // várias contas: pergunta quem está a ver (em testes só com TL_TEST_PROFILES)
         if accounts.count >= 2, UserDefaults.standard.bool(forKey: Pref.askProfile), !TestMode.isOn || TestMode.flag("PROFILES") {

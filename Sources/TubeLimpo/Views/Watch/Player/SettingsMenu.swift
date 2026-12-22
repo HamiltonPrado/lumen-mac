@@ -44,6 +44,16 @@ struct SettingsMenu: View {
             for t in p.captionTracks {
                 sub.addItem(ClosureItem(t.name, checked: p.caption == t.code) { b.setCaptions(t.code) })
             }
+            sub.addItem(.separator())
+            let size = NSMenu(), back = NSMenu()
+            for s in CaptionStyle.Size.allCases {
+                size.addItem(ClosureItem(L(s.title), checked: CaptionStyle.size == s) { TestMode.defaults.set(s.rawValue, forKey: Pref.captionSize) })
+            }
+            for k in CaptionStyle.Background.allCases {
+                back.addItem(ClosureItem(L(k.title), checked: CaptionStyle.background == k) { TestMode.defaults.set(k.rawValue, forKey: Pref.captionBackground) })
+            }
+            sub.addItem(submenuItem(L("Tamanho"), symbol: "textformat.size", detail: L(CaptionStyle.size.title), size))
+            sub.addItem(submenuItem(L("Fundo"), symbol: "rectangle.fill", detail: L(CaptionStyle.background.title), back))
             menu.addItem(submenuItem(L("Legendas"), symbol: "captions.bubble", detail: p.captionTracks.first { $0.code == p.caption }?.name ?? "Desligadas", sub))
         }
         if !p.live {

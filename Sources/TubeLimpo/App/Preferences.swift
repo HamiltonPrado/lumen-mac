@@ -12,6 +12,8 @@ enum Pref {
     static let autoplay = "autoplay"            // tocar o seguinte quando acaba
     static let preferredQuality = "preferredQuality" // "auto", "hd1080", "hd720", "large"…
     static let captionsDefault = "captionsDefault"   // "youtube" (como no YouTube) ou "off"
+    static let captionSize = "captionSize"           // tamanho das legendas (CaptionStyle.Size)
+    static let captionBackground = "captionBackground"   // fundo das legendas (CaptionStyle.Background)
     static let miniPlayer = "miniPlayer"             // continuar num mini-leitor ao sair do vídeo
     static let menuBarPlayer = "menuBarPlayer"       // controlo próprio na barra de menus (desligado: o macOS já tem "A tocar")
     static let spotlight = "spotlight"               // os vídeos desta pessoa na pesquisa do Spotlight
