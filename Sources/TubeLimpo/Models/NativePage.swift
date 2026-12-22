@@ -85,13 +85,21 @@ enum NativePage: Hashable {
 @MainActor
 final class PageModel: ObservableObject {
     @Published var phase: HomeModel.Phase = .idle
-    @Published var videos: [Video] = [] { didSet { updateFeed() } }
+    @Published var videos: [Video] = [] { didSet { updateFeed(); updateList() } }
     @Published var shelves: [Shelf] = []
     @Published var channel: ChannelInfo?
     /// Canais que correspondem à pesquisa (mostrados antes dos vídeos)
     @Published var channels: [ChannelResult] = []
     /// Capa, autor e descrição da playlist aberta
     @Published private(set) var playlist: PlaylistInfo?
+    /// Playlist aberta: ordem, filtros e os vídeos que ficam à vista
+    @Published private(set) var listFilter = PlaylistFilter()
+    @Published private(set) var listVideos: [Video] = []
+    /// A ler a playlist inteira (para ordenar ou filtrar não chegam os primeiros 100)
+    @Published private(set) var loadingAll = false
+    private var loadAllRun = 0
+    /// Biblioteca: "606 vídeos" em cada atalho
+    @Published private(set) var libraryCounts: [Destination: String] = [:]
     /// Shorts da pesquisa: uma fila em "Tudo", a grelha inteira no filtro "Shorts"
     @Published private(set) var shorts: [Video] = []
     /// Token da página seguinte (pesquisa, Subscrições, Histórico, playlists); nil = já está tudo
@@ -105,6 +113,45 @@ final class PageModel: ObservableObject {
 
     private func updateFeed() {
         if current == "subs" { feed = SubscriptionFeed(videos, complete: next == nil) }
+    }
+
+    /// Guardado e não calculado a cada desenho: ordenar centenas de vídeos por data demora
+    private func updateList() {
+        guard listKind == .playlist else { if !listVideos.isEmpty { listVideos = [] }; return }
+        listVideos = listFilter.apply(videos) { $0.watched }
+    }
+
+    func setListFilter(_ f: PlaylistFilter, store: WKWebsiteDataStore) {
+        listFilter = f
+        updateList()
+        if !f.isDefault { Task { await loadAll(store: store) } }
+    }
+
+    /// Lê as páginas que faltam da playlist. false se não deu para as ler todas ou se entretanto se mudou de página
+    @discardableResult
+    func loadAll(store: WKWebsiteDataStore) async -> Bool {
+        guard listKind == .playlist, phase == .loaded else { return false }
+        if next == nil { return true }
+        loadAllRun += 1
+        let run = loadAllRun, key = current
+        loadingAll = true
+        defer { if run == loadAllRun { loadingAll = false } }
+        while loadingNext { try? await Task.sleep(for: .milliseconds(100)) }
+        var all = videos, known = Set(videos.map(\.id)), failed = false
+        for _ in 0..<60 {   // o YouTube não deixa passar dos 5000 vídeos
+            guard run == loadAllRun, current == key else { return false }
+            guard let token = next else { break }
+            guard let page = await HomeFeed.listMore(token: token, search: false, kind: .playlist, store: store) else {
+                if failed { return false }
+                failed = true; try? await Task.sleep(for: .seconds(1)); continue
+            }
+            guard run == loadAllRun, current == key, next == token else { return false }
+            all = videos + page.videos.filter { known.insert($0.id).inserted }   // (`videos` pode ter mudado: tiraste um)
+            next = page.next
+            videos = all
+            if var c = cache[key] { c.videos = videos; c.next = next; cache[key] = c }
+        }
+        return next == nil
     }
 
     private func feedArrived(_ date: Date) {
@@ -162,7 +209,7 @@ final class PageModel: ObservableObject {
 
     /// Mudou de conta: esquece tudo
     func clearAll() {
-        cache = [:]; videos = []; shorts = []; next = nil; playlist = nil; shelves = []; channel = nil; channels = []; phase = .idle; current = ""; historyQuery = ""; channelFilter = nil; channelVideos = nil; channelCache = [:]; tabCache = [:]; clearTabs()
+        cache = [:]; videos = []; shorts = []; next = nil; playlist = nil; libraryCounts = [:]; shelves = []; channel = nil; channels = []; phase = .idle; current = ""; historyQuery = ""; channelFilter = nil; channelVideos = nil; channelCache = [:]; tabCache = [:]; clearTabs()
     }
 
     /// Esquece a cópia guardada (ex.: depois de subscrever, as Subscrições mudam)
@@ -356,7 +403,7 @@ final class PageModel: ObservableObject {
             return p.sections.isEmpty ? (["videos", "streams"].contains(tab) ? unwatched(p.videos) : p.videos).chunked(isShorts ? shortColumns : columns) : p.sections.map(\.videos)
         }
         if current == "subs" { return visibleDays?.flatMap { $0.videos.chunked(columns) } ?? visibleVideos.chunked(columns) }
-        if listKind == .playlist { return videos.chunked(1) }   // uma lista: um vídeo por linha
+        if listKind == .playlist { return listVideos.chunked(1) }   // uma lista: um vídeo por linha
         if let s = sections { return s.flatMap { $0.videos.chunked(columns) } }
         return nil
     }
@@ -369,7 +416,7 @@ final class PageModel: ObservableObject {
 
     /// Perto do fim da lista: junta a página seguinte
     func loadNext(store: WKWebsiteDataStore) {
-        guard phase == .loaded, !loadingNext, channelFilter == nil, next != nil else { return }
+        guard phase == .loaded, !loadingNext, !loadingAll, channelFilter == nil, next != nil else { return }
         loadingNext = true
         let key = current, kind = listKind, isSearch = current.hasPrefix("search:"), onlyShorts = isSearch && filter.kind == .shorts
         Task {
@@ -400,10 +447,12 @@ final class PageModel: ObservableObject {
         var key = page.key
         if case .search = page { key += "|" + filter.code }
         let filter = self.filter
-        if key != current { channelFilter = nil; channelVideos = nil; group = nil; groupMatcher = nil; clearTabs() }
+        loadAllRun += 1; loadingAll = false
+        if key != current { listFilter = PlaylistFilter(); channelFilter = nil; channelVideos = nil; group = nil; groupMatcher = nil; clearTabs() }
         current = key
         if !force, let c = cache[key], Date().timeIntervalSince(c.date) < 300 {
             videos = c.videos; shelves = c.shelves; channel = c.channel; channels = c.channels; shorts = c.shorts; next = c.next; playlist = c.playlist; phase = .loaded
+            if !listFilter.isDefault { Task { await loadAll(store: store) } }
             feedArrived(c.date)
             if let t = tabCache[key] { tabs = t.tabs; tab = t.tab; tabPages = t.pages; browseId = t.browseId; searchParams = t.search }
             return
@@ -441,10 +490,19 @@ final class PageModel: ObservableObject {
                 async let h = try? HomeFeed.fetch(path: "/feed/history", cookie: cookie)
                 async let w = try? HomeFeed.fetch(path: "/playlist?list=WL", cookie: cookie)
                 async let l = try? HomeFeed.fetch(path: "/playlist?list=LL", cookie: cookie)
-                let (hist, later, liked) = await (h, w, l)
+                async let p = try? HomeFeed.fetch(path: "/feed/playlists", cookie: cookie)
+                let (hist, later, liked, lists) = await (h, w, l, p)
                 ok = hist != nil || later != nil || liked != nil
                 let resume = (hist ?? []).filter { ($0.progress ?? 0) > 0.03 && ($0.progress ?? 1) < 0.95 }
                 if !resume.isEmpty { rows.append(Shelf(kind: .continueWatching, title: L("Continuar a ver"), videos: Array(resume.prefix(20)))) }
+                // as tuas playlists; "Ver mais tarde" e os gostos já têm fila e atalho
+                let mine = (lists ?? []).filter { !["WL", "LL"].contains($0.playlistId ?? "WL") }
+                if !mine.isEmpty { rows.append(Shelf(kind: .playlists, title: L("Playlists"), videos: Array(mine.prefix(24)))) }
+                if current == key, let lists {
+                    libraryCounts = [.watchLater: lists.first { $0.playlistId == "WL" }?.badge ?? "",
+                                     .liked: lists.first { $0.playlistId == "LL" }?.badge ?? "",
+                                     .playlists: mine.count == 1 ? L("1 playlist") : L("%@ playlists", "\(mine.count)")]
+                }
                 if let hist, !hist.isEmpty { rows.append(Shelf(kind: .history, title: L("Histórico"), videos: Array(hist.prefix(24)))) }
                 if let later, !later.isEmpty { rows.append(Shelf(kind: .watchLater, title: L("Ver mais tarde"), videos: Array(later.prefix(24)))) }
                 if let liked, !liked.isEmpty { rows.append(Shelf(kind: .liked, title: L("Vídeos de que gostei"), videos: Array(liked.prefix(24)))) }
@@ -455,10 +513,12 @@ final class PageModel: ObservableObject {
                 videos = v; shelves = rows; channel = info; shorts = short; next = more; playlist = list; phase = .loaded
                 feedArrived(Date())
                 if let chLoad { applyChannel(chLoad, key: key) }
+                updateList()
             }
             cache[key] = Cached(date: Date(), videos: v, shelves: rows, channel: info, channels: channels, shorts: short, next: more, playlist: list)
             // o grupo foi escolhido na barra lateral antes de os vídeos chegarem
             if group != nil, visibleVideos.count < 12 { loadNext(store: store) }
+            if !listFilter.isDefault { await loadAll(store: store) }
             HomeModel.returnFreedMemory()
         }
     }

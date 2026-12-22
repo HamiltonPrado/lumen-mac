@@ -647,6 +647,23 @@ struct ListTests {
         #expect(VideoSection.byDay([v("x")]) == nil)
     }
 
+    @Test("Ordenar e filtrar uma playlist")
+    func filter() {
+        func v(_ id: String, _ badge: String?, _ meta: String) -> Video { Video(id: id, playlistId: nil, title: id, channel: "", meta: meta, badge: badge, thumbnail: nil, avatar: nil, progress: nil) }
+        let list = [v("a", "12:00", "1 M · há 2 dias"), v("b", "4:30", "há 3 anos"), v("c", "1:02:03", "há 5 h"), v("d", "EM DIRETO", ""), v("e", "10:00", "há 2 dias")]
+        func ids(_ f: PlaylistFilter) -> String { f.apply(list) { $0.id == "b" }.map(\.id).joined() }
+        #expect(list.map(\.seconds) == [720, 270, 3723, nil, 600])
+        #expect(ids(PlaylistFilter()) == "abcde")
+        #expect(ids(PlaylistFilter(order: .reversed)) == "edcba")
+        #expect(ids(PlaylistFilter(order: .shortest)) == "beacd")   // sem duração: no fim, nos dois sentidos
+        #expect(ids(PlaylistFilter(order: .longest)) == "caebd")
+        #expect(ids(PlaylistFilter(order: .newest)) == "caebd")     // iguais: ordem da playlist
+        #expect(ids(PlaylistFilter(order: .oldest)) == "baecd")
+        #expect(ids(PlaylistFilter(length: .short)) == "be")
+        #expect(ids(PlaylistFilter(length: .short, unwatched: true)) == "e")
+        #expect(ids(PlaylistFilter(length: .long)) == "c")
+    }
+
     @Test("Links de playlists abrem na app; os Mixes não")
     func links() {
         #expect(NativePage.forPath("/playlist?list=PLabc")?.playlistId == "PLabc")

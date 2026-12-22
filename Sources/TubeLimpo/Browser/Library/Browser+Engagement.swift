@@ -86,6 +86,7 @@ extension Browser {
             library.setWatchLater(v, !library.isInWatchLater(v.id)); watchLaterVersion += 1
         }
         pages.invalidate(.list(title: L("Playlists"), path: "/feed/playlists"))
+        pages.invalidate(.library)
         pages.invalidate(.list(title: L("Ver mais tarde"), path: "/playlist?list=WL"))
     }
 }

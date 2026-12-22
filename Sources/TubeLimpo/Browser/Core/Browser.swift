@@ -208,6 +208,7 @@ final class Browser: NSObject, ObservableObject {
     @Published var saveTarget: Video?
     /// Sobe quando a lista "Ver mais tarde" muda (para os botões se atualizarem)
     @Published var watchLaterVersion = 0
+    @Published var removingWatched = false
 
     // MARK: - Estado do leitor leve (usado pelas extensões)
 

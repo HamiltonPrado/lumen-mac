@@ -35,6 +35,16 @@ extension AccountAPI {
         return s.contains("STATUS_SUCCEEDED")
     }
 
+    /// Tira vários vídeos de uma vez
+    @MainActor
+    static func removeFromPlaylist(_ playlistId: String, videoIds: [String], store: WKWebsiteDataStore) async -> Bool {
+        let actions = videoIds.map { ["action": "ACTION_REMOVE_VIDEO_BY_VIDEO_ID", "removedVideoId": $0] }
+        guard let data = try? await HomeFeed.signedPOST("browse/edit_playlist",
+                                                        body: ["playlistId": playlistId, "actions": actions], store: store),
+              let s = String(data: data, encoding: .utf8) else { return false }
+        return s.contains("STATUS_SUCCEEDED")
+    }
+
     /// Muda a ordem: põe o vídeo (setVideoId) logo a seguir a `after` (nil = para o topo)
     @MainActor
     static func moveInPlaylist(_ playlistId: String, setVideoId: String, after: String?, store: WKWebsiteDataStore) async -> Bool {

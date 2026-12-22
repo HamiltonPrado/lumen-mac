@@ -61,10 +61,35 @@ extension Browser {
         }
         if env["TL_TEST_SIDEGROUP"] == "1" {   // captura da barra com um grupo aberto
             let c = SubscribedChannels.shared
+            if i == 1 { c.refresh(store: webView.configuration.websiteDataStore) }
             if i == 3 { SubGroups.shared.save(SubGroup(id: "teste-listas", name: "Teste", channels: c.recency.sorted(c.channels, new: c.newAtLoad).prefix(6).map(\.id))) }
             if i == 4, let g = SubGroups.shared.groups.first(where: { $0.id == "teste-listas" }) { openGroup(g) }
+            if (3...7).contains(i) { print("SIDEGROUP \(i): fase=\(pages.phase) canais=\(c.channels.count) no grupo=\(pages.group?.channels.count ?? -1) recebidos=\(pages.videos.count) à vista=\(pages.visibleVideos.count) mais=\(pages.next != nil) a carregar=\(pages.loadingNext) comData=\(pages.videos.filter { VideoAge.hours($0.meta) != nil }.count)") }
             if i == 7 { print("SIDEGROUP à vista=\(pages.visibleVideos.count) secções=\(pages.sections?.map(\.videos.count) ?? [])"); pages.pickGroup(nil, store: webView.configuration.websiteDataStore) }
             if i == 8, let g = SubGroups.shared.groups.first(where: { $0.id == "teste-listas" }) { SubGroups.shared.delete(g); print("SIDEGROUP grupos no fim=\(SubGroups.shared.groups.count)") }
+            fflush(stdout); return
+        }
+        if env["TL_TEST_WLSORT"] == "1" {   // ordenar e filtrar "Ver mais tarde" (só contagens; em teste nada é tirado da conta)
+            let store = webView.configuration.websiteDataStore
+            func state(_ n: String) {
+                let v = pages.listVideos, s = v.compactMap(\.seconds), h = v.compactMap { VideoAge.hours($0.meta) }
+                func sorted(_ a: [Double]) -> String { a == a.sorted() ? "crescente" : a == a.sorted(by: >) ? "decrescente" : "-" }
+                print("WLSORT \(n): lidos=\(pages.videos.count) à vista=\(v.count) a ler=\(pages.loadingAll) falta=\(pages.next != nil) duração=\(sorted(s.map(Double.init))) \(s.min() ?? 0)…\(s.max() ?? 0)s idade=\(sorted(h)) semDuração=\(v.count - s.count) semData=\(v.count - h.count) vistos=\(v.filter(\.watched).count) linhas=\(navigationRows().count)")
+            }
+            switch i {
+            case 3: state("início"); pages.setListFilter(PlaylistFilter(order: .shortest), store: store)
+            case 4: state("a meio")
+            case 8: state("mais curtos"); pages.setListFilter(PlaylistFilter(order: .newest, length: .short), store: store)
+            case 9: state("novos até 10 min"); pages.setListFilter(PlaylistFilter(order: .oldest, length: .long, unwatched: true), store: store)
+            case 10:
+                state("antigos, longos, por ver")
+                let n = pages.videos.filter(\.watched).count, a = Self.removeWatchedAlert(count: n)
+                print("WLSORT aviso: \(a.messageText) | \(a.informativeText) | \(a.buttons.map(\.title)) return=\(a.buttons.map(\.keyEquivalent))")
+                if let f = pages.listVideos.first { playFromPlaylist(f); print("WLSORT a tocar: fila=\(queue.count) a seguir é o 2.º: \(nextVideo?.id == queue.dropFirst().first?.id)") }
+            case 11: show(.library)
+            case 13: print("WLSORT biblioteca: filas=\(pages.shelves.map { "\($0.kind.rawValue):\($0.videos.count)" }) atalhos=\(pages.libraryCounts.map { "\($0.key.rawValue)=\($0.value)" }.sorted())")
+            default: break
+            }
             fflush(stdout); return
         }
         if env["TL_TEST_CARDSTEP"] == "1" {   // ⌘+ e ⌘− ao vivo: colunas e linhas das setas têm de acompanhar

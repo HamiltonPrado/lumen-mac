@@ -45,7 +45,7 @@ enum VideoMenu {
         var hide: [Entry] = []
         if let page = b.nativePage, page.playlistId != nil, single, b.pages.videos.contains(where: { $0.id == v.id }) {
             var edit: [Entry] = []
-            if v.setVideoId != nil {
+            if v.setVideoId != nil, b.pages.listFilter.isDefault {   // com outra ordem à vista, "para cima" não queria dizer nada
                 edit.append(Entry(title: L("Mover para cima"), symbol: "arrow.up") { b.moveInCurrentPlaylist(v, by: -1) })
                 edit.append(Entry(title: L("Mover para baixo"), symbol: "arrow.down") { b.moveInCurrentPlaylist(v, by: 1) })
             }

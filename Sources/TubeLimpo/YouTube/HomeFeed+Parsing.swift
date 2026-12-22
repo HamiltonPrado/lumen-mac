@@ -198,8 +198,9 @@ extension HomeFeed {
         let title = text(r["title"])
         guard !title.isEmpty else { return nil }
         let channel = text(r["ownerText"] ?? r["shortBylineText"] ?? r["longBylineText"])
-        let meta = [text(r["shortViewCountText"] ?? r["viewCountText"]), text(r["publishedTimeText"])]
+        var meta = [text(r["shortViewCountText"] ?? r["viewCountText"]), text(r["publishedTimeText"])]
             .filter { !$0.isEmpty }.joined(separator: " · ")
+        if meta.isEmpty { meta = text(r["videoInfo"]).replacingOccurrences(of: " • ", with: " · ") }   // nas playlists vêm juntos
         var badge = text(r["lengthText"])
         if badge.isEmpty, all(key: "thumbnailOverlayTimeStatusRenderer", in: r).contains(where: {
             (($0 as? [String: Any])?["style"] as? String) == "LIVE"

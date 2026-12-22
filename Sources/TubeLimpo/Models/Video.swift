@@ -61,7 +61,7 @@ struct ChannelInfo: Sendable {
 }
 
 struct Shelf: Identifiable, Sendable {
-    enum Kind: String, Sendable { case forYou, continueWatching, subscriptions, watchLater, history, liked }
+    enum Kind: String, Sendable { case forYou, continueWatching, subscriptions, watchLater, history, liked, playlists }
     let kind: Kind
     var title: String
     var videos: [Video]
@@ -75,6 +75,7 @@ struct Shelf: Identifiable, Sendable {
         case .watchLater: "/playlist?list=WL"
         case .history: "/feed/history"
         case .liked: "/playlist?list=LL"
+        case .playlists: "/feed/playlists"
         }
     }
 }

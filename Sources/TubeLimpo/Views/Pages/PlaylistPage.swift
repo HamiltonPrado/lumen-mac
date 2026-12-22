@@ -67,17 +67,17 @@ struct PlaylistHeader: View {
     private var buttons: some View {
         HStack(spacing: 10) {
             Group {
-                Button { browser.playList(model.videos, title: title, listId: page.playlistId, shuffle: false) } label: {
+                Button { browser.playList(model.listVideos, title: title, listId: page.playlistId, shuffle: false) } label: {
                     Label("Reproduzir tudo", systemImage: "play.fill")
                 }
                 .buttonStyle(.borderedProminent)
-                Button { browser.playList(model.videos, title: title, listId: page.playlistId, shuffle: true) } label: {
+                Button { browser.playList(model.listVideos, title: title, listId: page.playlistId, shuffle: true) } label: {
                     Label("Baralhar", systemImage: "shuffle")
                 }
                 .buttonStyle(.bordered)
             }
             .buttonBorderShape(.capsule)
-            .disabled(model.videos.isEmpty)
+            .disabled(model.listVideos.isEmpty)
             Button { browser.openWebPath("/playlist?list=" + (page.playlistId ?? "")) } label: { Image(systemName: "arrow.up.right.square") }
                 .buttonStyle(.bordered)
                 .buttonBorderShape(.circle)
@@ -165,5 +165,69 @@ struct PlaylistPlaceholder: View {
         }
         .shimmer()
         .padding(.horizontal, 28)
+    }
+}
+
+/// Ordenar, filtrar por duração, esconder os vistos e (em "Ver mais tarde") tirá-los da lista
+struct PlaylistFilterBar: View {
+    @EnvironmentObject var browser: Browser
+    let page: NativePage
+    @ObservedObject var model: PageModel
+    private var filter: PlaylistFilter { model.listFilter }
+    private func set(_ change: (inout PlaylistFilter) -> Void) {
+        var f = filter; change(&f)
+        model.setListFilter(f, store: browser.webView.configuration.websiteDataStore)
+    }
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                menu(filter.order == .list ? L("Ordenar") : filter.order.title, symbol: "arrow.up.arrow.down", on: filter.order != .list) {
+                    ForEach(PlaylistFilter.Order.allCases, id: \.self) { o in item(o.title, on: filter.order == o) { set { $0.order = o } } }
+                }
+                menu(filter.length == .any ? L("Duração") : filter.length.title, symbol: "timer", on: filter.length != .any) {
+                    ForEach(PlaylistFilter.Length.allCases, id: \.self) { l in item(l.title, on: filter.length == l) { set { $0.length = l } } }
+                }
+                FilterChip(title: L("Esconder vistos"), on: filter.unwatched) { set { $0.unwatched.toggle() } }
+                    .help("Esconde os vídeos que já viste até ao fim")
+                if !filter.isDefault {
+                    Button(L("Limpar filtros")) { set { $0 = PlaylistFilter() } }
+                        .buttonStyle(.borderless).font(.system(size: 13)).padding(.leading, 4)
+                    if !model.loadingAll, model.listVideos.count != model.videos.count {
+                        Text(L("%@ de %@", "\(model.listVideos.count)", "\(model.videos.count)"))
+                            .font(.system(size: 13)).monospacedDigit().foregroundStyle(.secondary)
+                    }
+                }
+                if page.playlistId == "WL" {
+                    Divider().frame(height: 18).padding(.horizontal, 4)
+                    Button { browser.askRemoveWatched() } label: { Label("Tirar os vistos…", systemImage: "eye.slash") }
+                        .buttonStyle(.bordered).buttonBorderShape(.capsule)
+                        .disabled(model.loadingAll || browser.removingWatched)
+                        .help("Tira de «Ver mais tarde» os vídeos que já viste até ao fim. Pede confirmação.")
+                }
+                if browser.removingWatched || model.loadingAll {
+                    ProgressView().controlSize(.small).padding(.leading, 4)
+                    Text(browser.removingWatched ? L("A tirar os vistos…") : L("A ler a playlist toda… %@", "\(model.videos.count)"))
+                        .font(.system(size: 13)).monospacedDigit().foregroundStyle(.secondary)
+                }
+            }
+            .padding(.vertical, 2)
+            .padding(.horizontal, 40)
+            .fixedSize()
+        }
+        .frame(height: 36)   // altura fixa: ver SearchFilterBar
+    }
+
+    private func menu<C: View>(_ title: String, symbol: String, on: Bool, @ViewBuilder _ items: () -> C) -> some View {
+        Menu(content: items) { Label(title, systemImage: symbol) }
+            .menuStyle(.button)
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .tint(on ? .accentColor : nil)
+            .fixedSize()
+    }
+
+    private func item(_ title: String, on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { if on { Label(title, systemImage: "checkmark") } else { Text(title) } }
     }
 }

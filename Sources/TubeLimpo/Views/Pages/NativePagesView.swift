@@ -22,12 +22,14 @@ struct NativePageView: View {
                     if !model.tabs.isEmpty { ChannelTabBar(model: model).padding(.top, 8) }
                 } else if page.playlistId != nil {
                     PlaylistHeader(page: page, model: model, compact: pageWidth < 860)
+                    if model.videos.count > 1 { PlaylistFilterBar(page: page, model: model) }
                 } else {
                     Text(page.title)
                         .font(.system(size: 34, weight: .bold))
                         .tracking(-0.7)
                         .lineLimit(1)
                         .padding(.horizontal, 40)
+                    if page == .library, browser.home.loggedIn { LibraryShortcuts(model: model, compact: pageWidth < 860) }
                     if case .search = page { SearchFilterBar(filter: model.filter) }
                     if case .list(_, "/feed/history") = page { HistoryBar().padding(.horizontal, 40) }
                     if case .subscriptions = page, browser.home.loggedIn {
@@ -71,15 +73,31 @@ struct NativePageView: View {
                         }
                         .padding(.horizontal, 40)
                     } else if page.playlistId != nil {
-                        let trigger = Set(model.videos.suffix(4).map(\.id))
+                        let trigger = Set(model.listVideos.suffix(4).map(\.id))
+                        if model.loadingAll, !model.listFilter.isDefault {
+                            PlaylistPlaceholder()   // a ordem só está certa com a lista toda
+                        } else if model.listVideos.isEmpty {
+                            StateView(symbol: "line.3.horizontal.decrease.circle", title: L("Nenhum vídeo com estes filtros"), message: "") {
+                                Button("Limpar filtros") { model.setListFilter(PlaylistFilter(), store: browser.webView.configuration.websiteDataStore) }.buttonStyle(.bordered)
+                            }
+                            .padding(.top, 24)
+                        } else {
+                        if model.next != nil, !model.listFilter.isDefault {
+                            HStack(spacing: 10) {
+                                Label("Só foi possível ler parte da playlist.", systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
+                                Button("Tentar novamente") { model.setListFilter(model.listFilter, store: browser.webView.configuration.websiteDataStore) }.buttonStyle(.bordered)
+                            }
+                            .font(.system(size: 13)).padding(.horizontal, 40)
+                        }
                         LazyVStack(alignment: .leading, spacing: 0) {
-                            ForEach(Array(model.videos.enumerated()), id: \.element.id) { i, v in
+                            ForEach(Array(model.listVideos.enumerated()), id: \.element.id) { i, v in
                                 PlaylistRow(video: v, number: i + 1) { browser.playFromPlaylist(v) }
                                     .id(v.id)
                                     .onAppear { if trigger.contains(v.id) { loadNext() } }
                             }
                         }
                         .padding(.horizontal, 28)   // o realce sai da margem; os números ficam alinhados com a capa
+                        }
                         nextPageSpinner
                     } else if case .search(let q) = page {
                         searchResults(browser.searchLayout(q, columns: columnCount))
