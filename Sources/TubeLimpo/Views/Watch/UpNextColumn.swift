@@ -142,10 +142,10 @@ struct UpNextRow: View {
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(isCurrent ? Color.accentColor : .secondary)
                     .frame(width: 20)
-                    .padding(.top, 30)
+                    .padding(.top, 28)
                 }
                 Color.clear
-                    .frame(width: 144, height: 81)
+                    .frame(width: 136, height: 76.5)
                     .overlay { RemoteImage(urls: video.thumbnailURLs, maxPixel: 288) }
                     .overlay(alignment: .bottomTrailing) {
                         if let b = video.badge { ThumbBadge(text: b, small: true) }
@@ -156,7 +156,7 @@ struct UpNextRow: View {
                     Text(video.title)
                         .font(.system(size: 13, weight: .semibold))
                         .lineSpacing(1)
-                        .lineLimit(2)
+                        .lineLimit(3)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(video.channel)
                             .font(.system(size: 12))
@@ -164,15 +164,16 @@ struct UpNextRow: View {
                             .lineLimit(1)
                             .modifier(OpensChannel(video: video))
                         if !video.meta.isEmpty {
-                            Text(video.meta).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+                            Text(HomeFeed.rowStats(video.meta)).accessibilityLabel(video.meta)
+                                .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                         }
                     }
+                    .padding(.trailing, hover.on && !isCurrent ? 18 : 0)   // o ⋮ aparece aqui em baixo: o título usa a largura toda
                 }
-                .padding(.trailing, isCurrent ? 0 : 18)   // o ⋮ fica por cima deste espaço (a coluna era estreita para o título)
                 Spacer(minLength: 0)
             }
-            .overlay(alignment: .topTrailing) {
-                if !isCurrent { VideoMoreButton(video: video, queued: queued, visible: hover.on).offset(x: 8, y: -4) }
+            .overlay(alignment: .bottomTrailing) {
+                if !isCurrent { VideoMoreButton(video: video, queued: queued, visible: hover.on, restOpacity: 0).offset(x: 8, y: 4) }
             }
             .padding(8)
             .background(isCurrent ? Color.accentColor.opacity(0.14) : .primary.opacity(hover.on ? 0.06 : 0),

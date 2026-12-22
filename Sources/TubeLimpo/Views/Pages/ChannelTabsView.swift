@@ -215,6 +215,9 @@ private struct ChannelShelf: View {
     @EnvironmentObject var browser: Browser
     let section: ChannelSection
     let row: Int
+    @Environment(\.pageChannel) private var pageChannel
+    /// Filas com vídeos de outros canais mostram o nome em todos, para os cartões ficarem iguais
+    private var ownChannel: String? { pageChannel.flatMap { p in section.videos.allSatisfy { $0.isFrom(p) } ? p : nil } }
 
     /// Coluna escolhida com as setas, se for nesta fila
     private var selectedCol: Int? { browser.keyPosition?.row == row && browser.keySelection != nil ? browser.keyPosition?.col : nil }
@@ -228,11 +231,11 @@ private struct ChannelShelf: View {
                     .lineLimit(1)
                     .padding(.horizontal, 40)
             }
-            ArrowScrollRow(count: section.videos.count, arrowBottomPadding: section.shorts ? 50 : 64, selected: selectedCol) { i in
+            ArrowScrollRow(count: section.videos.count, arrowBottomPadding: section.shorts ? 50 : ownChannel == nil ? 64 : 48, selected: selectedCol) { i in
                 if section.shorts {
                     ShortTile(video: section.videos[i], width: 180) { browser.openShorts(section.videos, at: i) }
                 } else {
-                    VideoCard(video: section.videos[i], width: 300)
+                    VideoCard(video: section.videos[i], width: 300).environment(\.pageChannel, ownChannel)
                 }
             }
         }

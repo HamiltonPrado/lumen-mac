@@ -156,9 +156,15 @@ struct NativePageView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width.value = $0 }
         // Subscrições e canais: os vídeos já vistos ficam apagados, para os novos saltarem à vista
         .environment(\.dimWatched, page.dimsWatched)
+        .environment(\.pageChannel, pageChannel)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.appBackground)
+    }
+
+    private var pageChannel: String? {
+        guard case .channel = page else { return nil }
+        return model.channel?.title ?? page.title
     }
 
     private var columnCount: Int { max(1, Int((pageWidth - 80 + 24) / (260 + 24))) }

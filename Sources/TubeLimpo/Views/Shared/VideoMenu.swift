@@ -100,6 +100,8 @@ struct VideoMoreButton: View {
     let video: Video
     var queued = false
     let visible: Bool
+    /// Em repouso: discreto nos cartões, escondido nas listas apertadas ("A seguir")
+    var restOpacity = 0.6
     @StateObject private var hover = HoverState()
 
     var body: some View {
@@ -110,7 +112,7 @@ struct VideoMoreButton: View {
             .frame(width: 28, height: 28)
             .background(.primary.opacity(hover.on ? 0.1 : 0), in: Circle())
             .contentShape(Circle())
-            .opacity(visible || hover.on ? 1 : 0.6)   // sempre visível; mais forte ao passar o rato
+            .opacity(visible || hover.on ? 1 : restOpacity)
             .onHover { h in withAnimation(.smooth(duration: 0.15)) { hover.on = h } }
             .highPriorityGesture(TapGesture().onEnded { VideoMenu.popUp(video, browser, queued: queued) })
             .help("Mais opções")

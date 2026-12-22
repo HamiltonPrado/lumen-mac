@@ -75,6 +75,20 @@ struct ParsingTests {
         #expect(HealthReport.glued("@canal123 · 21,5 M") == nil, "nomes de canais com números não são erro")
     }
 
+    @Test("Cartões: visualizações curtas para a data caber")
+    func cardStats() {
+        #expect(HomeFeed.cardStats("1,9 milhões de visualizações · há 2 dias") == "1,9 M · há 2 dias")
+        #expect(HomeFeed.cardStats("1 milhão de visualizações · há 1 ano") == "1 M · há 1 ano")
+        #expect(HomeFeed.cardStats("38 mil visualizações · Transmitido há 3 h") == "38 mil · Transmitido há 3 h")
+        #expect(HomeFeed.cardStats("2,3 millones de visualizaciones · hace 4 días") == "2,3 M · hace 4 días")
+        #expect(HomeFeed.cardStats("5,3 millions de vues · il y a 1 mois") == "5,3 M · il y a 1 mois")
+        #expect(HomeFeed.cardStats("1.2M views · 3 days ago") == "1.2M · 3 days ago")
+        #expect(HomeFeed.rowStats("61 mil visualizações · Transmitido há 2 dias") == "61 mil · há 2 dias")
+        #expect(HomeFeed.rowStats("1.2M views · Streamed 3 days ago") == "1.2M · 3 days ago")
+        #expect(HomeFeed.cardStats("200 a ver") == "200 a ver")
+        #expect(HomeFeed.cardStats("5 milhões de visualizações") == "5 milhões de visualizações", "sem data fica por extenso")
+    }
+
     @Test("Short: visualizações no formato novo (secondRow) e no antigo")
     func shortViews() {
         func root(_ overlay: [String: Any]) -> [String: Any] {

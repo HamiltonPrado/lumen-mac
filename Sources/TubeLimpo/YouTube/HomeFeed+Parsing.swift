@@ -369,6 +369,20 @@ extension HomeFeed {
                                       options: [.regularExpression, .caseInsensitive])
     }
 
+    /// Para os cartões: "1,9 milhões de visualizações · há 2 dias" → "1,9 M · há 2 dias" (a data ficava cortada)
+    static func cardStats(_ s: String) -> String {
+        let short = shortViews(s)
+        guard short.contains(" · ") else { return short }
+        return short.replacingOccurrences(of: #"^(\d[\d.,]*)\s+(milh(ão|ões)|mill(ón|ones)|millions?)(?=\s+·)"#, with: "$1 M",
+                                          options: [.regularExpression, .caseInsensitive])
+    }
+
+    /// Para listas estreitas ("A seguir"): também sem "Transmitido", que empurrava a data para fora
+    static func rowStats(_ s: String) -> String {
+        cardStats(s).replacingOccurrences(of: #"(?<=· )(Transmitid[oa]( em direto)?|Streamed|Emitido|Diffusé)\s+"#, with: "",
+                                          options: [.regularExpression, .caseInsensitive])
+    }
+
     /// Resposta de reel/reel_watch_sequence: só os ids (o título chega quando o Short abre) e o token seguinte
     static func parseShortsSequence(_ root: Any) -> (videos: [Video], next: String?) {
         let entries = (root as? [String: Any])?["entries"] as? [Any] ?? []

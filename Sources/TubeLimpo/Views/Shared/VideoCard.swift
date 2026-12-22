@@ -10,6 +10,9 @@ struct VideoCard: View {
     @StateObject private var hover = HoverState()
     @Environment(\.dimWatched) private var dimWatched
     @Environment(\.keyRowActive) private var keyRowActive
+    @Environment(\.pageChannel) private var pageChannel
+    /// Na página do próprio canal a foto e o nome já estão no topo: não se repetem em cada cartão
+    private var ownChannel: Bool { pageChannel.map { video.isFrom($0) } ?? false }
     /// Já visto, numa página de novidades: mais apagado (volta ao normal com o rato por cima)
     private var faded: Bool { dimWatched && video.playlistId == nil && video.watched && !hover.on && !keySelected }
 
@@ -19,7 +22,7 @@ struct VideoCard: View {
                 thumbnail
                 HStack(alignment: .top, spacing: 8) {
                     // nas playlists sem foto não se mostra a inicial (era sempre a da própria pessoa)
-                    if video.avatar != nil || (!video.channel.isEmpty && !isPlaylist) {
+                    if !ownChannel, video.avatar != nil || (!video.channel.isEmpty && !isPlaylist) {
                         ChannelAvatar(url: video.avatar, name: video.channel, size: AvatarSize.card, channelPath: video.channelPath)
                             .modifier(OpensChannel(video: video))
                     }
@@ -28,7 +31,7 @@ struct VideoCard: View {
                     // todos os cartões com a mesma altura (as filas não encolhem a miniatura), mas a sobra
                     // dos títulos curtos fica no fundo e não entre o título e o canal
                     ZStack(alignment: .topLeading) {
-                    VideoCardTextReserve().hidden()
+                    VideoCardTextReserve(channel: pageChannel == nil).hidden()
                     VStack(alignment: .leading, spacing: 5) {
                         Text(video.title)
                             .font(.system(size: 15, weight: .semibold))
@@ -36,7 +39,7 @@ struct VideoCard: View {
                             .lineLimit(2)
                             .foregroundStyle(.primary)
                         VStack(alignment: .leading, spacing: 2) {
-                        if !video.channel.isEmpty {
+                        if !video.channel.isEmpty, !ownChannel {
                             Text(video.channel)
                                 .font(.system(size: 13))
                                 .foregroundStyle(.secondary)
@@ -44,7 +47,8 @@ struct VideoCard: View {
                                 .modifier(OpensChannel(video: video))
                         }
                         if !video.meta.isEmpty {
-                            Text(video.meta)
+                            Text(HomeFeed.cardStats(video.meta))
+                                .accessibilityLabel(video.meta)
                                 .font(.system(size: 13))
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
@@ -342,11 +346,12 @@ struct HoverFrames: View {
 
 /// A altura do texto de um cartão com título de duas linhas, canal e dados (só para medir)
 private struct VideoCardTextReserve: View {
+    let channel: Bool
     var body: some View {
         VStack(alignment: .leading, spacing: 5) {
             Text(verbatim: "A\nA").font(.system(size: 15, weight: .semibold)).lineSpacing(1.5)
             VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: "A").font(.system(size: 13))
+                if channel { Text(verbatim: "A").font(.system(size: 13)) }
                 Text(verbatim: "A").font(.system(size: 13))
             }
         }
@@ -357,6 +362,8 @@ private struct VideoCardTextReserve: View {
 /// Vídeos que já viste (barra vermelha do YouTube ou tempo guardado neste Mac a 90% ou mais)
 extension Video {
     @MainActor var watched: Bool { (progress ?? ResumeStore.fraction(id) ?? 0) >= 0.9 }
+    /// Deste canal (sem nome também conta: nas páginas de canal o YouTube nem sempre o manda)
+    func isFrom(_ name: String) -> Bool { channel.isEmpty || channel.localizedCaseInsensitiveCompare(name) == .orderedSame }
 }
 
 /// Liga nas páginas onde se procuram vídeos novos (Subscrições, canais): os já vistos ficam apagados
@@ -367,6 +374,14 @@ extension EnvironmentValues {
     var keyRowActive: Bool {
         get { self[KeyRowActiveKey.self] }
         set { self[KeyRowActiveKey.self] = newValue }
+    }
+}
+/// O canal da página aberta (nil fora das páginas de canal)
+private struct PageChannelKey: EnvironmentKey { static let defaultValue: String? = nil }
+extension EnvironmentValues {
+    var pageChannel: String? {
+        get { self[PageChannelKey.self] }
+        set { self[PageChannelKey.self] = newValue }
     }
 }
 extension EnvironmentValues {
