@@ -336,7 +336,7 @@ extension Browser {
         lightVideo != nil ? nextVideo != nil : !userQueue.isEmpty || castQueue.drop { $0.id != castVideo?.id }.count > 1
     }
 
-    /// Volume da TV (0…100). Ao arrastar, só segue o último valor de cada décimo de segundo.
+    /// Volume da TV (0…100). Ao arrastar, juntam-se os valores (e a sessão só manda o último que estiver à espera).
     func castSetVolume(_ v: Int) {
         guard castSession != nil else { return }
         let v = min(100, max(0, v))
@@ -344,7 +344,7 @@ extension Browser {
         castVolumeHeldUntil = Date().addingTimeInterval(1.5)   // as confirmações atrasadas faziam a barra saltar
         guard castVolumeTask == nil else { return }
         castVolumeTask = Task {
-            try? await Task.sleep(for: .milliseconds(120))
+            try? await Task.sleep(for: .milliseconds(40))
             castVolumeTask = nil
             guard let s = castSession, let now = castState.volume else { return }
             await s.send("setVolume", ["volume": String(now)])

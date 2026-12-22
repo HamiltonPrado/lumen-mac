@@ -747,6 +747,21 @@ struct CastTests {
         s.apply(m("loungeScreenDisconnected", [:])); #expect(s.closed)
     }
 
+    @Test("Os pedidos à TV levam o Origin (sem ele a LG responde 403)")
+    func origin() throws {
+        let r = DIALDiscovery.appRequest(try #require(URL(string: "http://192.0.2.1:36866/apps/YouTube")), timeout: 3)
+        #expect(r.value(forHTTPHeaderField: "Origin") == "https://www.youtube.com")
+    }
+
+    @Test("Comandos seguidos: só vai o que ainda interessa")
+    func replaced() {
+        #expect(LoungeSession.replaced(by: "pause").contains("play"))
+        #expect(LoungeSession.replaced(by: "seekTo") == ["seekTo"])
+        #expect(LoungeSession.replaced(by: "setPlaylist").contains("seekTo"))
+        #expect(!LoungeSession.replaced(by: "setPlaylist").contains("setVolume"))
+        #expect(LoungeSession.replaced(by: "skipAd").isEmpty)
+    }
+
     @Test("A mesma TV não aparece duas vezes")
     func merge() {
         let saved = [CastScreen(name: "Sala", screenId: "s1", appURL: "http://tv/YouTube"), CastScreen(name: "Quarto", screenId: "s2", appURL: nil)]

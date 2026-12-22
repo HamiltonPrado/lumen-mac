@@ -65,7 +65,7 @@ extension Browser {
     private func castSimSteps(_ i: Int) {
         func video(_ id: String, _ t: String) -> Video { Video(id: id, playlistId: nil, title: t, channel: "", meta: "", badge: "1:00", thumbnail: nil, avatar: nil, progress: nil) }
         func remote(_ q: String) {
-            guard let u = URL(string: LoungeAPI.base.replacingOccurrences(of: "/api/lounge", with: "/tv?cmd=") + q) else { return }
+            guard LoungeAPI.base.contains("127.0.0.1"), let u = URL(string: LoungeAPI.base.replacingOccurrences(of: "/api/lounge", with: "/tv?cmd=") + q) else { return }
             Task {
                 guard let (d, _) = try? await URLSession.shared.data(from: u) else { return }
                 if q == "state" { print("CASTSIM   TV: \(String(data: d, encoding: .utf8) ?? "")"); fflush(stdout) }
@@ -75,7 +75,7 @@ extension Browser {
             print("CASTSIM \(i) \(s): \(castState.status) vídeo=\(castVideo?.id ?? "-") t=\(Int(castTime))/\(Int(castState.duration)) vol=\(castState.volume ?? -1) saltar=\(castState.canSkipAd) mac=\(lightVideo?.id ?? "-") fila=\(userQueue.count) ligado=\(castingTo != nil)")
         }
         switch i {
-        case 3: castTo(CastScreen(name: "TV da sala", screenId: "sim", appURL: nil), video: video("kJQP7kiw5Fk", "Despacito"))
+        case 3: castTo(CastScreen(name: "TV da sala", screenId: TestMode.value("CASTSCREEN") ?? "sim", appURL: nil), video: video("kJQP7kiw5Fk", "Despacito"))
         case 5: say("a tocar, no Início"); remote("pause")
         case 6: say("pausa no comando da TV"); remote("play")
         case 7: say("play no comando"); addToQueue(video("dQw4w9WgXcQ", "Never Gonna Give You Up")); castSeek(to: 57)
@@ -88,9 +88,10 @@ extension Browser {
         case 16: say("anúncio saltado"); showCastVideo()
         case 18: say("página do vídeo aberta sem recomeçar"); open(video("kJQP7kiw5Fk", "Despacito"))
         case 20: say("outro vídeo aberto no Mac → TV"); seek(by: 10)
-        case 21: say("avançar 10"); showHome()
-        case 22: say("de volta ao Início (mini=\(miniPlayer))"); remote("state"); remote("close")
-        case 24: say("YouTube fechado na TV")
+        case 21: say("avançar 10"); for _ in 0..<5 { castSeek(by: -5) }; castTogglePlay(); castTogglePlay()
+        case 22: say("5 recuos e pausa/play seguidos"); showHome()
+        case 23: say("de volta ao Início (mini=\(miniPlayer))"); remote("state"); remote("close")
+        case 25: say("YouTube fechado na TV")
         default: break
         }
         fflush(stdout)

@@ -98,15 +98,21 @@ class H(BaseHTTPRequestHandler):
         if u.path.endswith("get_screen_availability"): return self.reply(200, dict(screens=[dict(loungeToken="tok", status="online")]))
         with lock:
             if "SID" not in q:
-                session["n"] += 1; session["sid"] = f"sid{session['n']}"; log.append("connect")
+                session["rid"] = int(q["RID"]); session["n"] += 1; session["sid"] = f"sid{session['n']}"; log.append("connect")
                 base = [(0, "c", session["sid"]), (1, "S", "g1"), (2, "loungeStatus", dict(devices="[]"))]
                 if tv["ids"]: base.append((3, "nowPlaying", dict(info(), videoId=video())))
                 base.append((4, "onVolumeChanged", dict(volume=str(tv["volume"]), muted="false")))
                 del events[:]
                 return self.reply(200, frame(base), "text/plain")
             if q["SID"] != session["sid"]: return self.reply(400, b"Unknown SID", "text/plain")
+            if int(q["RID"]) != session["rid"] + 1:   # como o YouTube: os números não podem ter saltos
+                session["sid"] = None; lock.notify_all(); log.append("RID_OUTSIDE_WINDOW")
+                return self.reply(401, b"RID_OUTSIDE_WINDOW", "text/plain")
+            session["rid"] += 1
             if q.get("TYPE") == "terminate": log.append("terminate")
-            elif "req0__sc" in f: command(f["req0__sc"], {k[5:]: v for k, v in f.items() if k.startswith("req0_")})
+            for i in range(int(f.get("count", 0))):
+                p = f"req{i}_"
+                command(f[p + "_sc"], {k[len(p):]: v for k, v in f.items() if k.startswith(p)})
             return self.reply(200, b"[]", "text/plain")
 
     def do_GET(self):
