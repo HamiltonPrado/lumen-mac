@@ -29,7 +29,7 @@ struct NativePageView: View {
                         .tracking(-0.7)
                         .lineLimit(1)
                         .padding(.horizontal, 40)
-                    if page == .library, browser.home.loggedIn { LibraryShortcuts(model: model, compact: pageWidth < 860) }
+                    if page == .library, browser.home.loggedIn { LibraryShortcuts(model: model) }
                     if case .search = page { SearchFilterBar(filter: model.filter) }
                     if case .list(_, "/feed/history") = page { HistoryBar().padding(.horizontal, 40) }
                     if case .subscriptions = page, browser.home.loggedIn {
