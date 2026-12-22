@@ -61,6 +61,18 @@ extension AdBlock {
       if (window.top !== window && location.pathname.startsWith('/embed/')) {
         const P = () => document.getElementById('movie_player');
         const V = () => document.querySelector('video');
+        // qualidade preferida: aplicada mal o leitor existe, antes de o vídeo começar (depois, recomeçava do zero)
+        const wanted = (/^tlq=(\w+)$/.exec(window.name) || [])[1];
+        if (wanted) {
+          let tries = 0;
+          const early = setInterval(() => {
+            const p = P();
+            if (p && typeof p.setPlaybackQualityRange === 'function') {
+              try { p.setPlaybackQualityRange(wanted, wanted); } catch (_) {}
+              clearInterval(early);
+            } else if (++tries > 400) clearInterval(early);
+          }, 10);
+        }
         // volume do leitor (0–100) num atributo: o script que relata o estado corre num mundo isolado
         // e não vê as funções do leitor; o volume do <video> vem reduzido pela normalização de som
         setInterval(() => {

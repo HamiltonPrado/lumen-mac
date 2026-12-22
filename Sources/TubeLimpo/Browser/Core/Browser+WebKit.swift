@@ -13,15 +13,28 @@ extension Browser {
         playerFrame = nil   // o frame do vídeo anterior deixa de existir
         var src = "https://www.youtube.com/embed/\(videoId)?autoplay=1&rel=0&playsinline=1&modestbranding=1&controls=0&disablekb=1&fs=0&iv_load_policy=3&enablejsapi=1&origin=\(Self.lightOrigin)"
         if let playlistId { src += "&list=\(playlistId)" }
+        // a qualidade vai no nome do iframe: pedida só depois de começar, o YouTube recarregava o vídeo do zero
+        let quality = startQuality.map { "tlq=" + $0 } ?? ""
         let html = """
         <!doctype html><html><head><meta charset="utf-8">
         <meta name="referrer" content="strict-origin-when-cross-origin">
         <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}
         iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style></head>
-        <body><iframe src="\(src)" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+        <body><iframe name="\(quality)" src="\(src)" allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
         allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></body></html>
         """
         webView.loadHTMLString(html, baseURL: URL(string: Self.lightOrigin + "/watch/" + videoId))
+    }
+
+    static let qualityOrder = ["tiny", "small", "medium", "large", "hd720", "hd1080", "hd1440", "hd2160", "highres"]
+
+    /// A qualidade com que o vídeo deve começar (nil = automática)
+    var startQuality: String? {
+        if audioOnly { return "tiny" }   // só áudio: a imagem mais leve possível
+        let pref = UserDefaults.standard.string(forKey: Pref.preferredQuality) ?? "auto"
+        // Baixo consumo: no máximo 720p (menos descodificação e menos rede)
+        if ProcessInfo.processInfo.isLowPowerModeEnabled, !["tiny", "small", "medium", "large", "hd720"].contains(pref) { return "hd720" }
+        return Self.qualityOrder.contains(pref) ? pref : nil   // (vai para o HTML: só valores conhecidos)
     }
 
     func applyPrefs() {
@@ -196,16 +209,13 @@ extension Browser: WKScriptMessageHandler {
         if let body = message.body as? [String: Any], let q = body["quality"] as? String {
             let first = player.qualities.isEmpty
             player.applyQuality(q)
-            var pref = UserDefaults.standard.string(forKey: Pref.preferredQuality) ?? "auto"
-            // Baixo consumo: no máximo 720p (menos descodificação e menos rede)
-            if ProcessInfo.processInfo.isLowPowerModeEnabled, !["tiny", "small", "medium", "large", "hd720"].contains(pref) { pref = "hd720" }
-            if first, audioOnly, let low = lowestQuality {
-                setQuality(low)                                   // só áudio: a imagem mais leve possível
-            } else if first, pref != "auto", !player.qualities.isEmpty {
+            // já devia ter começado na qualidade certa: só se pede outra vez se não for a que está
+            if first, let want = startQuality, !player.qualities.isEmpty {
+                let order = Self.qualityOrder, cap = order.firstIndex(of: want) ?? order.count
                 // a melhor disponível que não passe da preferida
-                let order = ["tiny", "small", "medium", "large", "hd720", "hd1080", "hd1440", "hd2160", "highres"]
-                let cap = order.firstIndex(of: pref) ?? order.count
-                if let pick = player.qualities.first(where: { (order.firstIndex(of: $0) ?? 0) <= cap }) { setQuality(pick) }
+                let pick = player.qualities.first { (order.firstIndex(of: $0) ?? 0) <= cap } ?? (audioOnly ? lowestQuality : nil)
+                TestMode.log("QUALIDADE pedida=\(want) escolhida=\(pick ?? "-") atual=\(player.quality)")
+                if let pick, pick != player.quality { setQuality(pick) }
             }
             return
         }
