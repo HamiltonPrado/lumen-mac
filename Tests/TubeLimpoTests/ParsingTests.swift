@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Testing
 @testable import TubeLimpo
@@ -670,5 +671,38 @@ struct ListTests {
         #expect(NativePage.forPath("/playlist?si=1&list=WL")?.title == L("Ver mais tarde"))
         #expect(NativePage.forPath("/playlist?list=RDabc") == nil)
         #expect(NativePage.forPath("/playlist?list=PL%2F..%2Fx") == nil)
+    }
+}
+
+@Suite("Cor do vídeo e destaque")
+struct TintTests {
+    /// Imagem de uma cor, com um retângulo de outra
+    private func image(_ base: CGColor, _ patch: CGColor, _ part: CGFloat) -> CGImage {
+        let c = CGContext(data: nil, width: 64, height: 36, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue)!
+        c.setFillColor(base); c.fill(CGRect(x: 0, y: 0, width: 64, height: 36))
+        c.setFillColor(patch); c.fill(CGRect(x: 0, y: 0, width: 64 * part, height: 36))
+        return c.makeImage()!
+    }
+
+    @Test("A cor viva ganha ao cinzento; sem cor, nada")
+    func tint() throws {
+        let gray = CGColor(red: 0.5, green: 0.5, blue: 0.5, alpha: 1), blue = CGColor(red: 0.1, green: 0.2, blue: 0.9, alpha: 1)
+        let t = try #require(VideoTint(image(gray, blue, 0.3)))
+        #expect(abs(t.hue - 0.65) < 0.04 && t.saturation > 0.8)
+        #expect(VideoTint(image(gray, blue, 0)) == nil)
+        #expect(VideoTint(image(CGColor(red: 0, green: 0, blue: 0, alpha: 1), gray, 0.5)) == nil)
+        let red = try #require(VideoTint(image(CGColor(red: 0.9, green: 0.05, blue: 0.1, alpha: 1), gray, 0.2)))
+        #expect(red.hue > 0.95 || red.hue < 0.03)   // o vermelho está nas duas pontas da escala
+    }
+
+    @Test("Altura do destaque")
+    func hero() {
+        for card in [true, false] {
+            for window: CGFloat in [500, 700, 900, 1400] {
+                #expect(HeroStyle.compact.height(window: window, card: card) < HeroStyle.large.height(window: window, card: card))
+            }
+        }
+        #expect(HeroStyle.off.height(window: 900, card: true) == 0)
     }
 }

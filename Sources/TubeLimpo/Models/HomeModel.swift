@@ -57,6 +57,18 @@ final class HomeModel: ObservableObject {
 
     var currentHero: Video? { hero.indices.contains(heroIndex) ? hero[heroIndex] : nil }
 
+    /// O destaque tal como está nas definições (vazio se estiver desligado)
+    var shownHero: [Video] { HeroStyle.current == .off ? [] : hero }
+
+    /// Sem destaque, os vídeos dele abrem a fila "Para ti": senão as melhores sugestões desapareciam
+    var shownShelves: [Shelf] {
+        guard HeroStyle.current == .off, !hero.isEmpty else { return shelves }
+        guard allRows.contains(where: { $0.kind == .forYou }) else {
+            return [Shelf(kind: .forYou, title: L("Para ti"), videos: hero)] + shelves
+        }
+        return shelves.map { $0.kind == .forYou ? Shelf(kind: $0.kind, title: $0.title, videos: hero + $0.videos) : $0 }
+    }
+
     func loadIfNeeded(store: WKWebsiteDataStore) {
         if let lastLoad, Date().timeIntervalSince(lastLoad) < 300, phase == .loaded { return }
         load(store: store)
@@ -153,7 +165,7 @@ final class HomeModel: ObservableObject {
     /// Um "tique" do carrossel. Os testes chamam-no diretamente (`TL_TEST_ACTIVE` conta como app à frente).
     func autoAdvanceHero() {
         // a lista pode ter ficado vazia entretanto (mudar de conta, recarregar, esconder vídeos)
-        guard hero.count > 1, heroVisible, NSApp.isActive || TestMode.flag("ACTIVE"),
+        guard shownHero.count > 1, heroVisible, NSApp.isActive || TestMode.flag("ACTIVE"),
               !heroPaused, !userPaused, !autoPaused else { return }
         withAnimation(.easeInOut(duration: 0.8)) { heroIndex = (heroIndex + 1) % hero.count }
     }

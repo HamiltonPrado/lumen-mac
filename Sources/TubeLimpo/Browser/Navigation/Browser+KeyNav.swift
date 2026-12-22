@@ -7,7 +7,7 @@ extension Browser {
     func navigationRows() -> [[Video]] {
         if showingHome {
             if home.chipIndex > 0 { return home.chipVideos.chunked(gridColumns) }
-            return ([home.hero] + home.shelves.map(\.videos)).filter { !$0.isEmpty }
+            return ([home.shownHero] + home.shownShelves.map(\.videos)).filter { !$0.isEmpty }
         }
         guard let page = nativePage else { return [] }
         if case .search(let q) = page { return searchLayout(q, columns: gridColumns).rows(columns: gridColumns, shortColumns: shortColumns) }
@@ -28,7 +28,7 @@ extension Browser {
         let v = rows[r][c]
         keySelection = v.id
         keyPosition = KeyPosition(row: r, col: c)
-        if showingHome, home.chipIndex == 0, r == 0, home.hero.contains(where: { $0.id == v.id }) { home.showHero(c) }
+        if showingHome, home.chipIndex == 0, r == 0, home.shownHero.contains(where: { $0.id == v.id }) { home.showHero(c) }
     }
 
     /// Onde está o cartão escolhido: a posição guardada se ainda for esse vídeo; senão procura-o

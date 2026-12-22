@@ -6,6 +6,7 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject var browser: Browser
     @ObservedObject var home: HomeModel
+    @AppStorage(Pref.heroStyle, store: TestMode.defaults) private var heroStyle = HeroStyle.compact
 
     var body: some View {
         Group {
@@ -41,14 +42,15 @@ struct HomeView: View {
         ScrollViewReader { proxy in
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 40) {
+                if heroStyle == .off { Color.clear.frame(height: geo.safeAreaInsets.top - 24) }   // a página passa por baixo da barra
                 if home.phase == .loading {
-                    HeroPlaceholder(height: HeroCarousel.height(for: geo.size.height + geo.safeAreaInsets.top, card: false))
+                    if heroStyle != .off { HeroPlaceholder(height: heroStyle.height(window: geo.size.height + geo.safeAreaInsets.top, card: false)) }
                     ForEach(0..<2, id: \.self) { _ in ShelfPlaceholder() }
                 } else {
-                    if !home.hero.isEmpty { HeroCarousel(home: home, windowHeight: geo.size.height + geo.safeAreaInsets.top).id("topo") }
+                    if heroStyle != .off, !home.hero.isEmpty { HeroCarousel(home: home, style: heroStyle, windowHeight: geo.size.height + geo.safeAreaInsets.top).id("topo") }
                     if home.chips.count > 1 { ChipBar(home: home) }
                     if home.chipIndex == 0 {
-                        ForEach(home.shelves) { shelf in
+                        ForEach(home.shownShelves) { shelf in
                             ShelfRow(shelf: shelf).id("fila-" + shelf.kind.rawValue)
                         }
                     } else {
@@ -65,8 +67,8 @@ struct HomeView: View {
         .ignoresSafeArea(.container, edges: .top) // o destaque passa por baixo da barra de vidro
         .onChange(of: browser.keySelection) {
             guard let id = browser.keySelection else { return }
-            if home.hero.contains(where: { $0.id == id }) { withAnimation(.smooth) { proxy.scrollTo("topo", anchor: .top) } }
-            else if let s = home.shelves.first(where: { $0.videos.contains { $0.id == id } }) {
+            if home.shownHero.contains(where: { $0.id == id }) { withAnimation(.smooth) { proxy.scrollTo("topo", anchor: .top) } }
+            else if let s = home.shownShelves.first(where: { $0.videos.contains { $0.id == id } }) {
                 withAnimation(.smooth) { proxy.scrollTo("fila-" + s.kind.rawValue, anchor: .center) }
             }
         }

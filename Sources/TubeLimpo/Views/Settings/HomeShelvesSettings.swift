@@ -9,8 +9,20 @@ private final class ShelvesState: ObservableObject {
 
 struct HomeShelvesSettings: View {
     @StateObject private var state = ShelvesState()
+    @AppStorage(Pref.heroStyle, store: TestMode.defaults) private var hero = HeroStyle.compact
 
     var body: some View {
+        Section {
+            Picker("Tamanho do destaque", selection: $hero) {
+                ForEach(HeroStyle.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+        } header: {
+            SettingsHeader(title: "Destaque", symbol: "sparkles.tv.fill", color: .purple)
+        } footer: {
+            Text("Desligado, os vídeos do destaque passam para o princípio de «Para ti».")
+                .font(.system(size: 12)).foregroundStyle(.secondary)
+        }
         Section {
             ForEach(Array(state.layout.enumerated()), id: \.element.kind) { i, item in
                 HStack {

@@ -6,6 +6,7 @@ struct PlaybackSettings: View {
     @AppStorage(Pref.preferredQuality) private var quality = "auto"
     @AppStorage(Pref.captionsDefault) private var captions = "youtube"
     @AppStorage(Pref.miniPlayer) private var miniPlayer = true
+    @AppStorage(Pref.videoTint, store: TestMode.defaults) private var videoTint = true
 
     var body: some View {
         Form {
@@ -13,6 +14,10 @@ struct PlaybackSettings: View {
                 Toggle(isOn: $lightPlayer) {
                     Text("Leitor leve")
                     Text("Usa cerca de 3× menos memória: os vídeos abrem só com o leitor, sem o site completo.")
+                }
+                Toggle(isOn: $videoTint) {
+                    Text("Cor do vídeo no fundo")
+                    Text("A página do vídeo ganha um tom suave da miniatura.")
                 }
             } header: {
                 SettingsHeader(title: "Leitor", symbol: "play.rectangle.fill", color: .green)

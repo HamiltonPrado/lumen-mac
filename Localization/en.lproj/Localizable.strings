@@ -634,3 +634,10 @@
 "Tirar da lista" = "Remove from list";
 "Vídeos tirados de «Ver mais tarde»: %@" = "Videos removed from Watch later: %@";
 "Só foram tirados %@ de %@. Tenta outra vez." = "Only %@ of %@ were removed. Try again.";
+"Grande" = "Large";
+"Baixo" = "Low";
+"Tamanho do destaque" = "Banner size";
+"Destaque" = "Banner";
+"Desligado, os vídeos do destaque passam para o princípio de «Para ti»." = "When off, the banner’s videos move to the start of “For you”.";
+"Cor do vídeo no fundo" = "Video color in the background";
+"A página do vídeo ganha um tom suave da miniatura." = "The video page takes on a soft tint from the thumbnail.";

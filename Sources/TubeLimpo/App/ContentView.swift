@@ -184,6 +184,10 @@ struct ContentView: View {
         .animation(.smooth(duration: 0.25), value: showSidebar)
         .background((browser.playerFullscreen && browser.lightVideo != nil && !browser.miniPlayer
                      ? Color.black : Color.appBackground)
+                        .overlay {
+                            VideoTintBackground(video: browser.miniPlayer || browser.playerFullscreen || browser.shortsMode || browser.nativeVisible
+                                                ? nil : browser.lightVideo)
+                        }
                         .gesture(WindowDragGesture())   // o fundo vazio (à volta do vídeo) também arrasta a janela
                         .allowsWindowActivationEvents(true)
                         .ignoresSafeArea())   // ecrã inteiro: fundo preto

@@ -6,17 +6,14 @@ import SwiftUI
 struct HeroCarousel: View {
     @EnvironmentObject var browser: Browser
     @ObservedObject var home: HomeModel
-    /// Altura da janela: o destaque ocupa cerca de 60% dela (entre um mínimo e o tamanho cheio)
+    var style = HeroStyle.compact
+    /// Altura da janela: o destaque ocupa uma parte dela (ver HeroStyle)
     var windowHeight: CGFloat = 880
     @Environment(\.colorScheme) private var scheme
     /// No claro o destaque é um cartão com margens; no escuro ocupa a largura toda (app TV).
     private var card: Bool { scheme == .light }
 
-    static func height(for window: CGFloat, card: Bool) -> CGFloat {
-        let full: CGFloat = card ? 480 : 560
-        return min(full, max(card ? 240 : 280, window * (card ? 0.52 : 0.6)))
-    }
-    private var heroHeight: CGFloat { Self.height(for: windowHeight, card: card) }
+    private var heroHeight: CGFloat { style.height(window: windowHeight, card: card) }
     /// Destaque baixo (janelas pequenas): letra e margens mais pequenas
     private var compact: Bool { heroHeight < 420 }
 
@@ -24,7 +21,11 @@ struct HeroCarousel: View {
         GeometryReader { geo in
             let video = home.currentHero
             ZStack(alignment: .bottomLeading) {
-                if let video {
+                if let video, style == .compact {
+                    WideHeroImage(video: video, size: geo.size)
+                        .id(video.id)
+                        .transition(.opacity)
+                } else if let video {
                     RemoteImage(urls: [video.heroImage, video.heroFallback], maxPixel: 1920)
                         .modifier(SlowZoom())
                         .frame(width: geo.size.width, height: geo.size.height)
@@ -142,6 +143,56 @@ struct HeroCarousel: View {
         .padding(.horizontal, card ? 24 : 0)
         .padding(.top, card ? 64 : 0)
         .onHover { home.heroPaused = $0 }
+    }
+}
+
+/// Destaque baixo: a imagem inteira à direita e as cores dela, desfocadas, por trás do texto.
+/// (Esticada à largura toda, numa faixa tão baixa só se via uma tira do meio da miniatura.)
+private struct WideHeroImage: View {
+    let video: Video
+    let size: CGSize
+    @StateObject private var soft = SoftImage()
+
+    var body: some View {
+        ZStack(alignment: .trailing) {
+            Color.black
+            if let img = soft.image {
+                Image(nsImage: img).resizable().interpolation(.high).aspectRatio(contentMode: .fill)
+                    .frame(width: size.width, height: size.height)
+                    .opacity(0.6)
+                    .transition(.opacity)
+            }
+            RemoteImage(urls: [video.heroImage, video.heroFallback], maxPixel: 1280)
+                .modifier(SlowZoom())
+                .frame(width: min(size.width, size.height * 16 / 9), height: size.height)
+                .clipped()
+                .mask(LinearGradient(stops: [
+                    .init(color: .clear, location: 0),
+                    .init(color: .black.opacity(0.35), location: 0.14),
+                    .init(color: .black, location: 0.36),
+                ], startPoint: .leading, endPoint: .trailing))
+        }
+        .frame(width: size.width, height: size.height)
+        .clipped()
+        .task { await soft.load(video) }
+    }
+}
+
+/// Miniatura desfocada uma só vez, já pequena: mais leve do que um desfoque ao vivo na faixa toda
+@MainActor
+private final class SoftImage: ObservableObject {
+    @Published var image: NSImage?
+
+    func load(_ video: Video) async {
+        for url in video.thumbnailURLs {
+            guard let img = await ImageLoader.shared.image(url, maxPixel: 64) else { continue }
+            guard let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+            let source = CIImage(cgImage: cg)
+            let blurred = source.clampedToExtent().applyingGaussianBlur(sigma: 5).cropped(to: source.extent)
+            guard let out = CIContext().createCGImage(blurred, from: source.extent) else { return }
+            withAnimation(.easeOut(duration: 0.2)) { image = NSImage(cgImage: out, size: img.size) }
+            return
+        }
     }
 }
 

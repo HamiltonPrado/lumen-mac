@@ -634,3 +634,10 @@
 "Tirar da lista" = "Retirer de la liste";
 "Vídeos tirados de «Ver mais tarde»: %@" = "Vidéos retirées de « À regarder plus tard » : %@";
 "Só foram tirados %@ de %@. Tenta outra vez." = "Seules %@ sur %@ ont été retirées. Réessaie.";
+"Grande" = "Grande";
+"Baixo" = "Basse";
+"Tamanho do destaque" = "Taille de la bannière";
+"Destaque" = "Bannière";
+"Desligado, os vídeos do destaque passam para o princípio de «Para ti»." = "Désactivée, ses vidéos passent au début de « Pour vous ».";
+"Cor do vídeo no fundo" = "Couleur de la vidéo en arrière-plan";
+"A página do vídeo ganha um tom suave da miniatura." = "La page de la vidéo prend une teinte douce tirée de la miniature.";

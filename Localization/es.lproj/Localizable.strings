@@ -634,3 +634,10 @@
 "Tirar da lista" = "Quitar de la lista";
 "Vídeos tirados de «Ver mais tarde»: %@" = "Vídeos quitados de «Ver más tarde»: %@";
 "Só foram tirados %@ de %@. Tenta outra vez." = "Solo se quitaron %@ de %@. Inténtalo de nuevo.";
+"Grande" = "Grande";
+"Baixo" = "Bajo";
+"Tamanho do destaque" = "Tamaño del destacado";
+"Destaque" = "Destacado";
+"Desligado, os vídeos do destaque passam para o princípio de «Para ti»." = "Si está desactivado, los vídeos del destacado pasan al principio de «Para ti».";
+"Cor do vídeo no fundo" = "Color del vídeo en el fondo";
+"A página do vídeo ganha um tom suave da miniatura." = "La página del vídeo toma un tono suave de la miniatura.";
