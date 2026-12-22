@@ -11,17 +11,28 @@ extension Browser {
             playCurrentShort()
             return
         }
+        shorts.prepare()
         leaveNative()
         withAnimation(.smooth(duration: 0.3)) { shortsMode = true }
         let store = webView.configuration.websiteDataStore
         Task {
-            if await shorts.load(store: store) != nil { playCurrentShort() }
+            let first = await shorts.load(store: store)
+            guard shortsMode else { return }   // saiu antes de a lista chegar
+            if first != nil { playCurrentShort() }
             else { showToast(L("Não foi possível carregar Shorts")); exitShorts() }
         }
     }
 
     func nextShort() { moveShort(by: 1) }
     func previousShort() { moveShort(by: -1) }
+
+    func scrollShorts(_ dy: CGFloat, _ phase: ShortsScroll.Phase, at now: Double) {
+        switch shortsScroll.step(dy, phase, at: now) {
+        case 1: nextShort()
+        case -1: previousShort()
+        default: break
+        }
+    }
 
     func exitShorts() {
         withAnimation(.smooth(duration: 0.3)) { shortsMode = false }
@@ -42,6 +53,10 @@ extension Browser {
         guard let v = shorts.current else { return }
         shortsMode = true
         open(v)
+        // a capa do seguinte já fica pronta: a mudança não mostra preto
+        if shorts.items.indices.contains(shorts.index + 1), let u = shorts.items[shorts.index + 1].thumbnailURLs.first {
+            Task { _ = await ImageLoader.shared.image(u, maxPixel: 900) }
+        }
         pendingResume = nil; pendingResumeFraction = nil   // os Shorts começam sempre do início
     }
 }

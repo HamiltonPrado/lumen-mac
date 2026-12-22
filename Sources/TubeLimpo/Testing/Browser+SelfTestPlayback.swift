@@ -9,6 +9,19 @@ extension Browser {
         if env["TL_TEST_SHORTS"] == "1" {
             // ecrã dos Shorts: abre, passa ao seguinte (↓), outra vez, e volta (↑)
             if i == 1 { openShorts() }
+            if TestMode.flag("SHORTREPLIES"), i == 4, let r = comments.comments.first(where: { $0.replyCount > 0 }) { comments.toggleReplies(r) }
+            if TestMode.flag("SHORTLOOP") {   // no fim: repete ou passa ao seguinte, conforme a escolha
+                if i == 4 { if player.paused { togglePlay() } }
+                if i == 4, let f = playerFrame {
+                    webView.evaluateJavaScript("(() => { const v = document.querySelector('video'), p = document.getElementById('movie_player'); return JSON.stringify({loop: v && v.loop, getLoop: p && p.getLoopVideo ? p.getLoopVideo() : null, metodos: Object.keys(p || {}).filter(k => /loop/i.test(k)), src: location.search}) })()", in: f, in: .page) { r in
+                        print("SHORTLOOP leitor: \(r)"); fflush(stdout)
+                    }
+                }
+                if i == 5 { TestMode.defaults.set(true, forKey: Pref.shortsLoop); seek(to: player.duration - 2) }
+                if i == 8 { TestMode.defaults.set(false, forKey: Pref.shortsLoop); seek(to: player.duration - 2) }
+                if i >= 4 { print("SHORTLOOP \(i): repete=\(TestMode.defaults.bool(forKey: Pref.shortsLoop)) loop=\(player.loop) fim=\(player.ended) tratado=\(endedHandled) pos=\(shorts.index) t=\(Int(player.time))/\(Int(player.duration)) a tocar=\(!player.paused)"); fflush(stdout) }
+                return
+            }
             if env["TL_TEST_SHORTSEQ"] == "1", i == 5 {
                 // salta para perto do fim da lista: tem de ir buscar mais à sequência do YouTube
                 let store = webView.configuration.websiteDataStore
@@ -21,6 +34,14 @@ extension Browser {
             }
             if i == 7 || i == 10 { nextShort() }
             if i == 12 { previousShort() }
+            if i == 14 {   // um gesto do trackpad com inércia: só pode mudar um
+                let t = ProcessInfo.processInfo.systemUptime, before = shorts.index
+                scrollShorts(-5, .began, at: t)
+                for k in 1...10 { scrollShorts(-20, .changed, at: t + Double(k) * 0.02) }
+                scrollShorts(0, .ended, at: t + 0.3)
+                for k in 1...10 { scrollShorts(-30, .momentum, at: t + 0.3 + Double(k) * 0.02) }
+                Task { try? await Task.sleep(for: .seconds(1)); print("SHORTS gesto: \(before) → \(shorts.index)"); fflush(stdout) }
+            }
             if [4, 6, 9, 11, 13].contains(i) {
                 print("SHORTS i=\(i) modo=\(shortsMode) lista=\(shorts.items.count) pos=\(shorts.index) '\(lightVideo?.title.prefix(30) ?? "-")' canal='\(lightVideo?.channel ?? "-")' t=\(Int(player.time))/\(Int(player.duration)) a tocar=\(!player.paused)")
             }

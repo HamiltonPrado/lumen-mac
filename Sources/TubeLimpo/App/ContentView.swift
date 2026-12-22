@@ -49,7 +49,7 @@ struct ContentView: View {
                             .frame(maxWidth: fs ? .infinity : nil, maxHeight: fs ? .infinity : nil)
                             .allowsHitTesting(!browser.nativeVisible && !light && !mini) // leitor: os cliques são da app
                             .overlay {
-                                if shortsUI { ShortsOverlay(player: browser.player) }
+                                if shortsUI { ShortsOverlay(player: browser.player, shorts: browser.shorts) }
                                 else if light { PlayerOverlay(player: browser.player) }
                                 else if mini { MiniPlayerOverlay(player: browser.player, maxWidth: miniMax) }
                             }
@@ -61,7 +61,7 @@ struct ContentView: View {
                                         .allowsHitTesting(false)
                                 }
                             }
-                            .shadow(color: .black.opacity(mini ? 0.45 : (light && !fs ? 0.6 : 0)), radius: mini ? 24 : 30, y: mini ? 10 : 16)
+                            .shadow(color: .black.opacity(mini ? 0.45 : (shortsUI ? 0.28 : light && !fs ? 0.6 : 0)), radius: mini ? 24 : 30, y: mini ? 10 : 16)
                             .padding(.top, light && !fs ? 16 : 0)
                             .ignoresSafeArea(.container, edges: fs ? .all : ((light || mini) ? [] : .top))
                             .opacity(browser.nativeVisible && !mini ? 0 : 1)
@@ -87,7 +87,7 @@ struct ContentView: View {
                         }
                     }
                     if shortsUI, let v = browser.lightVideo {
-                        ShortsSidePanel(shorts: browser.shorts, video: v, height: shortSize.height)
+                        ShortsSidePanel(shorts: browser.shorts, video: v, height: shortSize.height, width: ShortsLayout.panelWidth(in: geo.size))
                             .transition(.opacity)
                     } else if light && layout.wide && !fs && browser.isLiveNow && browser.showLiveChat, let v = browser.lightVideo {
                         LiveChatColumn(videoId: v.id)
@@ -121,6 +121,8 @@ struct ContentView: View {
                 .animation(.smooth(duration: 0.3), value: fs)
                 .animation(.smooth(duration: 0.35), value: mini)
                 .animation(.smooth(duration: 0.3), value: shortsUI)
+
+                if browser.shortsMode, !browser.nativeVisible { ShortsLoading(shorts: browser.shorts, size: geo.size).zIndex(1) }
 
                 // mudar de separador: a página nova sobe ligeiramente e aparece; a antiga só desvanece
                 Group {

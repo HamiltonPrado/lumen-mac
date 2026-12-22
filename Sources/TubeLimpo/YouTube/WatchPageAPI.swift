@@ -76,6 +76,9 @@ enum CommentsAPI {
         }.value
     }
 
+    /// Página sem comentários, sem dono e sem motivo: não chegou inteira (não quer dizer "comentários desativados")
+    static func isIncomplete(_ p: Panel?, _ i: WatchInfo) -> Bool { p == nil && i.ownerName.isEmpty && i.unplayableReason == nil }
+
     /// Do HTML da página do vídeo para o painel de comentários e os detalhes (separado para os testes).
     static func parseWatchPage(_ html: String, videoId: String) -> (panel: Panel?, info: WatchInfo) {
         guard let root = HomeFeed.extractInitialData(html) else { return (nil, WatchInfo()) }

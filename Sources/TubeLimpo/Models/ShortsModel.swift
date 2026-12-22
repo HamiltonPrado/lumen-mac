@@ -9,11 +9,16 @@ final class ShortsModel: ObservableObject {
     @Published private(set) var loading = false
     @Published private(set) var failed = false
     private var nextToken: String?
+    /// Sentido da última mudança (a capa nova entra por baixo ou por cima)
+    private(set) var forward = true
     private var fetchingMore = false
 
     var current: Video? { items.indices.contains(index) ? items[index] : nil }
     var hasPrevious: Bool { index > 0 }
     var hasNext: Bool { index + 1 < items.count || nextToken != nil }
+
+    /// Vai abrir: o ecrã de carregamento aparece já, antes de o pedido começar
+    func prepare() { loading = true; failed = false }
 
     /// Começa uma lista nova (do Início, Subscrições e sequência do YouTube)
     func load(store: WKWebsiteDataStore) async -> Video? {
@@ -39,6 +44,7 @@ final class ShortsModel: ObservableObject {
         let target = index + d
         if target >= items.count { await fetchMore(store: store) }
         guard items.indices.contains(target) else { return nil }
+        forward = d > 0
         index = target
         if items.count - index <= 3 { Task { await fetchMore(store: store) } }   // vai buscando antes de chegar ao fim
         return current

@@ -84,6 +84,20 @@ extension Browser {
             if e.deltaX < 0 { self.goForward(); return nil }
             return e
         }
+        // Shorts: deslizar por cima do vídeo (ou das setas) muda de Short; o painel ao lado desliza normalmente
+        shortsScrollMonitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] e in
+            guard let self, self.shortsMode, !self.miniPlayer, self.lightVideo != nil,
+                  e.window === self.webView.window, e.window?.attachedSheet == nil else { return e }
+            let p = self.webView.convert(e.locationInWindow, from: nil)
+            let area = self.webView.bounds
+            guard p.x <= area.maxX + 24 + ShortsLayout.railWidth, p.y >= area.minY, p.y <= area.maxY else { return e }
+            let phase: ShortsScroll.Phase = !e.momentumPhase.isEmpty ? .momentum
+                : e.phase.contains(.began) ? .began
+                : e.phase.contains(.ended) || e.phase.contains(.cancelled) ? .ended
+                : e.phase.isEmpty ? .wheel : .changed
+            self.scrollShorts(e.scrollingDeltaY, phase, at: e.timestamp)
+            return nil
+        }
         let nc = NotificationCenter.default
         fullscreenObservers = [
             nc.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { [weak self] n in

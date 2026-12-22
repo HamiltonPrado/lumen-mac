@@ -38,7 +38,13 @@ final class CommentsModel: ObservableObject {
         replies = [:]; nextToken = nil; panel = nil; info = WatchInfo(); posting = nil
         Task {
             do {
-                let (pOpt, i) = try await CommentsAPI.watchPage(videoId: videoId, playlistId: playlistId)
+                var (pOpt, i) = try await CommentsAPI.watchPage(videoId: videoId, playlistId: playlistId)
+                if CommentsAPI.isIncomplete(pOpt, i) {   // o YouTube às vezes manda a página sem os dados: tenta outra vez
+                    try await Task.sleep(for: .seconds(1))
+                    guard gen == generation else { return }
+                    (pOpt, i) = try await CommentsAPI.watchPage(videoId: videoId, playlistId: playlistId)
+                    if CommentsAPI.isIncomplete(pOpt, i) { throw URLError(.cannotParseResponse) }
+                }
                 if gen == generation { withAnimation(.easeOut(duration: 0.2)) { info = i } }
                 guard let p = pOpt else {
                     if gen == generation { phase = .disabled }

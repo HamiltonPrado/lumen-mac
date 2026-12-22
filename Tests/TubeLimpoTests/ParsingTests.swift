@@ -307,6 +307,44 @@ struct FeaturesTests {
                     "file:///watch?v=\(id)", "javascript:alert(1)"] { #expect(l(bad) == nil, "\(bad)") }
     }
 
+    @Test("Deslizar nos Shorts: um gesto, um Short")
+    func shortsScroll() {
+        var s = ShortsScroll()
+        var steps = [s.step(-5, .began, at: 1)]
+        for k in 1...20 { steps.append(s.step(-20, .changed, at: 1 + Double(k) * 0.02)) }
+        steps.append(s.step(0, .ended, at: 1.5))
+        for k in 1...20 { steps.append(s.step(-40, .momentum, at: 1.5 + Double(k) * 0.02)) }
+        #expect(steps.filter { $0 == 1 }.count == 1 && steps.reduce(0, +) == 1)
+        // gesto para o outro lado, e um toque pequeno que não chega a mudar
+        _ = s.step(10, .began, at: 3)
+        #expect(s.step(50, .changed, at: 3.1) == -1)
+        _ = s.step(0, .ended, at: 3.2); _ = s.step(-5, .began, at: 4)
+        #expect(s.step(-10, .changed, at: 4.1) == 0)
+        // roda do rato: várias voltas seguidas contam como uma
+        var w = ShortsScroll()
+        #expect((0..<5).map { w.step(-1, .wheel, at: 10 + Double($0) * 0.05) } == [1, 0, 0, 0, 0])
+        #expect(w.step(1, .wheel, at: 11) == -1)
+    }
+
+    @Test("Shorts: o ecrã cabe na janela")
+    func shortsLayout() {
+        for (w, h) in [(760.0, 480.0), (900, 600), (1249, 870), (1470, 870), (2560, 1300)] {
+            let size = CGSize(width: w, height: h), p = ShortsLayout.playerSize(in: size), panel = ShortsLayout.panelWidth(in: size)
+            #expect(p.width + panel + ShortsLayout.railWidth + ShortsLayout.gap + 88 <= w, "\(w)×\(h)")
+            #expect(p.height <= max(360, h - 32) + 1)
+        }
+    }
+
+    @Test("Página de vídeo incompleta não é \"comentários desativados\"")
+    func incompleteWatchPage() {
+        let empty = CommentsAPI.parseWatchPage("<html></html>", videoId: "dQw4w9WgXcQ")
+        #expect(CommentsAPI.isIncomplete(empty.panel, empty.info))
+        var known = WatchInfo(); known.ownerName = "Canal"
+        #expect(!CommentsAPI.isIncomplete(nil, known))   // página inteira sem painel: aí sim, desativados
+        var blocked = WatchInfo(); blocked.unplayableReason = "Vídeo privado"
+        #expect(!CommentsAPI.isIncomplete(nil, blocked))
+    }
+
     @Test("Tempo num link")
     func linkSeconds() {
         #expect(Browser.seconds("90") == 90)

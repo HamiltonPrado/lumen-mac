@@ -159,7 +159,7 @@ extension Browser: WKScriptMessageHandler {
             }
             if player.ended, !endedHandled, lightVideo != nil, player.loopEnd == nil {   // com um troço a repetir, o fim não conta
                 endedHandled = true
-                if player.loop { seek(to: 0); playerCommand("play"); endedHandled = false }
+                if player.loop || shortsMode && TestMode.defaults.bool(forKey: Pref.shortsLoop) { seek(to: 0); playerCommand("play"); endedHandled = false }
                 else if shortsMode { nextShort() }   // Shorts: passa logo ao seguinte
                 else { handleEndedWithNext() }
             }

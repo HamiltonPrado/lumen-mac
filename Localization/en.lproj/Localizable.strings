@@ -587,3 +587,12 @@
 "Criar grupo" = "Create group";
 "Criar com 1 canal" = "Create with 1 channel";
 "Criar com %lld canais" = "Create with %lld channels";
+"Passar ao Short seguinte no fim" = "Go to the next Short at the end";
+"Repetir cada Short" = "Repeat each Short";
+"Cada Short repete" = "Each Short repeats";
+"No fim passa ao seguinte" = "Moves to the next one at the end";
+"A carregar Shorts" = "Loading Shorts";
+"deslizar sobre um Short" = "scroll over a Short";
+"Short seguinte / anterior" = "Next / previous Short";
+"Sem comentários neste Short" = "No comments on this Short";
+"Esconder" = "Hide";

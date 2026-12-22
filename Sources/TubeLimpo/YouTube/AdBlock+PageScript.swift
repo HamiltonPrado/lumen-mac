@@ -65,6 +65,9 @@ extension AdBlock {
         // e não vê as funções do leitor; o volume do <video> vem reduzido pela normalização de som
         setInterval(() => {
           const p = P();
+          // o YouTube põe os Shorts a repetir sozinhos e o fim nunca chegava à app: quem decide é ela
+          try { if (p && typeof p.getLoopVideo === 'function' && p.getLoopVideo()) p.setLoopVideo(false); } catch (_) {}
+          const lv = V(); if (lv && lv.loop) lv.loop = false;
           if (!p || typeof p.getVolume !== 'function') return;
           const el = document.documentElement;
           el.dataset.tlVol = String(p.getVolume());

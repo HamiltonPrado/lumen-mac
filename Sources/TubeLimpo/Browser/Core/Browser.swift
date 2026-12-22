@@ -78,6 +78,7 @@ final class Browser: NSObject, ObservableObject {
     /// Posição vertical do ecrã nativo à vista, e a de cada sítio quando se saiu dele (para o Voltar a repor)
     var scrollY: CGFloat = 0
     /// Depois de voltar ao início do troço repetido, ignora os relatórios atrasados
+    var shortsScroll = ShortsScroll()
     var loopHeldUntil = Date.distantPast
     /// Um link está por cima da janela, pronto a largar
     @Published var dropTargeted = false
@@ -104,6 +105,7 @@ final class Browser: NSObject, ObservableObject {
     var shortColumns = 6
     var keyMonitor: Any?
     var gestureMonitor: Any?
+    var shortsScrollMonitor: Any?
     var fullscreenObservers: [NSObjectProtocol] = []
 
     // MARK: - Vídeo aberto
