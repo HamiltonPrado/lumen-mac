@@ -95,7 +95,9 @@ struct HealthReport {
         func share(_ f: (Video) -> Bool) -> Double { Double(v.filter(f).count) / n }
         let titles = share { !$0.title.isEmpty }
         let channels = share { !$0.channel.isEmpty }
-        let metas = share { !$0.meta.isEmpty }
+        // os Mixes não têm visualizações nem data: num Início com muitos dava ✗ sem nada ter mudado
+        let plain = v.filter { $0.playlistId == nil }
+        let metas = plain.isEmpty ? 1 : Double(plain.filter { !$0.meta.isEmpty }.count) / Double(plain.count)
         let thumbs = share { $0.thumbnail != nil }
         let durations = share { ($0.badge ?? "").range(of: #"^\d{1,2}(:\d{2}){1,2}$"#, options: .regularExpression) != nil }
         let gluedMeta = v.first { HealthReport.glued($0.meta) != nil }
@@ -106,7 +108,7 @@ struct HealthReport {
         if thumbs < 0.95 { problems.append("miniaturas \(Int(thumbs * 100))%") }
         if durations < 0.4 { problems.append("durações \(Int(durations * 100))%") }
         if let g = gluedMeta { problems.append(personal ? "números colados" : "números colados: '\(g.meta)'") }
-        let summary = "\(v.count) vídeos · canais \(Int(channels * 100))% · durações \(Int(durations * 100))%"
+        let summary = "\(v.count) vídeos · canais \(Int(channels * 100))% · durações \(Int(durations * 100))% · com data \(Int(metas * 100))% de \(plain.count)"
         check(name, problems.isEmpty, problems.isEmpty ? summary : problems.joined(separator: ", "))
     }
 }

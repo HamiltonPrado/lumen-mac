@@ -774,4 +774,65 @@ struct CastTests {
         let m = CastScreen.merge(found: [CastScreen(name: "BRAVIA", screenId: "novo", appURL: "http://tv/YouTube")], saved: saved)
         #expect(m.map(\.name) == ["Sala", "Quarto"] && m[0].screenId == "novo")
     }
+
+    @Test("TV que mudou de porta: a mesma, com o endereço novo")
+    func mergePort() {
+        let saved = [CastScreen(name: "Sala", screenId: "s1", appURL: "http://10.0.0.5:1111/apps/YouTube")]
+        let l = CastScreen.merge(found: [CastScreen(name: "webOS", screenId: nil, appURL: "http://10.0.0.5:2222/apps/YouTube")], saved: saved)
+        #expect(l.count == 1 && l[0].name == "Sala" && l[0].screenId == "s1" && l[0].appURL?.contains(":2222/") == true)
+        // outra app do YouTube aberta no mesmo endereço, com o seu próprio id: não se confunde
+        #expect(CastScreen.merge(found: [CastScreen(name: "Outra", screenId: "s9", appURL: "http://10.0.0.5:2222/apps/YouTube")], saved: saved).count == 2)
+    }
+
+    @Test("Números absurdos da TV não fecham a app")
+    func hugeNumbers() {
+        var s = TVState()
+        s.apply(LoungeMessage(id: 1, name: "onStateChange", args: [["state": "1e30", "currentTime": "1e300", "duration": "nan"]]))
+        #expect(s.position < 1e9 && s.duration == 0)
+    }
+}
+
+@Suite("Revisão do código")
+struct ReviewTests {
+    @Test("Avisos: esquece os vídeos mais antigos, nunca os acabados de ver")
+    func notified() {
+        let known = (1...600).map { "v\($0)" }
+        let r = NewVideoNotifier.remember(["n1", "n2", "v600"], in: known)
+        #expect(r.count == 600 && r.suffix(3) == ["v600", "n2", "n1"])
+        #expect(!r.contains("v1") && !r.contains("v2") && r.contains("v3"))
+        #expect(NewVideoNotifier.remember(["a", "a"], in: []) == ["a"])
+    }
+
+    /// Corre o script verdadeiro numa pasta temporária, com um "open" que só escreve o que lhe pedem
+    private func swap(blocked: Bool) throws -> (version: String, opened: Bool) {
+        let fm = FileManager.default, d = fm.temporaryDirectory.appendingPathComponent("lumen-troca-\(UUID().uuidString)")
+        let apps = d.appendingPathComponent("apps"), old = apps.appendingPathComponent("App.app"), new = d.appendingPathComponent("novo/App.app")
+        for (u, v) in [(old, "1"), (new, "2")] {
+            try fm.createDirectory(at: u, withIntermediateDirectories: true)
+            try v.write(to: u.appendingPathComponent("v"), atomically: true, encoding: .utf8)
+        }
+        if blocked { try fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: apps.path) }
+        defer { try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: apps.path); try? fm.removeItem(at: d) }
+        let p = Process(), out = Pipe()
+        p.executableURL = URL(fileURLWithPath: "/bin/zsh")
+        p.arguments = ["-c", "open() { echo ABRIR }\n" + UpdateChecker.swapScript, "lumen-update", "999999", old.path, new.path]
+        p.standardOutput = out; p.standardError = Pipe()
+        try p.run(); p.waitUntilExit()
+        let text = String(data: out.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
+        return (try String(contentsOf: old.appendingPathComponent("v"), encoding: .utf8), text.contains("ABRIR"))
+    }
+
+    @Test("Atualizar: troca a app; se não puder, a antiga abre-se na mesma")
+    func update() throws {
+        #expect(try swap(blocked: false) == ("2", true))
+        #expect(try swap(blocked: true) == ("1", true))
+    }
+
+    @Test("Cookies de uma resposta")
+    func cookies() throws {
+        let u = try #require(URL(string: "https://www.youtube.com/x"))
+        let r = HTTPURLResponse(url: u, statusCode: 200, httpVersion: nil, headerFields: ["Set-Cookie": "A=1; Domain=.youtube.com; Path=/; Secure"])
+        #expect(HomeFeed.cookies(in: r).map(\.name) == ["A"])
+        #expect(HomeFeed.cookies(in: nil).isEmpty)
+    }
 }

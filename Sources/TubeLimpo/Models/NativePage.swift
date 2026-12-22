@@ -25,7 +25,7 @@ enum NativePage: Hashable {
         case .library: L("Biblioteca")
         case .list(let t, _): t
         case .search(let q): "“\(q)”"
-        case .channel(_, let name): name.isEmpty ? "Canal" : name
+        case .channel(_, let name): name.isEmpty ? L("Canal") : name
         }
     }
 
@@ -72,7 +72,7 @@ enum NativePage: Hashable {
         if base.hasPrefix("/channel/") || base.hasPrefix("/c/") || base.hasPrefix("/user/"), parts.count >= 2 {
             return .channel(path: "/" + parts[0] + "/" + parts[1], name: "")
         }
-        if base == "/gaming" { return .channel(path: "/gaming", name: "Jogos") }
+        if base == "/gaming" { return .channel(path: "/gaming", name: L("Jogos")) }
         // qualquer playlist; os Mixes ("RD…") não têm página: tocam
         if base == "/playlist", let id = URLComponents(string: path)?.queryItems?.first(where: { $0.name == "list" })?.value,
            Browser.isPlaylistId(id), !id.hasPrefix("RD") {
@@ -98,6 +98,7 @@ final class PageModel: ObservableObject {
     /// A ler a playlist inteira (para ordenar ou filtrar não chegam os primeiros 100)
     @Published private(set) var loadingAll = false
     private var loadAllRun = 0
+    private var loadRun = 0
     /// Biblioteca: "606 vídeos" em cada atalho
     @Published private(set) var libraryCounts: [Destination: String] = [:]
     /// Shorts da pesquisa: uma fila em "Tudo", a grelha inteira no filtro "Shorts"
@@ -209,6 +210,7 @@ final class PageModel: ObservableObject {
 
     /// Mudou de conta: esquece tudo
     func clearAll() {
+        loadRun += 1; loadAllRun += 1
         cache = [:]; videos = []; shorts = []; next = nil; playlist = nil; libraryCounts = [:]; shelves = []; channel = nil; channels = []; phase = .idle; current = ""; historyQuery = ""; channelFilter = nil; channelVideos = nil; channelCache = [:]; tabCache = [:]; clearTabs()
     }
 
@@ -314,7 +316,7 @@ final class PageModel: ObservableObject {
 
     private func clearTabs() {
         tabs = []; tab = ""; tabPages = [:]; channelResults = nil; channelQuery = ""; browseId = nil; searchParams = nil
-        failedTabs = []; searchingChannel = false; tabGeneration = [:]
+        failedTabs = []; searchingChannel = false; tabGeneration = [:]; sorting = false
     }
 
     private func saveTabs() {
@@ -348,9 +350,10 @@ final class PageModel: ObservableObject {
             loadingMore = false
             // entretanto mudou a ordenação: esta página era da lista antiga
             guard current == key, tabGeneration[name, default: 0] == gen, var p = tabPages[name] else { return }
+            guard let more else { return }   // falhou a rede: fica o token, para voltar a tentar
             let known = Set(p.videos.map(\.id))
-            p.videos += (more?.videos ?? []).filter { !known.contains($0.id) }
-            p.next = more?.next
+            p.videos += more.videos.filter { !known.contains($0.id) }
+            p.next = more.next
             tabPages[name] = p
             saveTabs()
         }
@@ -371,7 +374,9 @@ final class PageModel: ObservableObject {
             // carregou noutra ordenação entretanto: fica a mais recente
             guard current == key, tabGeneration[name, default: 0] == gen, var q = tabPages[name] else { return }
             sorting = false
-            q.videos = fresh?.videos ?? []; q.next = fresh?.next
+            // falhou: mostra "Tentar novamente" (antes dizia que o separador estava vazio)
+            guard let fresh else { tabPages[name] = nil; failedTabs.insert(name); return }
+            q.videos = fresh.videos; q.next = fresh.next
             withAnimation(.easeOut(duration: 0.2)) { tabPages[name] = q }
             saveTabs()
         }
@@ -448,6 +453,9 @@ final class PageModel: ObservableObject {
         if case .search = page { key += "|" + filter.code }
         let filter = self.filter
         loadAllRun += 1; loadingAll = false
+        historyQuery = ""   // a página abre sem pesquisa: a caixa também
+        loadRun += 1
+        let run = loadRun
         if key != current { listFilter = PlaylistFilter(); channelFilter = nil; channelVideos = nil; group = nil; groupMatcher = nil; clearTabs() }
         current = key
         if !force, let c = cache[key], Date().timeIntervalSince(c.date) < 300 {
@@ -507,7 +515,7 @@ final class PageModel: ObservableObject {
                 if let later, !later.isEmpty { rows.append(Shelf(kind: .watchLater, title: L("Ver mais tarde"), videos: Array(later.prefix(24)))) }
                 if let liked, !liked.isEmpty { rows.append(Shelf(kind: .liked, title: L("Vídeos de que gostei"), videos: Array(liked.prefix(24)))) }
             }
-            guard current == key else { return }
+            guard current == key, run == loadRun else { return }   // outra página, ou um pedido mais recente da mesma
             if !ok { phase = .failed(L("Verifica a ligação à Internet e tenta novamente.")); return }
             withAnimation(.easeOut(duration: 0.25)) {
                 videos = v; shelves = rows; channel = info; shorts = short; next = more; playlist = list; phase = .loaded

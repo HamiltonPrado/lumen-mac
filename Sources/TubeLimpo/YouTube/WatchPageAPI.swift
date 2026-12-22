@@ -100,7 +100,7 @@ enum CommentsAPI {
                     if let t = it["title"] as? String, let tok = J.first("token", in: it) as? String { sorts.append((t, tok)) }
                 }
             }
-            if sorts.isEmpty, let tok = J.first("token", in: e) as? String { sorts = [("Principais", tok)] }
+            if sorts.isEmpty, let tok = J.first("token", in: e) as? String { sorts = [(L("Principais"), tok)] }
             return (Panel(count: count, sorts: sorts, clientVersion: version), info)
         }
         return (nil, info) // sem painel: comentários desativados
@@ -227,7 +227,9 @@ enum CommentsAPI {
             "continuation": token,
         ]
         req.httpBody = try JSONSerialization.data(withJSONObject: body)
-        let (data, _) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        // um erro do YouTube não quer dizer "comentários desativados"
+        guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
         return await Task.detached(priority: .userInitiated) { parse(data) }.value
     }
 

@@ -1,4 +1,5 @@
 import Foundation
+import os
 import WebKit
 
 /// Lê os feeds do YouTube sem abrir o site: um pedido HTTP com os cookies da sessão
@@ -54,7 +55,17 @@ enum HomeFeed {
     }
 
     /// Versão do cliente web do YouTube (lida das páginas; usada nos pedidos à API interna)
-    nonisolated(unsafe) static var clientVersion = "2.20261125.00.00"
+    static var clientVersion: String {
+        get { shared.withLock { $0.version } }
+        set { shared.withLock { $0.version = newValue } }
+    }
+
+    /// Lido e escrito por vários pedidos ao mesmo tempo: sem o cadeado, uma leitura a meio da escrita podia fechar a app
+    static let shared = OSAllocatedUnfairLock(initialState: Shared())
+    struct Shared: Sendable {
+        var version = "2.20261125.00.00"
+        var cookieSink: (@Sendable ([HTTPCookie]) -> Void)?
+    }
 
     /// Categoria do Início ("Música", "Podcasts"…) com o token que a carrega
     struct Chip: Sendable, Hashable { let title: String; let token: String? }

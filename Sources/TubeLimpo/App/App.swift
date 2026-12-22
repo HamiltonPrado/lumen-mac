@@ -9,8 +9,16 @@ struct TubeLimpoApp: App {
     @AppStorage(Pref.menuBarPlayer) private var menuBarPlayer = false
     @AppStorage(Pref.sidebar, store: TestMode.defaults) private var sidebar = false
 
+    @Environment(\.openWindow) private var openWindow
+
     var body: some Scene {
-        WindowGroup {
+        // aqui e não numa janela: serve também quando a app arrancou sem nenhuma
+        background.openMain = { [openWindow] in openWindow(id: "main") }
+        return scenes
+    }
+
+    @SceneBuilder private var scenes: some Scene {
+        WindowGroup(id: "main") {
             ContentView()
                 .environmentObject(browser)
                 // links lumen:// vão para a janela que já existe (sem isto o SwiftUI abre outra)
@@ -19,6 +27,9 @@ struct TubeLimpoApp: App {
                 .onAppear { Appearance.apply() }
         }
         .defaultSize(width: 1380, height: 880)
+        // o tamanho e a posição guarda-os a app (WindowMemory). O macOS lembrava-se também de a janela estar
+        // fechada, e o Lumen podia abrir sem janela nenhuma
+        .restorationBehavior(.disabled)
         .windowToolbarStyle(.unified)
         .commands {
             CommandGroup(replacing: .newItem) {}

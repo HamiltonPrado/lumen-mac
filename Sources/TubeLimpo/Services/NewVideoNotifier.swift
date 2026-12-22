@@ -68,19 +68,31 @@ final class NewVideoNotifier: NSObject, UNUserNotificationCenterDelegate {
             let (cookie, loggedIn) = await HomeFeed.cookieHeader(from: store)
             guard loggedIn, let feed = try? await HomeFeed.fetch(path: "/feed/subscriptions", cookie: cookie),
                   let bell = await self.bellChannels(store) else { return }
-            var seen = Set(defaults.stringArray(forKey: seenKey) ?? [])
+            // mudou de conta enquanto se esperava: esta lista já não interessa
+            guard store === browser?.webView.configuration.websiteDataStore else { self.bell = nil; return }
+            let known = defaults.stringArray(forKey: seenKey) ?? [], seen = Set(known)
             let firstRun = seen.isEmpty
             let fresh = feed.filter { v in
                 !seen.contains(v.id) && v.playlistId == nil && bell.contains(v) && !ChannelBlocklist.shared.isBlocked(v) && Self.isRecent(v)
             }
-            seen.formUnion(feed.map(\.id))
-            defaults.set(Array(seen.suffix(600)), forKey: seenKey)
+            defaults.set(Self.remember(feed.map(\.id), in: known), forKey: seenKey)
             TestMode.log("NOTIFY feed=\(feed.count) sininho=\(bell.count) novos=\(fresh.count) primeira=\(firstRun)")
             guard !firstRun, !fresh.isEmpty else { return }   // na primeira vez só aprende o que já existe
             for v in fresh.prefix(4) { await post(v) }
             if fresh.count > 4 { await postSummary(fresh.count - 4) }
         }
     }
+
+    /// Os vídeos já vistos pelo Lumen, do mais antigo para o mais recente: ao passar do limite saem os mais antigos
+    /// (antes saíam uns ao acaso, e um vídeo podia ser avisado outra vez)
+    nonisolated static func remember(_ feed: [String], in known: [String], limit: Int = 600) -> [String] {
+        let now = Set(feed)
+        var seen = Set<String>()
+        return Array((known.filter { !now.contains($0) } + feed.reversed()).filter { seen.insert($0).inserted }.suffix(limit))
+    }
+
+    /// Mudou de conta: os canais com sininho são outros
+    func accountChanged() { bell = nil }
 
     /// Publicado há minutos/horas, ou em direto agora ("há 2 horas", "hace 15 minutos", "il y a 3 heures")
     nonisolated static func isRecent(_ v: Video) -> Bool {
@@ -93,7 +105,7 @@ final class NewVideoNotifier: NSObject, UNUserNotificationCenterDelegate {
 
     private func post(_ v: Video) async {
         let c = UNMutableNotificationContent()
-        c.title = v.channel.isEmpty ? "Vídeo novo" : v.channel
+        c.title = v.channel.isEmpty ? L("Vídeo novo") : v.channel
         c.subtitle = v.badge == "EM DIRETO" ? L("Em direto agora") : ""
         c.body = v.title
         c.sound = .default
@@ -107,8 +119,8 @@ final class NewVideoNotifier: NSObject, UNUserNotificationCenterDelegate {
 
     private func postSummary(_ more: Int) async {
         let c = UNMutableNotificationContent()
-        c.title = "Subscrições"
-        c.body = more == 1 ? "E mais 1 vídeo novo" : "E mais \(more) vídeos novos"
+        c.title = L("Subscrições")
+        c.body = more == 1 ? L("E mais 1 vídeo novo") : L("E mais %lld vídeos novos", more)
         c.threadIdentifier = "lumen.subs"
         c.userInfo = ["open": "subscriptions"]
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))

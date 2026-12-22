@@ -19,15 +19,18 @@ extension HomeFeed {
 
     /// Para onde vão os cookies que o YouTube devolve nos pedidos com sessão (o Browser liga isto
     /// ao WKWebsiteDataStore). Sem isto, os cookies renovados perdiam-se e a sessão acabava por expirar.
-    nonisolated(unsafe) static var cookieSink: (@Sendable ([HTTPCookie]) -> Void)?
+    static var cookieSink: (@Sendable ([HTTPCookie]) -> Void)? {
+        get { shared.withLock { $0.cookieSink } }
+        set { shared.withLock { $0.cookieSink = newValue } }
+    }
 
-    nonisolated static func absorbCookies(_ resp: URLResponse?) {
-        guard let http = resp as? HTTPURLResponse, let url = http.url, let sink = cookieSink else { return }
+    /// Os cookies que vieram numa resposta
+    nonisolated static func cookies(in resp: URLResponse?) -> [HTTPCookie] {
+        guard let http = resp as? HTTPURLResponse, let url = http.url else { return [] }
         let headers = http.allHeaderFields.reduce(into: [String: String]()) { d, kv in
             if let k = kv.key as? String, let v = kv.value as? String { d[k] = v }
         }
-        let cookies = HTTPCookie.cookies(withResponseHeaderFields: headers, for: url)
-        if !cookies.isEmpty { sink(cookies) }
+        return HTTPCookie.cookies(withResponseHeaderFields: headers, for: url)
     }
 
     /// Pedido à API interna do YouTube (youtubei/v1/<endpoint>) com a sessão desta pessoa,
@@ -58,7 +61,8 @@ extension HomeFeed {
         full["context"] = ["client": ["clientName": "WEB", "clientVersion": clientVersion, "hl": youtubeLanguage.hl, "gl": youtubeLanguage.gl]]
         req.httpBody = try JSONSerialization.data(withJSONObject: full)
         let (data, resp) = try await URLSession.shared.data(for: req)
-        absorbCookies(resp)
+        // para o cofre desta conta, que pode não ser a que está em uso (os nomes e fotos das outras também se atualizam)
+        for c in Self.cookies(in: resp) { await store.httpCookieStore.setCookie(c) }
         if let h = resp as? HTTPURLResponse, !(200..<300).contains(h.statusCode) {
             throw URLError(.badServerResponse, userInfo: ["status": h.statusCode])
         }
@@ -75,6 +79,7 @@ extension HomeFeed {
 
     static func fetchRoot(path: String, cookie: String) async throws -> Any? {
         guard let url = youtubeURL(path) else { throw URLError(.badURL) }
+        let sink = cookieSink   // o da conta de agora: a resposta pode chegar já com outra conta em uso
         var req = URLRequest(url: url)
         req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         req.setValue(youtubeLanguage.accept, forHTTPHeaderField: "Accept-Language")
@@ -82,7 +87,7 @@ extension HomeFeed {
         req.httpShouldHandleCookies = false
         req.timeoutInterval = 20
         let (data, resp) = try await URLSession.shared.data(for: req)
-        if !cookie.isEmpty { absorbCookies(resp) }   // só com a sessão (os pedidos anónimos não mexem nela)
+        if !cookie.isEmpty { let new = cookies(in: resp); if !new.isEmpty { sink?(new) } }   // só com a sessão (os pedidos anónimos não mexem nela)
         return await Task.detached(priority: .userInitiated) {
             guard let html = String(data: data, encoding: .utf8) else { return nil }
             if let r = html.range(of: #""INNERTUBE_CONTEXT_CLIENT_VERSION":"([^"]+)""#, options: .regularExpression) {

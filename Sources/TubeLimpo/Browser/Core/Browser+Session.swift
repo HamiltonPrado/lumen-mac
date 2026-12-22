@@ -25,7 +25,10 @@ extension Browser {
         refreshSessionIfDue()
         // e depois a cada 3 horas enquanto a app estiver aberta
         Timer.scheduledTimer(withTimeInterval: 3 * 3600, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refreshSessionIfDue() }
+            Task { @MainActor in
+                self?.refreshSessionIfDue()
+                UpdateChecker.shared.checkIfDue()   // com a app aberta semanas a fio, só se via ao arrancar
+            }
         }
     }
 

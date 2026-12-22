@@ -111,7 +111,7 @@ extension Browser {
     func showUpcoming(countdown counting: Bool) {
         guard let next = nextVideo else { return }
         withAnimation(.smooth(duration: 0.3)) { upcoming = next; countdown = counting ? 5 : nil }
-        AccessibilityNotification.Announcement(counting ? "A seguir em 5 segundos: \(next.title)" : "A seguir: \(next.title)").post()
+        AccessibilityNotification.Announcement(counting ? L("A seguir em 5 segundos: %@", next.title) : L("A seguir: %@", next.title)).post()
         countdownTask?.cancel()
         guard counting else { return }
         countdownTask = Task { [weak self] in

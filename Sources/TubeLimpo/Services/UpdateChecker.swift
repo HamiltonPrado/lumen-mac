@@ -33,7 +33,6 @@ final class UpdateChecker: ObservableObject {
         checking = true
         Task {
             defer { checking = false }
-            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastKey)
             guard let u = URL(string: "https://api.github.com/repos/\(Self.repo)/releases/latest") else { return }
             var req = URLRequest(url: u, timeoutInterval: 10)
             req.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
@@ -46,6 +45,7 @@ final class UpdateChecker: ObservableObject {
                 if manual { alert(L("Não foi possível verificar"), L("Tenta mais tarde.")) }
                 return
             }
+            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastKey)   // só se deu: sem rede, tenta outra vez
             let version = tag.trimmingCharacters(in: CharacterSet(charactersIn: "vV"))
             let skipped = UserDefaults.standard.string(forKey: skipKey)
             if Self.isNewer(version, than: current), manual || skipped != version {
@@ -81,13 +81,13 @@ final class UpdateChecker: ObservableObject {
     /// (A app descarregada pela própria app não fica em "quarentena": não volta a pedir "Abrir na mesma".)
     func install() {
         guard let r = available, let dmg = r.dmg, installing == nil else { if let r = available { NSWorkspace.shared.open(r.url) }; return }
-        installing = "A descarregar…"
+        installing = L("A descarregar…")
         Task {
             do {
                 let staged = try await Self.download(dmg, expecting: r.version) { step in
                     Task { @MainActor in self.installing = step }
                 }
-                installing = "A instalar…"
+                installing = L("A instalar…")
                 try Self.relaunch(replacing: Bundle.main.bundleURL, with: staged)
                 NSApp.terminate(nil)
             } catch {
@@ -108,7 +108,7 @@ final class UpdateChecker: ObservableObject {
                                      step: @escaping @Sendable (String) -> Void) async throws -> URL {
         let (file, resp) = try await URLSession.shared.download(from: url)
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw UpdateError(message: L("O GitHub não deu o ficheiro.")) }
-        step("A verificar…")
+        step(L("A verificar…"))
         let work = FileManager.default.temporaryDirectory.appendingPathComponent("LumenUpdate-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         let mount = work.appendingPathComponent("disco")
@@ -128,22 +128,30 @@ final class UpdateChecker: ObservableObject {
         return staged
     }
 
+    /// Se a troca falhar (pasta sem permissão, disco cheio), a versão antiga volta ao sítio e abre-se na mesma
+    nonisolated static let swapScript = """
+        pid=$1 dest=$2 staged=$3 old="$2.antiga"
+        while kill -0 "$pid" 2>/dev/null; do sleep 0.3; done
+        rm -rf "$old"
+        if mv "$dest" "$old"; then
+          if mv "$staged" "$dest"; then
+            xattr -dr com.apple.quarantine "$dest" 2>/dev/null
+            rm -rf "$old"
+          else
+            rm -rf "$dest"
+            mv "$old" "$dest"
+          fi
+        fi
+        open "$dest"
+        """
+
     /// Um pequeno script espera que esta app feche, troca-a pela nova e abre-a.
     nonisolated static func relaunch(replacing current: URL, with staged: URL) throws {
         // os caminhos vão como argumentos ($1 $2 $3), nunca colados no texto do script
         let pid = String(ProcessInfo.processInfo.processIdentifier)
-        let script = """
-        pid=$1 dest=$2 staged=$3 old="$2.antiga"
-        while kill -0 "$pid" 2>/dev/null; do sleep 0.3; done
-        rm -rf "$old"
-        mv "$dest" "$old" && mv "$staged" "$dest" || { mv "$old" "$dest"; exit 1; }
-        xattr -dr com.apple.quarantine "$dest" 2>/dev/null
-        rm -rf "$old"
-        open "$dest"
-        """
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/zsh")
-        p.arguments = ["-c", script, "lumen-update", pid, current.path, staged.path]
+        p.arguments = ["-c", swapScript, "lumen-update", pid, current.path, staged.path]
         try p.run()
     }
 

@@ -44,12 +44,12 @@ enum WindowActions {
 @MainActor
 enum WindowMemory {
     private static let frameKey = "windowFrame"
-    private static var restored = false
+    private static weak var attached: NSWindow?   // fechar e reabrir cria outra janela: também conta
     private static var observers: [NSObjectProtocol] = []
 
     static func attach(_ w: NSWindow) {
-        guard !restored else { return }
-        restored = true
+        guard attached !== w else { return }
+        attached = w
         if TestMode.isOn { print("WINDOW guardada: \(TestMode.defaults.string(forKey: frameKey) ?? "-")"); fflush(stdout) }
         if !TestMode.isOn || TestMode.flag("WINDOW") { restore(w) }
         let nc = NotificationCenter.default
@@ -59,6 +59,7 @@ enum WindowMemory {
                 TestMode.defaults.set(NSStringFromRect(w.frame), forKey: frameKey)
             }
         }
+        observers.forEach(nc.removeObserver)
         observers = [
             nc.addObserver(forName: NSWindow.didMoveNotification, object: w, queue: .main, using: save),
             nc.addObserver(forName: NSWindow.didEndLiveResizeNotification, object: w, queue: .main, using: save),

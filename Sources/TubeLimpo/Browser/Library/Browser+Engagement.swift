@@ -8,6 +8,7 @@ import SwiftUI
 
 extension Browser {
     func toggleLike() {
+        guard !actions.busy else { return }   // o anterior ainda vai a caminho: dizia "Gosto removido" sem o tirar
         let store = webView.configuration.websiteDataStore
         Task {
             let wasLiked = actions.state?.liked == true
@@ -20,7 +21,7 @@ extension Browser {
     }
 
     func toggleSubscribe() {
-        guard let s = actions.state else { return }
+        guard let s = actions.state, !actions.busy else { return }
         let channel = lightVideo?.channel ?? ""
         if s.subscribed {
             // como no YouTube: cancelar pede confirmação

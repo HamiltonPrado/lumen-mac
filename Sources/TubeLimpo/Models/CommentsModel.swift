@@ -75,11 +75,23 @@ final class CommentsModel: ObservableObject {
         }
     }
 
+    /// Os parâmetros deste vídeo. Só ficam guardados se ainda for o mesmo: chegando depois de mudar de vídeo,
+    /// o comentário seguinte ia para o vídeo anterior.
+    private func postingParams(_ store: WKWebsiteDataStore) async -> AccountAPI.CommentPosting? {
+        if let posting { return posting }
+        guard let t = currentSortToken else { return nil }
+        let id = videoId
+        let p = await AccountAPI.commentPosting(sortToken: t, store: store)
+        if id == videoId { posting = p }
+        return p
+    }
+
     /// Publica um comentário no vídeo; se correr bem, aparece logo no topo.
     func post(_ text: String, store: WKWebsiteDataStore) async -> Bool {
-        if posting == nil, let t = currentSortToken { posting = await AccountAPI.commentPosting(sortToken: t, store: store) }
-        guard let params = posting?.createParams else { return false }
+        let id = videoId
+        guard let params = await postingParams(store)?.createParams else { return false }
         guard await AccountAPI.postComment(text, params: params, store: store) else { return false }
+        guard id == videoId else { return true }
         withAnimation(.smooth(duration: 0.25)) { comments.insert(Self.mine(text), at: 0) }
         return true
     }
@@ -87,15 +99,16 @@ final class CommentsModel: ObservableObject {
     func canReply(to c: Comment) -> Bool { posting == nil || posting?.replyParams[c.id] != nil }
 
     func reply(to c: Comment, _ text: String, store: WKWebsiteDataStore) async -> Bool {
-        if posting == nil, let t = currentSortToken { posting = await AccountAPI.commentPosting(sortToken: t, store: store) }
-        guard let params = posting?.replyParams[c.id] else { return false }
+        let id = videoId
+        guard let params = await postingParams(store)?.replyParams[c.id] else { return false }
         guard await AccountAPI.postReply(text, params: params, store: store) else { return false }
+        guard id == videoId else { return true }
         withAnimation(.smooth(duration: 0.25)) { replies[c.id, default: []].append(Self.mine(text)) }
         return true
     }
 
     private static func mine(_ text: String) -> Comment {
-        Comment(id: UUID().uuidString, author: "Tu", avatar: nil, text: text, time: "agora", likes: "",
+        Comment(id: UUID().uuidString, author: L("Tu"), avatar: nil, text: text, time: L("agora"), likes: "",
                 replyCount: 0, replyToken: nil, verified: false, creator: false)
     }
 

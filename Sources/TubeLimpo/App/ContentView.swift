@@ -195,7 +195,10 @@ struct ContentView: View {
                         .gesture(WindowDragGesture())   // o fundo vazio (à volta do vídeo) também arrasta a janela
                         .allowsWindowActivationEvents(true)
                         .ignoresSafeArea())   // ecrã inteiro: fundo preto
-        .background(WindowReader { WindowMemory.attach($0) })
+        .background(WindowReader { w in
+            WindowMemory.attach(w)
+            BackgroundLaunch.shared?.current = w
+        })
         .navigationTitle(browser.title)           // continua no menu Janela / Mission Control
         .toolbar(removing: .title)                // mas não repete o separador na barra
         .toolbar { Toolbar() }

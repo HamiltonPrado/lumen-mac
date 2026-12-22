@@ -24,14 +24,16 @@ final class HomeModel: ObservableObject {
     func selectChip(_ i: Int, store: WKWebsiteDataStore) {
         guard chips.indices.contains(i), i != chipIndex else { return }
         withAnimation(.smooth(duration: 0.2)) { chipIndex = i }
+        chipLoading = false   // a categoria anterior podia ainda estar a carregar
         guard let token = chips[i].token else { chipVideos = []; return }   // "Todos"
-        if let cached = chipCache[token] { chipVideos = cached; return }
+        if let cached = chipCache[token] { chipVideos = ChannelBlocklist.shared.filter(cached); return }
         chipLoading = true
         chipVideos = []
         Task {
-            let v = (try? await HomeFeed.browse(token: token, store: store)) ?? []
-            guard chipIndex == i else { return }
-            chipCache[token] = v
+            let found = try? await HomeFeed.browse(token: token, store: store)
+            guard chipIndex == i, chips.indices.contains(i), chips[i].token == token else { return }
+            if let found { chipCache[token] = found }   // se falhou, escolher a categoria outra vez volta a pedir
+            let v = found ?? []
             withAnimation(.easeOut(duration: 0.2)) { chipVideos = ChannelBlocklist.shared.filter(v); chipLoading = false }
         }
     }
@@ -53,6 +55,7 @@ final class HomeModel: ObservableObject {
     }
 
     private var lastLoad: Date?
+    private var accountRun = 0
     private var timer: Timer?
 
     var currentHero: Video? { hero.indices.contains(heroIndex) ? hero[heroIndex] : nil }
@@ -77,8 +80,10 @@ final class HomeModel: ObservableObject {
     func load(store: WKWebsiteDataStore) {
         if phase == .loading { return }
         if hero.isEmpty { phase = .loading }
+        let run = accountRun
         Task {
             let (cookie, loggedIn) = await HomeFeed.cookieHeader(from: store)
+            guard run == accountRun else { return }
             self.loggedIn = loggedIn
             async let homeReq = try? HomeFeed.fetchHome(cookie: cookie)
             async let subs = loggedIn ? (try? HomeFeed.fetch(path: "/feed/subscriptions", cookie: cookie)) : nil
@@ -94,6 +99,7 @@ final class HomeModel: ObservableObject {
                 f = (f ?? []) + page.videos
                 next = page.next
             }
+            guard run == accountRun else { return }   // mudou de conta entretanto: isto era da outra
             self.chips = hm?.chips ?? []
             if loggedIn, hm?.loggedOut == true {
                 // cookies existem mas o YouTube já não os aceita: pedir para iniciar sessão de novo
@@ -130,6 +136,7 @@ final class HomeModel: ObservableObject {
                 self.hero = heroPick
                 self.chipIndex = 0
                 self.chipVideos = []
+                self.chipLoading = false
                 self.chipCache = [:]
                 self.heroIndex = 0
                 self.shelves = Self.arrange(rows)
@@ -217,6 +224,7 @@ final class HomeModel: ObservableObject {
 
     /// Mudou de conta: o Início volta a carregar do zero
     func reset() {
+        accountRun += 1; chipLoading = false
         hero = []; shelves = []; allRows = []; chips = []; chipIndex = 0; chipVideos = []; chipCache = [:]
         heroIndex = 0; phase = .idle; lastLoad = nil; loggedIn = true
     }

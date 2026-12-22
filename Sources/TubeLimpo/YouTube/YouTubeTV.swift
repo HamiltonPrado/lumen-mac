@@ -10,12 +10,16 @@ struct CastScreen: Codable, Hashable, Identifiable, Sendable {
     /// Endereço DIAL da app do YouTube na TV (descoberta na rede; permite abrir a app)
     var appURL: String?
 
+    private var host: String? { appURL.flatMap { URL(string: $0)?.host() } }
+
     /// O que se encontrou na rede + as TVs guardadas, sem repetir. Com a app do YouTube fechada a TV não diz
     /// o screenId: reconhece-se pelo endereço (senão a mesma TV aparecia duas vezes). Fica o nome que a pessoa deu.
     static func merge(found: [CastScreen], saved: [CastScreen]) -> [CastScreen] {
         var out: [CastScreen] = []
         for var f in found {
-            if let s = saved.first(where: { $0.screenId != nil && $0.screenId == f.screenId || $0.appURL != nil && $0.appURL == f.appURL }) {
+            if let s = saved.first(where: { $0.screenId != nil && $0.screenId == f.screenId || $0.appURL != nil && $0.appURL == f.appURL })
+                // algumas (LG) mudam de porta ao ligar: com a app fechada, reconhece-se pelo endereço na rede
+                ?? (f.screenId == nil ? saved.first { $0.host != nil && $0.host == f.host } : nil) {
                 f.name = s.name
                 f.screenId = f.screenId ?? s.screenId
             }
@@ -274,6 +278,7 @@ actor LoungeSession {
     private var sending = false
     private var connecting: Task<Bool, Never>?
     private var listener: Task<Void, Never>?
+    private var stream: URLSessionTask?   // a resposta que se está a ouvir
     private let onMessages: @Sendable ([LoungeMessage]) async -> Void
     private let onLost: @Sendable () async -> Void
     private let bind = LoungeAPI.base + "/bc/bind"
@@ -342,6 +347,8 @@ actor LoungeSession {
             req.setValue(token, forHTTPHeaderField: "X-YouTube-LoungeId-Token")
             do {
                 let (bytes, resp) = try await URLSession.shared.bytes(for: req)
+                stream = bytes.task
+                if sid != current { bytes.task.cancel(); continue }
                 guard (resp as? HTTPURLResponse)?.statusCode == 200 else {
                     TVLog.write("ouvir: HTTP \((resp as? HTTPURLResponse)?.statusCode ?? 0), a ligar de novo")
                     if sid == current { sid = nil }
@@ -358,6 +365,7 @@ actor LoungeSession {
                 failures = Date().timeIntervalSince(began) < 1 ? failures + 1 : 0
             } catch {
                 if closed || Task.isCancelled { return }
+                if sid != current { continue }   // um comando ligou de novo: ouve-se já a sessão nova
                 if (error as? URLError)?.code != .timedOut { failures += 1 }
             }
         }
@@ -424,7 +432,10 @@ actor LoungeSession {
             }
             TVLog.write("comando \(names): falhou\(attempt == 0 ? ", a ligar de novo" : "")")
             if closed { return false }
-            if sid == current { sid = nil }   // a sessão pode ter expirado: liga de novo e tenta uma vez
+            if sid == current {   // a sessão pode ter expirado: liga de novo e tenta uma vez
+                sid = nil
+                stream?.cancel()   // senão ficava-se até 90 s a ouvir a sessão morta, sem saber da TV
+            }
         }
         return false
     }

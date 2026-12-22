@@ -18,7 +18,7 @@ enum Accounts {
     static var list: [YTAccount] {
         get {
             let l = (TestMode.defaults.data(forKey: listKey)).flatMap { try? JSONDecoder().decode([YTAccount].self, from: $0) } ?? []
-            return l.isEmpty ? [YTAccount(id: defaultId, name: "Conta principal")] : l
+            return l.isEmpty ? [YTAccount(id: defaultId, name: L("Conta principal"))] : l
         }
         set { if let d = try? JSONEncoder().encode(newValue) { TestMode.defaults.set(d, forKey: listKey) } }
     }
@@ -38,7 +38,7 @@ enum Accounts {
     }
 
     static func add() -> YTAccount {
-        let a = YTAccount(id: UUID().uuidString, name: "Conta nova")
+        let a = YTAccount(id: UUID().uuidString, name: L("Conta nova"))
         list = list + [a]
         return a
     }
@@ -47,7 +47,11 @@ enum Accounts {
     static func remove(_ id: String) async {
         guard id != defaultId else { return }
         list = list.filter { $0.id != id }
-        if let uuid = UUID(uuidString: id) { try? await WKWebsiteDataStore.remove(forIdentifier: uuid) }
+        guard let uuid = UUID(uuidString: id) else { return }
+        // o macOS recusa apagar um cofre ainda em uso (acabou de se sair dessa conta): esvazia-o primeiro
+        let store = WKWebsiteDataStore(forIdentifier: uuid)
+        await store.removeData(ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast)
+        try? await WKWebsiteDataStore.remove(forIdentifier: uuid)
     }
 
     /// Nome, @ e foto da conta (do menu de conta do YouTube)
@@ -65,6 +69,8 @@ enum Accounts {
         var l = list
         if let i = l.firstIndex(where: { $0.id == id }) {
             l[i].name = name; l[i].handle = handle; l[i].photo = photo
+        } else if id != defaultId {
+            return nil   // foi apagada enquanto se esperava pela resposta: não volta à lista
         } else {
             l.append(YTAccount(id: id, name: name, handle: handle, photo: photo))
         }

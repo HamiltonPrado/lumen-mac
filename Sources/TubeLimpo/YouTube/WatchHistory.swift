@@ -36,6 +36,8 @@ final class WatchHistory {
     /// Chamado a cada atualização do leitor
     func observe(videoId: String, time: Double, duration: Double, paused: Bool, store: WKWebsiteDataStore) {
         if let s = session, s.id != videoId { finish() }
+        // mudou de vídeo antes de o YouTube responder: o anterior volta a contar quando se regressar a ele
+        if marked.contains(where: { $0 != videoId }) { marked.formIntersection([videoId]) }
         if session == nil {
             guard !paused, time >= Self.minimumSeconds, !marked.contains(videoId) else { return }
             marked.insert(videoId)

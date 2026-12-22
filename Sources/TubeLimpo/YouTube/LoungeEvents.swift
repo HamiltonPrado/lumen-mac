@@ -76,7 +76,7 @@ struct TVState {
     mutating func apply(_ m: LoungeMessage, now: Date = Date()) {
         let d = m.info
         // os números vêm como texto
-        func number(_ k: String) -> Double? { ((d[k] as? String).flatMap(Double.init) ?? d[k] as? Double).flatMap { $0.isFinite ? $0 : nil } }
+        func number(_ k: String) -> Double? { ((d[k] as? String).flatMap(Double.init) ?? d[k] as? Double).flatMap { abs($0) < 1e9 ? $0 : nil } }   // (um número absurdo fechava a app ao passar a Int)
         func flag(_ k: String) -> Bool { d[k] as? Bool ?? (d[k] as? String == "true") }
         switch m.name {
         case "nowPlaying":

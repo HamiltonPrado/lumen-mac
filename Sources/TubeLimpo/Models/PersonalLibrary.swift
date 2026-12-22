@@ -44,13 +44,18 @@ final class PersonalLibrary {
     func refresh(store: WKWebsiteDataStore) {
         if let lastRemote, Date().timeIntervalSince(lastRemote) < 1800 { return }
         lastRemote = Date()
+        let run = accountRun
         Task {
             let (cookie, loggedIn) = await HomeFeed.cookieHeader(from: store)
-            guard loggedIn else { return }
+            guard loggedIn else { lastRemote = nil; return }   // logo a seguir a iniciar sessão volta a tentar
             async let h = try? HomeFeed.fetch(path: "/feed/history", cookie: cookie)
             async let l = try? HomeFeed.fetch(path: "/playlist?list=LL", cookie: cookie)
-            async let w = try? HomeFeed.fetch(path: "/playlist?list=WL", cookie: cookie)
-            let (hist, liked, later) = await (h, l, w)
+            async let w = try? HomeFeed.fetchList(path: "/playlist?list=WL", cookie: cookie)
+            let (hist, liked, laterPage) = await (h, l, w)
+            guard run == accountRun else { return }   // mudou de conta entretanto
+            let later = laterPage?.videos
+            // lista inteira: os que já lá não estão foram tirados noutro aparelho (o botão dizia que ainda estavam)
+            if let later, !later.isEmpty, laterPage?.next == nil { keepOnlyWatchLater(Set(later.map(\.id))) }
             let now = Date().timeIntervalSince1970
             // o histórico vem do mais recente para o mais antigo: dá-lhe uma "idade" crescente
             for (i, v) in (hist ?? []).enumerated() { merge(v, source: "history", when: now - Double(i) * 3600) }
@@ -58,6 +63,15 @@ final class PersonalLibrary {
             for v in later ?? [] { merge(v, source: "later", when: nil) }
             save()
         }
+    }
+
+    private var accountRun = 0
+
+    /// Mudou de conta: volta a ler as listas já no próximo Início
+    func accountChanged() { accountRun += 1; lastRemote = nil }
+
+    func keepOnlyWatchLater(_ ids: Set<String>) {
+        for id in entries.keys where !ids.contains(id) { entries[id]?.sources.remove("later") }
     }
 
     /// Chamado ao abrir um vídeo no Lumen: conta uma visualização.

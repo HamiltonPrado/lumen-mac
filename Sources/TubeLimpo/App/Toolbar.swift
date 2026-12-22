@@ -177,7 +177,7 @@ struct ProtectionPopover: View {
                             .font(.system(size: 24, weight: .semibold))
                             .contentTransition(.numericText(value: Double(browser.adsRemoved)))
                             .animation(.snappy, value: browser.adsRemoved)
-                        Text(browser.adsRemoved == 1 ? "anúncio bloqueado nesta sessão" : "anúncios bloqueados nesta sessão")
+                        Text(browser.adsRemoved == 1 ? L("anúncio bloqueado nesta sessão") : L("anúncios bloqueados nesta sessão"))
                             .font(.system(size: 13))
                             .foregroundStyle(.secondary)
                     }

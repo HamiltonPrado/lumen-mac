@@ -60,6 +60,7 @@ extension Browser {
 
     /// Modo de teste (só com TL_TEST_URL): regista o estado do leitor e grava capturas.
     func runSelfTest() {
+        if TestMode.flag("REVIEW") { runReviewTest() }
         if ProcessInfo.processInfo.environment["TL_TEST_CHIPS"] == "1" {
             Task { @MainActor in
                 let (cookie, _) = await HomeFeed.cookieHeader(from: self.webView.configuration.websiteDataStore)

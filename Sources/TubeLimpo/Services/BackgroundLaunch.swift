@@ -14,6 +14,10 @@ final class BackgroundLaunch: NSObject, ObservableObject, NSApplicationDelegate 
     private(set) var hidden = false
     /// A janela escondida (uma janela fora do ecrã deixa de contar como "pode ser principal")
     private weak var parked: NSWindow?
+    /// A janela principal que existe agora (também escondida ou minimizada); nil depois de fechada
+    weak var current: NSWindow?
+    /// Cria uma janela principal nova: depois de fechada, o SwiftUI deita a antiga fora e não a repõe sozinho
+    var openMain: (() -> Void)?
 
     override init() {
         super.init()
@@ -45,6 +49,12 @@ final class BackgroundLaunch: NSObject, ObservableObject, NSApplicationDelegate 
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if hidden { hideWindowsWhenCreated(tries: 20) }
+        // o macOS pode repor "sem janelas" (a janela estava fechada quando a app terminou): abre-se uma
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            guard !self.hidden, self.current == nil, Self.mainWindow == nil else { return }
+            TestMode.log("BACKGROUND arrancou sem janela: a abrir uma")
+            self.openMain?()
+        }
         NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
             let closing = note.object as? NSWindow
             Task { @MainActor in self.windowWillClose(closing) }
@@ -70,8 +80,11 @@ final class BackgroundLaunch: NSObject, ObservableObject, NSApplicationDelegate 
         hidden = false
         NSApp.setActivationPolicy(.regular)
         NSApp.activate()
-        let w = Self.mainWindow ?? parked
-        w?.makeKeyAndOrderFront(nil)
+        let w = Self.mainWindow ?? parked ?? current
+        if let w {
+            if w.isMiniaturized { w.deminiaturize(nil) }
+            w.makeKeyAndOrderFront(nil)
+        } else { openMain?() }
         parked = nil
         TestMode.log("BACKGROUND mostrar janela=\(w != nil) visível=\(w?.isVisible ?? false)")
     }
@@ -97,10 +110,11 @@ final class BackgroundLaunch: NSObject, ObservableObject, NSApplicationDelegate 
 
     /// Com a opção ligada, fechar a última janela esconde o Lumen (continua a ver os canais com sininho)
     private func windowWillClose(_ w: NSWindow?) {
+        if let w, w === current { current = nil }
         guard enabled, let w, w == Self.mainWindow else { return }
         DispatchQueue.main.async {
             guard Self.mainWindow?.isVisible != true else { return }
-            self.hide()   // a janela fechou: ao reabrir, o SwiftUI cria uma nova
+            self.hide()   // a janela fechou: ao reabrir cria-se uma nova (openMain)
         }
     }
 

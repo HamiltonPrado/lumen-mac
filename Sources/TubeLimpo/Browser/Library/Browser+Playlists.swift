@@ -90,12 +90,13 @@ extension Browser {
 
     /// Tira o vídeo da playlist no ecrã (só funciona nas playlists desta pessoa)
     func removeFromCurrentPlaylist(_ v: Video) {
-        guard let list = nativePage?.playlistId else { return }
+        guard let page = nativePage, let list = page.playlistId else { return }
         let store = webView.configuration.websiteDataStore
         Task {
             if await AccountAPI.setInPlaylist(false, playlistId: list, videoId: v.id, store: store) {
-                withAnimation(.smooth(duration: 0.25)) { pages.videos.removeAll { $0.id == v.id } }
-                if let p = nativePage { pages.invalidate(p) }
+                // (pode-se ter mudado de página enquanto se esperava)
+                if nativePage == page { withAnimation(.smooth(duration: 0.25)) { pages.videos.removeAll { $0.id == v.id } } }
+                pages.invalidate(page)
                 if list == "WL" { library.setWatchLater(v, false); watchLaterVersion += 1 }
                 showToast(L("Removido da playlist"))
             } else {
@@ -106,7 +107,7 @@ extension Browser {
 
     /// Sobe (-1) ou desce (+1) uma posição na playlist
     func moveInCurrentPlaylist(_ v: Video, by d: Int) {
-        guard let list = nativePage?.playlistId, let sid = v.setVideoId,
+        guard let page = nativePage, let list = page.playlistId, let sid = v.setVideoId,
               let i = pages.videos.firstIndex(where: { $0.id == v.id }) else { return }
         let j = i + d
         guard pages.videos.indices.contains(j) else { return }
@@ -119,9 +120,9 @@ extension Browser {
         let store = webView.configuration.websiteDataStore
         Task {
             if await AccountAPI.moveInPlaylist(list, setVideoId: sid, after: predecessor, store: store) {
-                if let p = nativePage { pages.invalidate(p) }
+                pages.invalidate(page)
             } else {
-                withAnimation(.smooth(duration: 0.25)) { pages.videos = old }
+                if nativePage == page { withAnimation(.smooth(duration: 0.25)) { pages.videos = old } }
                 showToast(L("Não foi possível mudar a ordem (a playlist é tua?)"))
             }
         }

@@ -28,7 +28,7 @@ extension Browser {
 
     private func remember(_ s: CastScreen) {
         guard s.screenId != nil else { return }
-        var l = savedTVs.filter { $0.screenId != s.screenId }
+        var l = savedTVs.filter { $0.screenId != s.screenId && ($0.appURL == nil || $0.appURL != s.appURL) }
         l.insert(s, at: 0)
         if let d = try? JSONEncoder().encode(Array(l.prefix(8))) { Self.tvDefaults.set(d, forKey: Self.savedTVsKey) }
     }
@@ -160,9 +160,11 @@ extension Browser {
                                         onLost: { [weak self] in await self?.castLost(key: key) })
             guard await session.connect() else {
                 await session.disconnect()
+                guard castKey == key else { return }
                 endCast()
                 showToast(L("%@ não aceitou a ligação. Confirma que a app do YouTube está aberta.", screen.name)); return
             }
+            guard castKey == key else { await session.disconnect(); return }   // desistiu-se ou mudou-se de conta entretanto
             castSession = session
             remember(screen)
             withAnimation(.smooth(duration: 0.3)) { castingTo = screen; showCastPanel = false }
@@ -193,10 +195,12 @@ extension Browser {
 
     func castReceived(_ messages: [LoungeMessage], key: UUID) {
         guard key == castKey else { return }
+        // a TV nunca confirmou o vídeo: passado o prazo, volta-se a acreditar no que ela diz (os comandos ficavam presos)
+        if let e = castExpected, Date() >= e.until { castExpected = nil }
         checkSleepTimer()   // sem vídeo aberto no Mac, são os avisos da TV que marcam o tempo
         for m in messages {
             if m.name == "nowPlaying", let id = m.info["videoId"] as? String, !id.isEmpty {
-                if let e = castExpected, id != e.id, Date() < e.until { continue }   // ainda é o vídeo anterior
+                if let e = castExpected, id != e.id { continue }   // ainda é o vídeo anterior
                 castExpected = nil
                 if id != castVideo?.id { castFollow(id) }
             } else if m.name == "onStateChange", castExpected != nil {

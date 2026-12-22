@@ -47,10 +47,10 @@ extension Browser {
     func go(_ d: Destination) {
         if d == .home { showHome(); return }
         if d == .shorts { openShorts(); return }
-        if d == .music, home.chips.contains(where: { $0.title == "Música" }) || home.phase != .loaded {
+        if d == .music, home.chips.contains(where: { $0.title == L("Música") }) || home.phase != .loaded {
             // a categoria "Música" do Início é feita à medida (o canal Música do YouTube quase não tem vídeos)
             showHome()
-            home.selectChip(named: "Música", store: webView.configuration.websiteDataStore)
+            home.selectChip(named: L("Música"), store: webView.configuration.websiteDataStore)
             return
         }
         if case .channel(let path, _)? = NativePage.forPath(d.path) { show(.channel(path: path, name: d.title)); return }
@@ -259,7 +259,7 @@ extension Browser {
             if !keepVideo { lightVideo = nil }
         }
         origin = nil
-        title = "Início"
+        title = L("Início")
         let store = webView.configuration.websiteDataStore
         forceRefresh ? home.load(store: store) : home.loadIfNeeded(store: store)
         library.refresh(store: store)
@@ -313,6 +313,7 @@ extension Browser {
     func reload() {
         let store = webView.configuration.websiteDataStore
         if showingHome { home.load(store: store) }
+        else if nativePage?.key == "list:/feed/history", !pages.historyQuery.isEmpty { pages.searchHistory(pages.historyQuery, store: store) }
         else if let p = nativePage { pages.load(p, store: store, force: true) }
         else { webView.reload() }
     }

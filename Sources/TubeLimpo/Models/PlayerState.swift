@@ -116,11 +116,11 @@ final class PlayerState: ObservableObject {
 
     /// Tempo para o VoiceOver: "3 minutos e 56 segundos"
     static func spoken(_ s: Double) -> String {
-        guard s.isFinite, s > 0 else { return "0 segundos" }
+        guard s.isFinite, s > 0 else { return L("0 segundos") }
         let f = DateComponentsFormatter()
         f.allowedUnits = s >= 3600 ? [.hour, .minute, .second] : [.minute, .second]
         f.unitsStyle = .full
-        var cal = Calendar.current; cal.locale = Locale(identifier: "pt_PT"); f.calendar = cal
+        var cal = Calendar.current; cal.locale = Locale(identifier: Bundle.main.preferredLocalizations.first ?? "pt-PT"); f.calendar = cal
         return f.string(from: s) ?? clock(s)
     }
 

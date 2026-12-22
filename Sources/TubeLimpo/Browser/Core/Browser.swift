@@ -383,6 +383,8 @@ final class Browser: NSObject, ObservableObject {
         pages.clearAll()
         SubscribedChannels.shared.clear()
         home.reset()
+        library.accountChanged()
+        NewVideoNotifier.shared.accountChanged()
         activeAccountId = id
         showHome(forceRefresh: true)
         if let a = accounts.first(where: { $0.id == id }) { showToast(L("Conta: %@", String(describing: a.name))) }
@@ -461,7 +463,7 @@ final class Browser: NSObject, ObservableObject {
         switch n {
         case 0: L("Nenhum anúncio bloqueado")
         case 1: L("1 anúncio bloqueado")
-        default: "\(n.formatted()) anúncios bloqueados"
+        default: L("%@ anúncios bloqueados", n.formatted())
         }
     }
 
@@ -472,7 +474,7 @@ final class Browser: NSObject, ObservableObject {
         guard var t, !t.isEmpty else { return "Lumen" }
         if t.hasSuffix(" - YouTube") { t.removeLast(10) }
         if let r = t.range(of: #"^\(\d+\) "#, options: .regularExpression) { t.removeSubrange(r) }
-        return t == "YouTube" ? "Início" : t
+        return t == "YouTube" ? L("Início") : t
     }
 
     /// Passo do login da Google que pede chave de segurança ou passkey ("…/challenge/sk", "…/challenge/pk").

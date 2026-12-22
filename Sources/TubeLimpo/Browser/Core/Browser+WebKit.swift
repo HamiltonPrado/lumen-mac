@@ -169,9 +169,17 @@ extension Browser: WKScriptMessageHandler {
                     if player.ended { LastSession.clear() } else { LastSession.save(v, time: player.time, duration: player.duration, list: savedList(around: v.id), userQueue: userQueue) }
                 }
             }
+            if !player.ended, endedHandled {   // voltou atrás depois do fim: o próximo fim conta outra vez
+                endedHandled = false
+                endedWaitingForNext = false
+                if upcoming != nil { cancelUpcoming() }   // senão, passado 5 s, saltava para o seguinte a meio
+            }
             if player.ended, !isCastingYouTube, !endedHandled, lightVideo != nil, player.loopEnd == nil {   // com um troço a repetir, o fim não conta
                 endedHandled = true
-                if player.loop || shortsMode && TestMode.defaults.bool(forKey: Pref.shortsLoop) { seek(to: 0); playerCommand("play"); endedHandled = false }
+                if player.loop || shortsMode && TestMode.defaults.bool(forKey: Pref.shortsLoop) {
+                    skippedSegments = []   // cada volta salta os patrocínios outra vez
+                    seek(to: 0); playerCommand("play"); endedHandled = false
+                }
                 else if shortsMode { nextShort() }   // Shorts: passa logo ao seguinte
                 else { handleEndedWithNext() }
             }

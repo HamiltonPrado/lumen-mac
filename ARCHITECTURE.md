@@ -130,6 +130,7 @@ TL_TEST_URL=watch:dQw4w9WgXcQ TL_TEST_PLAYER=1 TL_TEST_PERSIST=1 build.noindex/L
   Para as capturas do site/README juntar `TL_TEST_DEMO=1` (contas de exemplo sem fotos: nada da conta verdadeira aparece)
   e, no ecrã de perfis, `TL_TEST_PROFILES=1`. Janela 1280×800 → reduzir para 1600×1000 em JPEG. Fotografar com `screencapture -o -l<janela>` e a janela à frente:
   o `WINSHOT` deixa as etiquetas da barra quase pretas.
+- Revisão: `TL_TEST_URL=watch:jNQXAC9IVRw TL_TEST_REVIEW=1` repete as falhas já corrigidas (cookies entre contas, conta apagada, teclas noutra janela, rever depois do fim, reabrir a janela); acaba em `REVISAO fim`.
 - Para acrescentar um cenário: um bloco `if env["TL_TEST_…"]` no ficheiro do tema (`Browser+SelfTestAccount/Playback/Cast/UI.swift`);
   `Browser+SelfTest.swift` tem o arranque, as capturas e o ciclo que chama esses ficheiros a cada passo.
   Fora de `Testing/`, usar só `TestMode.isOn / flag / value / log`.
