@@ -601,3 +601,57 @@ struct ChannelLabelTests {
         #expect(HomeFeed.channelFromAvatarLabel(nil) == "")
     }
 }
+
+@Suite("Playlists e Histórico")
+struct ListTests {
+    private func obj(_ s: String) throws -> Any { try JSONSerialization.jsonObject(with: Data(s.utf8)) }
+
+    @Test("Página seguinte: a da lista, nunca a das recomendações")
+    func continuation() throws {
+        let more = #"{"continuationItemViewModel":{"continuationCommand":{"token":"LISTA"}}}"#
+        let other = #"{"continuationItemViewModel":{"continuationCommand":{"token":"OUTRA"}}}"#
+        #expect(HomeFeed.playlistContinuation(in: try obj(#"{"c":[{"itemSectionRenderer":{"contents":[{"lockupViewModel":{}},\#(more)]}},\#(other)]}"#)) == "LISTA")
+        // última página: só sobra a das recomendações
+        #expect(HomeFeed.playlistContinuation(in: try obj(#"{"c":[{"itemSectionRenderer":{"contents":[{"lockupViewModel":{}}]}},\#(other)]}"#)) == nil)
+        let old = #"{"contents":[{"playlistVideoRenderer":{}},{"continuationItemRenderer":{"continuationEndpoint":{"continuationCommand":{"token":"ANTIGA"}}}}]}"#
+        #expect(HomeFeed.playlistContinuation(in: try obj(old)) == "ANTIGA")
+    }
+
+    @Test("Cabeçalho da playlist nos dois formatos")
+    func header() throws {
+        let new = try #require(HomeFeed.playlistInfo(in: try obj(#"""
+        {"header":{"pageHeaderRenderer":{"content":{"pageHeaderViewModel":{"title":{"dynamicTextViewModel":{"text":{"content":"Curso"}}},
+        "metadata":{"contentMetadataViewModel":{"metadataRows":[{"metadataParts":[{"avatarStack":{"avatarStackViewModel":{"text":{"content":"de Ana","commandRuns":[{"onTap":{"browseEndpoint":{"browseId":"UC1","canonicalBaseUrl":"/@ana"}}}]}}}}]},
+        {"metadataParts":[{"text":{"content":"Playlist"}},{"text":{"content":"15 vídeos"}}]}]}},
+        "heroImage":{"contentPreviewImageViewModel":{"image":{"sources":[{"url":"https://i.ytimg.com/vi/abcdefghijk/hqdefault.jpg","width":336}]},"overlays":[{"icon":{"sources":[{"clientResource":{"imageName":"PLAY"}}]}}]}}}}}}}
+        """#)))
+        #expect(new.title == "Curso" && new.owner == "de Ana" && new.ownerPath == "/@ana" && new.facts == ["15 vídeos"])
+        #expect(new.covers.first?.absoluteString == "https://i.ytimg.com/vi/abcdefghijk/hq720.jpg")
+        let old = try #require(HomeFeed.playlistInfo(in: try obj(#"{"header":{"playlistHeaderRenderer":{"title":{"simpleText":"Ver mais tarde"},"numVideosText":{"runs":[{"text":"606"},{"text":" vídeos"}]},"privacy":"PRIVATE"}}}"#)))
+        #expect(old.title == "Ver mais tarde" && old.facts.last == "606 vídeos" && old.facts.count == 2)
+    }
+
+    @Test("Histórico por dias")
+    func history() throws {
+        func v(_ id: String) -> Video { Video(id: id, playlistId: nil, title: id, channel: "", meta: "", badge: nil, thumbnail: nil, avatar: nil, progress: nil) }
+        func section(_ t: String, _ ids: [String]) -> String {
+            let items = ids.map { #"{"lockupViewModel":{"contentId":"\#($0)","m":{"feedbackEndpoint":{"contentId":"\#($0)","feedbackToken":"T\#($0)","uiActions":{"hideEnclosingContainer":true}}}}}"# }
+            return #"{"itemSectionRenderer":{"header":{"itemSectionHeaderRenderer":{"title":{"runs":[{"text":"\#(t)"}]}}},"contents":[\#(items.joined(separator: ","))]}}"#
+        }
+        var list = ["a", "b", "c"].map(v)
+        HomeFeed.addHistoryDetails(&list, from: try obj("[" + section("Hoje", ["a", "b"]) + "," + section("quinta-feira", ["b", "c"]) + "]"))
+        #expect(list.map(\.day) == ["Hoje", "Hoje", "Quinta-feira"])
+        #expect(list.map(\.removeToken) == ["Ta", "Tb", "Tc"])
+        list.append(v("d"))   // página seguinte, sem título: continua o mesmo dia
+        #expect(VideoSection.byDay(list)?.map(\.videos.count) == [2, 2])
+        #expect(VideoSection.byDay([v("x")]) == nil)
+    }
+
+    @Test("Links de playlists abrem na app; os Mixes não")
+    func links() {
+        #expect(NativePage.forPath("/playlist?list=PLabc")?.playlistId == "PLabc")
+        #expect(NativePage.forPath("/playlist?si=1&list=WL")?.title == L("Ver mais tarde"))
+        #expect(NativePage.forPath("/playlist?list=RDabc") == nil)
+        #expect(NativePage.forPath("/playlist?list=PL%2F..%2Fx") == nil)
+    }
+}

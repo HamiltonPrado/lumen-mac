@@ -71,6 +71,18 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
                 return
             }
         }
+        // Playlists também
+        if let url = action.request.url, action.targetFrame?.isMainFrame ?? true,
+           url.host()?.hasSuffix("youtube.com") == true, url.path() == "/playlist",
+           let p = NativePage.forPath("/playlist?" + (url.query() ?? "")) {
+            if allowFullWatchOnce {
+                allowFullWatchOnce = false
+            } else {
+                decisionHandler(.cancel)
+                show(p)
+                return
+            }
+        }
         // O Início do YouTube passa a ser o Início nativo (ex.: depois de iniciar sessão)
         if let url = action.request.url, action.targetFrame?.isMainFrame ?? true,
            url.host()?.hasSuffix("youtube.com") == true, url.path() == "/" || url.path().isEmpty,

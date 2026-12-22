@@ -64,7 +64,7 @@ extension HomeFeed {
     }
 
     /// Caminho do canal a partir de um browseEndpoint
-    private static func channelPath(in node: Any?) -> String? {
+    nonisolated static func channelPath(in node: Any?) -> String? {
         guard let node, let be = first(key: "browseEndpoint", in: node) as? [String: Any] else { return nil }
         if let c = be["canonicalBaseUrl"] as? String, c.hasPrefix("/") { return c }
         if let id = be["browseId"] as? String, id.hasPrefix("UC") { return "/channel/" + id }
@@ -286,7 +286,7 @@ extension HomeFeed {
         return ""
     }
 
-    private static func first(key: String, in node: Any) -> Any? {
+    nonisolated private static func first(key: String, in node: Any) -> Any? {
         if let d = node as? [String: Any] {
             if let v = d[key] { return v }
             for v in d.values { if let f = first(key: key, in: v) { return f } }

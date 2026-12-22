@@ -87,23 +87,27 @@ enum HomeFeed {
         var videos: [Video] = []
         var shorts: [Video] = []
         var next: String?
+        var playlist: PlaylistInfo?
 
-        init(_ root: Any?) {
+        init(_ root: Any?, kind: ListKind = .plain) {
             guard let root else { return }
-            videos = parse(root); shorts = parseShorts(root).videos; next = continuation(in: root)
+            videos = parse(root); shorts = parseShorts(root).videos
+            next = kind == .playlist ? playlistContinuation(in: root) : continuation(in: root)
+            if kind == .playlist { playlist = playlistInfo(in: root) }
+            if kind == .history { addHistoryDetails(&videos, from: root) }
         }
     }
 
     static func fetchList(path: String, cookie: String) async throws -> ListPage {
         let root = try await fetchRoot(path: path, cookie: cookie)
-        return await Task.detached(priority: .userInitiated) { ListPage(root) }.value
+        return await Task.detached(priority: .userInitiated) { ListPage(root, kind: ListKind(path: path)) }.value
     }
 
     /// A página seguinte; nil se o pedido falhar
     @MainActor
-    static func listMore(token: String, search: Bool, store: WKWebsiteDataStore) async -> ListPage? {
+    static func listMore(token: String, search: Bool, kind: ListKind = .plain, store: WKWebsiteDataStore) async -> ListPage? {
         guard let data = try? await signedPOST(search ? "search" : "browse", body: ["continuation": token], store: store) else { return nil }
-        return await Task.detached(priority: .userInitiated) { ListPage(try? JSONSerialization.jsonObject(with: data)) }.value
+        return await Task.detached(priority: .userInitiated) { ListPage(try? JSONSerialization.jsonObject(with: data), kind: kind) }.value
     }
 
     /// Mais uma página do Início (e o token da seguinte), assinada com a sessão

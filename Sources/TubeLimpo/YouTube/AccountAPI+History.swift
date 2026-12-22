@@ -16,11 +16,7 @@ extension AccountAPI {
         let (cookie, loggedIn) = await HomeFeed.cookieHeader(from: store)
         guard loggedIn, let root = try? await HomeFeed.fetchRoot(path: "/feed/history", cookie: cookie) else { return nil }
         return await Task.detached(priority: .userInitiated) { () -> HistoryControls? in
-            var tokens: [String: String] = [:]
-            for case let f as [String: Any] in J.all("feedbackEndpoint", in: root) {
-                if let id = f["contentId"] as? String, let t = f["feedbackToken"] as? String,
-                   ((f["uiActions"] as? [String: Any])?["hideEnclosingContainer"] as? Bool) == true { tokens[id] = t }
-            }
+            let tokens = HomeFeed.historyRemoveTokens(in: root)
             // botão pausar/retomar: o que tem ícone de pausa/play e confirma com um feedbackEndpoint
             for case let a as [String: Any] in J.all("browseFeedActionsRenderer", in: root) {
                 for case let c as [String: Any] in a["contents"] as? [Any] ?? [] {

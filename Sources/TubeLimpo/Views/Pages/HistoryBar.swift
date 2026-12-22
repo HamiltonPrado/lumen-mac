@@ -9,6 +9,7 @@ struct HistoryBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
         HStack(spacing: 8) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
             TextField("Pesquisar no histórico", text: $search.text)
@@ -25,17 +26,20 @@ struct HistoryBar: View {
         .padding(.horizontal, 12).padding(.vertical, 8)
         .background(Color.fieldFill, in: .rect(cornerRadius: 10))
         .frame(maxWidth: 420)
-        HStack(spacing: 12) {
             if let paused = browser.historyPaused {
-                Label(paused ? L("O histórico está pausado: o YouTube não guarda o que vês") : L("Clica com o botão direito num vídeo para o remover do histórico"),
-                      systemImage: paused ? "pause.circle.fill" : "info.circle")
-                    .font(.system(size: 13))
-                    .foregroundStyle(paused ? Color.orange : .secondary)
                 Button(paused ? L("Retomar histórico") : L("Pausar histórico"),
                        systemImage: paused ? "play.fill" : "pause.fill") { browser.toggleHistoryPaused() }
                     .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .controlSize(.large)
+                    .fixedSize()
             }
-        }
+            }
+            if browser.historyPaused == true {
+                Label(L("O histórico está pausado: o YouTube não guarda o que vês"), systemImage: "pause.circle.fill")
+                    .font(.system(size: 13))
+                    .foregroundStyle(Color.orange)
+            }
         }
         .onAppear { browser.refreshHistoryState(); search.text = browser.pages.historyQuery }
     }

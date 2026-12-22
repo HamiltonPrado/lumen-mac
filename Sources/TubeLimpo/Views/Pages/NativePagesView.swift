@@ -20,6 +20,8 @@ struct NativePageView: View {
                 if case .channel = page {
                     ChannelHeader(info: model.channel, fallbackTitle: page.title, path: channelPath, showsTabs: !model.tabs.isEmpty)
                     if !model.tabs.isEmpty { ChannelTabBar(model: model).padding(.top, 8) }
+                } else if page.playlistId != nil {
+                    PlaylistHeader(page: page, model: model, compact: pageWidth < 860)
                 } else {
                     Text(page.title)
                         .font(.system(size: 34, weight: .bold))
@@ -31,22 +33,6 @@ struct NativePageView: View {
                     if case .subscriptions = page, browser.home.loggedIn {
                         SubscriptionBar(model: model, editor: groupEditor)
                         SubscriptionChannelsRow(model: model, editor: groupEditor)
-                    }
-                    if page.playlistId != nil, !model.videos.isEmpty {
-                        HStack(spacing: 10) {
-                            Button { browser.playList(model.videos, title: page.title, listId: page.playlistId, shuffle: false) } label: {
-                                Label("Reproduzir tudo", systemImage: "play.fill")
-                            }
-                            .buttonStyle(.borderedProminent)
-                            Button { browser.playList(model.videos, title: page.title, listId: page.playlistId, shuffle: true) } label: {
-                                Label("Baralhar", systemImage: "shuffle")
-                            }
-                            .buttonStyle(.bordered)
-                            Text("\(model.videos.count)\(model.next == nil ? "" : "+") vídeos").font(.system(size: 13)).foregroundStyle(.secondary)
-                        }
-                        .controlSize(.large)
-                        .buttonBorderShape(.capsule)
-                        .padding(.horizontal, 40)
                     }
                 }
 
@@ -65,6 +51,9 @@ struct NativePageView: View {
                         if signedOut {
                             Button("Iniciar sessão", systemImage: "person.crop.circle") { browser.signIn() }
                                 .buttonStyle(.borderedProminent)
+                        } else if let id = page.playlistId, id != "WL", id != "LL" {
+                            Button("Abrir no YouTube", systemImage: "arrow.up.right.square") { browser.openWebPath("/playlist?list=" + id) }
+                                .buttonStyle(.bordered)
                         } else if case .search = page {
                             Button("Voltar ao Início", systemImage: "house") { browser.go(.home) }
                                 .buttonStyle(.bordered)
@@ -81,6 +70,17 @@ struct NativePageView: View {
                             ForEach(model.channels) { ChannelResultCard(channel: $0) }
                         }
                         .padding(.horizontal, 40)
+                    } else if page.playlistId != nil {
+                        let trigger = Set(model.videos.suffix(4).map(\.id))
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            ForEach(Array(model.videos.enumerated()), id: \.element.id) { i, v in
+                                PlaylistRow(video: v, number: i + 1) { browser.playFromPlaylist(v) }
+                                    .id(v.id)
+                                    .onAppear { if trigger.contains(v.id) { loadNext() } }
+                            }
+                        }
+                        .padding(.horizontal, 28)   // o realce sai da margem; os números ficam alinhados com a capa
+                        nextPageSpinner
                     } else if case .search(let q) = page {
                         searchResults(browser.searchLayout(q, columns: columnCount))
                     } else {
@@ -106,10 +106,10 @@ struct NativePageView: View {
                             .padding(.top, 24)
                         }
                         LazyVGrid(columns: columns, alignment: .leading, spacing: 32) {
-                            if let days = model.visibleDays {
-                                let trigger = Set(days.flatMap(\.videos).suffix(4).map(\.id))
-                                ForEach(days) { d in
-                                    Section { videoCards(d.videos, trigger: trigger) } header: { dayHeader(d) }
+                            if let sections = model.sections {
+                                let trigger = Set(sections.flatMap(\.videos).suffix(4).map(\.id))
+                                ForEach(sections) { s in
+                                    Section { videoCards(s.videos, trigger: trigger) } header: { sectionHeader(s.title, first: s.id == sections.first?.id) }
                                 }
                             } else {
                                 videoCards(model.visibleVideos)
@@ -125,6 +125,7 @@ struct NativePageView: View {
                     }
                 default:
                     if case .search = page, model.filter.kind == .shorts { ShortsPlaceholder() }
+                    else if page.playlistId != nil { PlaylistPlaceholder() }
                     else { GridPlaceholder(columns: columns) }
                 }
             }
@@ -155,6 +156,8 @@ struct NativePageView: View {
         // Subscrições e canais: os vídeos já vistos ficam apagados, para os novos saltarem à vista
         .environment(\.dimWatched, page.dimsWatched)
         .environment(\.pageChannel, pageChannel)
+        // Histórico: ✕ em cada cartão ao passar o rato
+        .environment(\.removesFromHistory, browser.onHistoryPage)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.appBackground)
@@ -176,11 +179,11 @@ struct NativePageView: View {
         }
     }
 
-    private func dayHeader(_ d: FeedDay) -> some View {
-        Text(d.title)
+    private func sectionHeader(_ title: String, first: Bool) -> some View {
+        Text(title)
             .font(.system(size: 22, weight: .bold))
             .tracking(-0.4)
-            .padding(.top, d.id == model.visibleDays?.first?.id ? 0 : 16)
+            .padding(.top, first ? 0 : 16)
             .padding(.bottom, -12)   // mais perto dos seus vídeos do que dos do dia anterior
             .accessibilityAddTraits(.isHeader)
     }
@@ -282,6 +285,7 @@ struct NativePageView: View {
         case .library: return L("O que vires, guardares ou marcares com Gosto aparece aqui.")
         case .list(_, let p) where p.contains("WL"): return L("Os vídeos que guardares para ver depois aparecem aqui.")
         case .list(_, let p) where p.contains("LL"): return L("Os vídeos em que carregares em Gosto aparecem aqui.")
+        case .list where page.playlistId != nil: return L("Pode ser privada ou ainda não ter vídeos.")
         case .list: return L("Os vídeos que vires aparecem aqui.")
         case .channel: return L("Abre a página completa para veres o resto do canal.")
         }

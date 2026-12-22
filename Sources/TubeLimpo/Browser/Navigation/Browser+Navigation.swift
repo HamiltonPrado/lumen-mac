@@ -78,7 +78,8 @@ extension Browser {
     }
 
     /// - Parameter keepPlace: com o mini-leitor ativo, troca o vídeo sem sair da página onde se está
-    func open(_ v: Video, keepPlace: Bool = false) {
+    /// - Parameter resume: continua onde o vídeo ficou, mesmo numa lista
+    func open(_ v: Video, keepPlace: Bool = false, resume: Bool = false) {
         if openPlaylistPage(v) { return }
         let from = leavingPlace()
         defer { recordMove(from: from) }
@@ -120,7 +121,7 @@ extension Browser {
         if v.playlistId == nil { library.recordPlay(v) }   // num Mix, conta depois de saber a música real
         // Continuar onde se ficou: primeiro o que se viu neste Mac; senão o progresso do YouTube
         // (a barra vermelha do cartão: vídeos vistos no telemóvel ou no site)
-        let resumable = v.playlistId == nil && !queue.contains { $0.id == v.id }
+        let resumable = v.playlistId == nil && (resume || !queue.contains { $0.id == v.id })
         pendingResume = resumable ? ResumeStore.position(v.id, channel: v.channel) : nil
         pendingResumeFraction = resumable && pendingResume == nil ? v.progress.flatMap { $0 > 0.02 && $0 < 0.95 ? $0 : nil } : nil
         lastSavedTime = 0

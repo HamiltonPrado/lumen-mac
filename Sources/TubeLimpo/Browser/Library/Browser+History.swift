@@ -11,7 +11,10 @@ extension Browser {
     func removeFromHistory(_ v: Video) {
         let store = webView.configuration.websiteDataStore
         Task {
-            guard let c = await AccountAPI.historyControls(store: store), let token = c.removeTokens[v.id] else {
+            // o código vem com cada vídeo; sem ele, procura-o na primeira página do histórico
+            var found = v.removeToken
+            if found == nil { found = await AccountAPI.historyControls(store: store)?.removeTokens[v.id] }
+            guard let token = found else {
                 showToast(L("Não foi possível encontrar este vídeo no histórico")); return
             }
             if await AccountAPI.sendFeedback(token, store: store) {

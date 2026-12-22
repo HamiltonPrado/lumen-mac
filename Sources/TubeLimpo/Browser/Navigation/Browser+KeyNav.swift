@@ -44,7 +44,10 @@ extension Browser {
         let row = rows[p.row], v = row[p.col]
         keySelection = nil
         // um Short abre no ecrã dos Shorts, com os vizinhos nas setas ↑ ↓ (como ao clicar)
-        guard v.isShort else { open(v); return }
+        guard v.isShort else {
+            if nativePage?.playlistId != nil { playFromPlaylist(v) } else { open(v) }
+            return
+        }
         // no Início do canal cada fila é uma lista; nas grelhas são os Shorts todos
         let sectioned = !(pages.tabPages[pages.tab]?.sections.isEmpty ?? true)
         let list = sectioned ? row : rows.flatMap { $0 }.filter(\.isShort)

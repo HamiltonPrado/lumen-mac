@@ -73,6 +73,8 @@ final class SubscribedChannels: ObservableObject {
     @Published private(set) var loaded = false
     /// Canais que tinham vídeos novos quando a lista chegou (para a ordem da fila não mudar ao abri-los)
     private(set) var newAtLoad: Set<String> = []
+    /// Quem publicou há menos tempo (lido do feed das Subscrições, no Início ou na página)
+    @Published var recency = ChannelRecency()
     private var last: Date?
     private var loading = false
     /// Canais abertos nesta sessão: o ponto azul não volta até o site dizer que há outro vídeo novo
@@ -96,6 +98,15 @@ final class SubscribedChannels: ObservableObject {
         }
     }
 
+    /// A app não abriu no Início nem nas Subscrições: lê o feed só para saber a ordem
+    func loadRecencyIfNeeded(store: WKWebsiteDataStore) async {
+        try? await Task.sleep(for: .seconds(4))   // o Início, se estiver a carregar, traz o mesmo
+        guard !Task.isCancelled, recency == ChannelRecency() else { return }
+        let (cookie, loggedIn) = await HomeFeed.cookieHeader(from: store)
+        guard loggedIn, let v = try? await HomeFeed.fetch(path: "/feed/subscriptions", cookie: cookie), !v.isEmpty, recency == ChannelRecency() else { return }
+        withAnimation(.smooth(duration: 0.25)) { recency = ChannelRecency(SubscriptionFeed(v, complete: true).days(now: Date())) }
+    }
+
     /// Abriu o canal: tira o ponto azul
     func markSeen(path: String) {
         guard let i = channels.firstIndex(where: { $0.path.lowercased() == path.lowercased() }) else { return }
@@ -104,5 +115,5 @@ final class SubscribedChannels: ObservableObject {
     }
 
     /// Mudou de conta ou terminou a sessão
-    func clear() { channels = []; loaded = false; last = nil; seen = []; newAtLoad = [] }
+    func clear() { channels = []; loaded = false; last = nil; seen = []; newAtLoad = []; recency = ChannelRecency() }
 }

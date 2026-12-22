@@ -471,7 +471,6 @@
 "Avançar 10 segundos" = "Forward 10 seconds";
 "Canal escondido" = "Channel hidden";
 "Cancelar a subscrição?" = "Unsubscribe?";
-"Clica com o botão direito num vídeo para o remover do histórico" = "Right-click a video to remove it from your history";
 "Comentar" = "Comment";
 "Comentário publicado" = "Comment posted";
 "Criada «%@» com este vídeo" = "Created “%@” with this video";
@@ -608,3 +607,5 @@
 "Cartões maiores / mais pequenos" = "Larger / smaller cards";
 "Tamanho dos cartões" = "Card size";
 "Mais resultados" = "More results";
+"Abrir a playlist no site do YouTube" = "Open the playlist on YouTube’s website";
+"Pode ser privada ou ainda não ter vídeos." = "It may be private or have no videos yet.";

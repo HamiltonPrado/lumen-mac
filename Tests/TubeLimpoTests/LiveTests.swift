@@ -64,6 +64,15 @@ struct LiveTests {
         #expect(s.count >= 3, "sugestões: \(s)")
     }
 
+    @Test("Playlist: cabeçalho, vídeos e página seguinte")
+    func playlist() async throws {
+        let page = try await HomeFeed.fetchList(path: "/playlist?list=PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI", cookie: cookie)
+        expectUsable(page.videos, atLeast: 50, "playlist ao vivo")
+        #expect(page.next != nil, "sem página seguinte (a playlist tem mais de 100 vídeos)")
+        let info = try #require(page.playlist, "playlist sem cabeçalho")
+        #expect(info.cover != nil && !info.owner.isEmpty && !info.facts.isEmpty)
+    }
+
     @Test("Página dos Shorts")
     func shorts() async throws {
         let root = try await HomeFeed.fetchRoot(path: "/shorts/", cookie: cookie)

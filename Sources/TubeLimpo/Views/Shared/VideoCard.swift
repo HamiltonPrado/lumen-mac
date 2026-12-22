@@ -14,6 +14,7 @@ struct VideoCard: View {
     @Environment(\.dimWatched) private var dimWatched
     @Environment(\.keyRowActive) private var keyRowActive
     @Environment(\.pageChannel) private var pageChannel
+    @Environment(\.removesFromHistory) private var removesFromHistory
     /// Na página do próprio canal a foto e o nome já estão no topo: não se repetem em cada cartão
     private var ownChannel: Bool { pageChannel.map { video.isFrom($0) } ?? false }
     /// Já visto, numa página de novidades: mais apagado (volta ao normal com o rato por cima)
@@ -95,6 +96,9 @@ struct VideoCard: View {
             .opacity(faded ? 0.5 : 1)
             .overlay(alignment: .topLeading) {   // a etiqueta fica nítida por cima da imagem apagada
                 if faded { ThumbBadge(text: L("Visto"), icon: "checkmark") }
+            }
+            .overlay(alignment: .topTrailing) {
+                if removesFromHistory, hover.on || TestMode.flag("SHOWREMOVE") { RemoveFromHistoryButton(video: video).transition(.opacity) }
             }
             .animation(.smooth(duration: 0.15), value: faded)
             .clipShape(.rect(cornerRadius: 12))
@@ -379,6 +383,37 @@ extension EnvironmentValues {
         set { self[KeyRowActiveKey.self] = newValue }
     }
 }
+/// Página do Histórico: os cartões mostram o ✕
+private struct RemovesFromHistoryKey: EnvironmentKey { static let defaultValue = false }
+extension EnvironmentValues {
+    var removesFromHistory: Bool {
+        get { self[RemovesFromHistoryKey.self] }
+        set { self[RemovesFromHistoryKey.self] = newValue }
+    }
+}
+
+/// ✕ no canto da miniatura. Gesto com prioridade: o cartão inteiro é um botão que abre o vídeo.
+/// (Para o teclado e o VoiceOver a mesma opção está no menu do cartão.)
+private struct RemoveFromHistoryButton: View {
+    @EnvironmentObject var browser: Browser
+    let video: Video
+    @StateObject private var hover = HoverState()
+
+    var body: some View {
+        Image(systemName: "xmark")
+            .font(.system(size: 12, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 28, height: 28)
+            .background(.black.opacity(hover.on ? 0.85 : 0.6), in: Circle())
+            .contentShape(Circle())
+            .onHover { hover.on = $0 }
+            .highPriorityGesture(TapGesture().onEnded { browser.removeFromHistory(video) })
+            .help("Remover do histórico")
+            .accessibilityHidden(true)
+            .padding(8)
+    }
+}
+
 /// O canal da página aberta (nil fora das páginas de canal)
 private struct PageChannelKey: EnvironmentKey { static let defaultValue: String? = nil }
 extension EnvironmentValues {

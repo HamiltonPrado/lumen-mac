@@ -18,6 +18,9 @@ struct Video: Identifiable, Hashable, Sendable {
     var dontRecommendChannelToken: String? = nil
     /// Posição na playlist (só em páginas de playlist; serve para mover/tirar vídeos)
     var setVideoId: String? = nil
+    /// Só no Histórico: o dia em que o viste ("Hoje", "Quinta-feira") e o código para o remover
+    var day: String? = nil
+    var removeToken: String? = nil
 
     var watchURL: URL {
         var s = "https://www.youtube.com/watch?v=\(id)"

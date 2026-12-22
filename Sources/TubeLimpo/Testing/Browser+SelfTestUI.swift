@@ -32,6 +32,41 @@ extension Browser {
             }
             fflush(stdout); return
         }
+        if env["TL_TEST_LISTS"] == "1" {   // playlist, Histórico por dias e grupos na barra lateral (só contagens; nada é removido)
+            let store = webView.configuration.websiteDataStore
+            func state(_ n: String) {
+                print("LISTS \(n): vídeos=\(pages.videos.count) mais=\(pages.next != nil) capa=\(pages.playlist?.covers.count ?? 0) autor=\(pages.playlist?.owner.isEmpty == false) canal=\(pages.playlist?.ownerPath != nil) dados=\(pages.playlist?.facts.count ?? 0) linhas=\(navigationRows().prefix(6).map(\.count)) secções=\(pages.sections?.map { "\($0.title):\($0.videos.count)" } ?? []) comCódigo=\(pages.videos.filter { $0.removeToken != nil }.count)")
+            }
+            switch i {
+            case 3: state("playlist pública"); pages.loadNext(store: store)
+            case 5: state("playlist pública, página 2"); moveSelection(dx: 0, dy: 1); moveSelection(dx: 0, dy: 1); moveSelection(dx: 0, dy: 1); openSelection()
+            case 6: print("LISTS a tocar o 3.º: \(lightVideo?.id == queue.dropFirst(2).first?.id) fila=\(queue.count) a seguir é o 4.º: \(nextVideo?.id == queue.dropFirst(3).first?.id)"); go(.watchLater)
+            case 8: state("ver mais tarde"); pages.loadNext(store: store)
+            case 10: state("ver mais tarde, página 2"); go(.liked)
+            case 12: state("gostos"); pages.loadNext(store: store)
+            case 14: state("gostos, página 2"); go(.history)
+            case 16: state("histórico"); pages.loadNext(store: store)
+            case 18:
+                state("histórico, página 2")
+                let c = SubscribedChannels.shared
+                SubGroups.shared.save(SubGroup(id: "teste-listas", name: "Teste", channels: c.recency.sorted(c.channels, new: c.newAtLoad).prefix(6).map(\.id)))
+                if let g = SubGroups.shared.groups.first(where: { $0.id == "teste-listas" }) { openGroup(g) }
+            case 20:
+                let c = SubscribedChannels.shared, order = c.recency.sorted(c.channels, new: c.newAtLoad)
+                print("LISTS grupo aberto=\(pages.group?.id == "teste-listas") à vista=\(pages.visibleVideos.count) · barra: canais=\(order.count) novos no topo=\(order.prefix(8).filter(\.hasNew).count)/8 hoje no topo=\(order.prefix(8).filter(c.recency.isToday).count)/8")
+                if let g = SubGroups.shared.groups.first(where: { $0.id == "teste-listas" }) { SubGroups.shared.delete(g) }
+            default: break
+            }
+            fflush(stdout); return
+        }
+        if env["TL_TEST_SIDEGROUP"] == "1" {   // captura da barra com um grupo aberto
+            let c = SubscribedChannels.shared
+            if i == 3 { SubGroups.shared.save(SubGroup(id: "teste-listas", name: "Teste", channels: c.recency.sorted(c.channels, new: c.newAtLoad).prefix(6).map(\.id))) }
+            if i == 4, let g = SubGroups.shared.groups.first(where: { $0.id == "teste-listas" }) { openGroup(g) }
+            if i == 7 { print("SIDEGROUP à vista=\(pages.visibleVideos.count) secções=\(pages.sections?.map(\.videos.count) ?? [])"); pages.pickGroup(nil, store: webView.configuration.websiteDataStore) }
+            if i == 8, let g = SubGroups.shared.groups.first(where: { $0.id == "teste-listas" }) { SubGroups.shared.delete(g); print("SIDEGROUP grupos no fim=\(SubGroups.shared.groups.count)") }
+            fflush(stdout); return
+        }
         if env["TL_TEST_CARDSTEP"] == "1" {   // ⌘+ e ⌘− ao vivo: colunas e linhas das setas têm de acompanhar
             let steps: [Int: Int] = [4: 1, 5: 1, 6: -1, 7: -1, 8: -1]
             if i == 3 { TestMode.defaults.removeObject(forKey: Pref.cardSize) }

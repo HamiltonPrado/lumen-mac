@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Páginas de playlist nativas: tocar tudo (ou baralhado), tirar e mover vídeos.
+/// Páginas de listas: tocar tudo (ou baralhado), tirar e mover vídeos.
 extension Browser {
     /// Playlist (não Mix): abre a página nativa em vez de tocar logo
     func openPlaylistPage(_ v: Video) -> Bool {
@@ -8,6 +8,12 @@ extension Browser {
         guard let id = v.playlistId, !id.hasPrefix("RD"), !v.title.isEmpty else { return false }
         show(.list(title: v.title, path: "/playlist?list=\(id)"))
         return true
+    }
+
+    /// Abre as Subscrições só com os canais deste grupo
+    func openGroup(_ g: SubGroup) {
+        if nativePage != .subscriptions || lightVideo != nil { show(.subscriptions) }
+        pages.pickGroup(g, store: webView.configuration.websiteDataStore)
     }
 
     /// Toca a lista no ecrã, pela ordem ou baralhada (a fila do Mix guarda a ordem)
@@ -20,6 +26,16 @@ extension Browser {
         queueIsMix = false
         mixCursor = nil
         open(first)
+    }
+
+    /// Toca a partir deste vídeo; os seguintes da playlist ficam "A seguir". Continua onde o vídeo ficou.
+    func playFromPlaylist(_ v: Video) {
+        queue = pages.videos
+        queueTitle = pages.playlist?.title ?? nativePage?.title ?? ""
+        queueListId = nativePage?.playlistId
+        queueIsMix = false
+        mixCursor = nil
+        open(v, resume: true)
     }
 
     /// Tira o vídeo da playlist no ecrã (só funciona nas playlists desta pessoa)

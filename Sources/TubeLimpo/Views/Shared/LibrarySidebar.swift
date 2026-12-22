@@ -29,6 +29,7 @@ struct LibrarySidebar: View {
                 section("Biblioteca")
                 ForEach([Destination.history, .watchLater, .liked, .playlists], id: \.self) { row($0) }
                 section("Subscrições")
+                if browser.home.loggedIn { SidebarGroups(model: browser.pages) }
                 channels
             }
             .padding(.horizontal, 10)
@@ -38,6 +39,7 @@ struct LibrarySidebar: View {
         .frame(width: Self.width)
         .background(.primary.opacity(0.025))
         .onAppear { load() }
+        .task { await subs.loadRecencyIfNeeded(store: browser.webView.configuration.websiteDataStore) }
         .onChange(of: browser.home.loggedIn) { load() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Barra lateral")
@@ -67,7 +69,9 @@ struct LibrarySidebar: View {
             }
             .shimmer()
         } else {
-            let list = state.showAll ? subs.channels : Array(subs.channels.prefix(collapsedCount))
+            // primeiro os que têm vídeos por ver, do que publicou há menos tempo para o mais antigo
+            let sorted = subs.recency.sorted(subs.channels, new: subs.newAtLoad)
+            let list = state.showAll ? sorted : Array(sorted.prefix(collapsedCount))
             ForEach(list) { channelRow($0) }
             if subs.channels.count > collapsedCount {
                 SidebarRow(selected: false, action: { withAnimation(.smooth(duration: 0.25)) { state.showAll.toggle() } }) {
@@ -92,7 +96,10 @@ struct LibrarySidebar: View {
     }
 
     private func row(_ d: Destination) -> some View {
-        SidebarRow(selected: current == d, action: { browser.go(d) }) {
+        SidebarRow(selected: current == d, action: {
+            if d == .subscriptions { browser.pages.pickGroup(nil, store: browser.webView.configuration.websiteDataStore) }   // todas, não o grupo
+            browser.go(d)
+        }) {
             Image(systemName: d.symbol)
                 .font(.system(size: 14))
                 .frame(width: AvatarSize.row)
@@ -126,6 +133,23 @@ struct LibrarySidebar: View {
     private var currentChannel: String? {
         if case .channel(let p, _)? = browser.nativePage { return p.lowercased() }
         return nil
+    }
+}
+
+/// Os teus grupos de canais: abrem as Subscrições já filtradas
+private struct SidebarGroups: View {
+    @EnvironmentObject var browser: Browser
+    @ObservedObject var model: PageModel
+    @ObservedObject private var groups = SubGroups.shared
+
+    var body: some View {
+        ForEach(groups.groups) { g in
+            SidebarRow(selected: browser.nativePage == .subscriptions && model.group?.id == g.id, action: { browser.openGroup(g) }) {
+                Image(systemName: "folder").font(.system(size: 14)).frame(width: AvatarSize.row)
+                Text(g.name)
+            }
+            .help(g.name)
+        }
     }
 }
 
