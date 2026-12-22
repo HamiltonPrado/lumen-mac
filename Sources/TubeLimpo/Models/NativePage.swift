@@ -80,7 +80,7 @@ enum NativePage: Hashable {
 @MainActor
 final class PageModel: ObservableObject {
     @Published var phase: HomeModel.Phase = .idle
-    @Published var videos: [Video] = []
+    @Published var videos: [Video] = [] { didSet { updateFeed() } }
     @Published var shelves: [Shelf] = []
     @Published var channel: ChannelInfo?
     /// Canais que correspondem à pesquisa (mostrados antes dos vídeos)
@@ -88,7 +88,29 @@ final class PageModel: ObservableObject {
     /// Shorts da pesquisa: uma fila em "Tudo", a grelha inteira no filtro "Shorts"
     @Published private(set) var shorts: [Video] = []
     /// Token da página seguinte (pesquisa, Subscrições, Histórico, playlists); nil = já está tudo
-    @Published private(set) var next: String?
+    @Published private(set) var next: String? { didSet { updateFeed() } }
+
+    // Subscrições por dia. As datas leem-se uma vez por página recebida, não a cada desenho do ecrã
+    private var feed = SubscriptionFeed([], complete: true)
+    private var feedDate = Date()   // "há 16 h" conta a partir de quando a lista chegou
+    /// A ordem dos canais fica a da chegada: não muda ao carregar mais nem ao abrir um canal
+    @Published private(set) var recency = ChannelRecency()
+
+    private func updateFeed() {
+        if current == "subs" { feed = SubscriptionFeed(videos, complete: next == nil) }
+    }
+
+    private func feedArrived(_ date: Date) {
+        guard current == "subs" else { return }
+        feedDate = date
+        recency = ChannelRecency(SubscriptionFeed(videos, complete: true).days(now: date))
+    }
+
+    /// Os dias à vista (nil fora das Subscrições ou com um canal escolhido: aí é uma grelha só)
+    var visibleDays: [FeedDay]? {
+        guard current == "subs", channelFilter == nil else { return nil }
+        return feed.days(now: feedDate) { v in (groupMatcher?.matches(v) ?? true) && !(hideWatched && v.watched) }
+    }
     @Published private(set) var loadingNext = false
     private struct Cached {
         var date: Date, videos: [Video], shelves: [Shelf], channel: ChannelInfo?, channels: [ChannelResult], shorts: [Video], next: String?
@@ -314,19 +336,14 @@ final class PageModel: ObservableObject {
             let isShorts = tabs.first { $0.name == tab }?.isShorts ?? false
             return p.sections.isEmpty ? (["videos", "streams"].contains(tab) ? unwatched(p.videos) : p.videos).chunked(isShorts ? shortColumns : columns) : p.sections.map(\.videos)
         }
-        if current == "subs" { return visibleVideos.chunked(columns) }
+        if current == "subs" { return visibleDays?.flatMap { $0.videos.chunked(columns) } ?? visibleVideos.chunked(columns) }
         return nil
     }
 
     /// Os vídeos a mostrar, com o canal escolhido nas Subscrições
     var visibleVideos: [Video] {
         guard current == "subs" else { return videos }
-        return shownInSubscriptions(channelFilter != nil ? channelVideos ?? [] : videos)
-    }
-
-    private func shownInSubscriptions(_ list: [Video]) -> [Video] {
-        let mine = channelFilter == nil ? groupMatcher.map { m in list.filter(m.matches) } ?? list : list
-        return unwatched(mine)
+        return visibleDays?.flatMap(\.videos) ?? unwatched(channelVideos ?? [])
     }
 
     /// Perto do fim da lista: junta a página seguinte
@@ -340,6 +357,8 @@ final class PageModel: ObservableObject {
             // Com um grupo ou sem os vistos, junta páginas até haver o que mostrar
             let filtered = current == "subs" && (group != nil || hideWatched)
             let picked = group?.id
+            // nas Subscrições conta o que aparece mesmo: os mais antigos do que o ponto do feed ficam à espera
+            let isSubs = current == "subs", before = isSubs ? visibleVideos.count : 0
             var shown = 0
             for _ in 0..<(filtered ? 4 : 3) {
                 guard current == key, let token = next else { return }
@@ -350,7 +369,7 @@ final class PageModel: ObservableObject {
                 if isSearch { fresh = ChannelBlocklist.shared.filter(fresh) }
                 if onlyShorts { shorts += fresh } else { videos += fresh }
                 if var c = cache[key] { c.videos = videos; c.shorts = shorts; c.next = next; cache[key] = c }
-                shown += filtered ? shownInSubscriptions(fresh).count : fresh.count
+                shown = isSubs ? visibleVideos.count - before : shown + fresh.count
                 if shown >= (filtered ? 8 : 1) || group?.id != picked { return }
             }
         }
@@ -364,6 +383,7 @@ final class PageModel: ObservableObject {
         current = key
         if !force, let c = cache[key], Date().timeIntervalSince(c.date) < 300 {
             videos = c.videos; shelves = c.shelves; channel = c.channel; channels = c.channels; shorts = c.shorts; next = c.next; phase = .loaded
+            feedArrived(c.date)
             if let t = tabCache[key] { tabs = t.tabs; tab = t.tab; tabPages = t.pages; browseId = t.browseId; searchParams = t.search }
             return
         }
@@ -412,6 +432,7 @@ final class PageModel: ObservableObject {
             if !ok { phase = .failed(L("Verifica a ligação à Internet e tenta novamente.")); return }
             withAnimation(.easeOut(duration: 0.25)) {
                 videos = v; shelves = rows; channel = info; shorts = short; next = more; phase = .loaded
+                feedArrived(Date())
                 if let chLoad { applyChannel(chLoad, key: key) }
             }
             cache[key] = Cached(date: Date(), videos: v, shelves: rows, channel: info, channels: channels, shorts: short, next: more)

@@ -112,12 +112,19 @@ struct NativePageView: View {
                             .padding(.top, 24)
                         }
                         LazyVGrid(columns: columns, alignment: .leading, spacing: 32) {
-                            videoCards(model.visibleVideos)
+                            if let days = model.visibleDays {
+                                let trigger = Set(days.flatMap(\.videos).suffix(4).map(\.id))
+                                ForEach(days) { d in
+                                    Section { videoCards(d.videos, trigger: trigger) } header: { dayHeader(d) }
+                                }
+                            } else {
+                                videoCards(model.visibleVideos)
+                            }
                         }
                         .padding(.horizontal, 40)
                         nextPageSpinner
                         // com poucos vídeos à vista o fim da lista já apareceu e nada pede a página seguinte
-                        if page == .subscriptions, model.group != nil || model.hideWatched, model.channelFilter == nil,
+                        if page == .subscriptions, model.channelFilter == nil,
                            model.next != nil, !model.loadingNext, model.visibleVideos.count < 12 {
                             Button("Carregar mais") { loadNext() }.buttonStyle(.bordered).buttonBorderShape(.capsule).frame(maxWidth: .infinity)
                         }
@@ -170,12 +177,21 @@ struct NativePageView: View {
     private var columnCount: Int { max(1, Int((pageWidth - 80 + 24) / (260 + 24))) }
 
     /// Cartões da grelha; um dos últimos a aparecer pede a página seguinte
-    private func videoCards(_ videos: [Video]) -> some View {
-        let trigger = Set(videos.suffix(4).map(\.id))
+    private func videoCards(_ videos: [Video], trigger: Set<String>? = nil) -> some View {
+        let trigger = trigger ?? Set(videos.suffix(4).map(\.id))
         return ForEach(videos) { v in
             VideoCard(video: v, width: nil).id(v.id)
                 .onAppear { if trigger.contains(v.id) { loadNext() } }
         }
+    }
+
+    private func dayHeader(_ d: FeedDay) -> some View {
+        Text(d.title)
+            .font(.system(size: 22, weight: .bold))
+            .tracking(-0.4)
+            .padding(.top, d.id == model.visibleDays?.first?.id ? 0 : 16)
+            .padding(.bottom, -12)   // mais perto dos seus vídeos do que dos do dia anterior
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func loadNext() { model.loadNext(store: browser.webView.configuration.websiteDataStore) }
@@ -279,7 +295,7 @@ struct NativePageView: View {
 }
 
 /// Subscrições: fila com as fotos dos canais. Carregar numa mostra só os vídeos desse canal;
-/// o ponto azul assinala os canais com vídeos que ainda não viste (como no site).
+/// o anel azul assinala os canais que publicaram hoje e ainda não abriste.
 struct SubscriptionChannelsRow: View {
     @EnvironmentObject var browser: Browser
     @ObservedObject var model: PageModel
@@ -287,12 +303,11 @@ struct SubscriptionChannelsRow: View {
     @ObservedObject private var subs = SubscribedChannels.shared
     @ObservedObject private var groups = SubGroups.shared
 
-    /// Primeiro os que tinham vídeos novos quando a lista chegou (a ordem não muda ao abrir um canal,
-    /// para o escolhido não saltar para outro sítio da fila)
+    /// Primeiro os que têm vídeos por ver, do que publicou há menos tempo para o mais antigo (a ordem não muda
+    /// ao abrir um canal, para o escolhido não saltar para outro sítio da fila)
     private var ordered: [SubChannel] {
-        let first = subs.newAtLoad
         let mine = model.group.map { g in subs.channels.filter { g.channels.contains($0.id) } } ?? subs.channels
-        return mine.filter { first.contains($0.id) } + mine.filter { !first.contains($0.id) }
+        return model.recency.sorted(mine, new: subs.newAtLoad)
     }
 
     var body: some View {
@@ -316,7 +331,7 @@ struct SubscriptionChannelsRow: View {
             } else if !list.isEmpty {
                 ArrowScrollRow(count: list.count + 1, spacing: 8, verticalPadding: 4, compact: true) { i in
                     if i == 0 {
-                        tile(selected: model.channelFilter == nil, title: L("Todos"), dot: false, label: "Todos os canais") {
+                        tile(selected: model.channelFilter == nil, title: L("Todos"), fresh: false, label: "Todos os canais") {
                             Image(systemName: "square.grid.2x2")
                                 .font(.system(size: 20, weight: .medium))
                                 .frame(width: AvatarSize.tile, height: AvatarSize.tile)
@@ -324,7 +339,7 @@ struct SubscriptionChannelsRow: View {
                         } action: { model.pickChannel(nil, store: store) }
                     } else {
                         let c = list[i - 1]
-                        tile(selected: model.channelFilter?.id == c.id, title: c.name, dot: c.hasNew, label: c.name) {
+                        tile(selected: model.channelFilter?.id == c.id, title: c.name, fresh: c.hasNew && model.recency.isToday(c), label: c.name) {
                             ChannelAvatar(url: c.avatar, name: c.name, size: AvatarSize.tile)
                         } action: {
                             model.pickChannel(model.channelFilter?.id == c.id ? nil : c, store: store)
@@ -354,22 +369,17 @@ struct SubscriptionChannelsRow: View {
 
     private var store: WKWebsiteDataStore { browser.webView.configuration.websiteDataStore }
 
-    private func tile<Img: View>(selected: Bool, title: String, dot: Bool, label: String,
+    private func tile<Img: View>(selected: Bool, title: String, fresh: Bool, label: String,
                                  @ViewBuilder image: () -> Img, action: @escaping () -> Void) -> some View {
         Button(action: { withAnimation(.smooth(duration: 0.2)) { action() } }) {
             VStack(spacing: 6) {
                 image()
-                    .overlay(Circle().strokeBorder(Color.accentColor, lineWidth: selected ? 3 : 0).padding(-4))
-                    .overlay(alignment: .bottomTrailing) {
-                        if dot {
-                            Circle().fill(Color.blue).frame(width: 12, height: 12)
-                                .overlay(Circle().stroke(Color.appBackground, lineWidth: 2))
-                        }
-                    }
+                    // anel azul: publicou hoje e ainda não viste; branco ou preto: o canal escolhido
+                    .overlay(Circle().strokeBorder(selected ? Color.primary : .blue, lineWidth: selected ? 3 : fresh ? 2.5 : 0).padding(-4))
                     .padding(4)
                 Text(title)
                     .font(.system(size: 11, weight: selected ? .semibold : .regular))
-                    .foregroundStyle(selected ? .primary : .secondary)
+                    .foregroundStyle(selected || fresh ? .primary : .secondary)
                     .lineLimit(1)
                     .frame(width: 76)
             }
@@ -377,7 +387,7 @@ struct SubscriptionChannelsRow: View {
         }
         .buttonStyle(CardPressStyle())
         .help(label)
-        .accessibilityLabel(dot ? L("%@, vídeos novos", label) : label)
+        .accessibilityLabel(fresh ? L("%@, vídeos novos", label) : label)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

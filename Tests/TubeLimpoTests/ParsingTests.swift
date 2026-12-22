@@ -75,6 +75,48 @@ struct ParsingTests {
         #expect(HealthReport.glued("@canal123 · 21,5 M") == nil, "nomes de canais com números não são erro")
     }
 
+    @Test("Subscrições: idade lida do texto, em quatro línguas")
+    func videoAge() {
+        let cases: [(String, Double?)] = [("43 mil visualizações · há 16 h", 16), ("38 mil · Transmitido há 2 dias", 48), ("1 M · há 2 sem.", 336), ("há 3 meses", 2160),
+            ("1.2M views · 3 days ago", 72), ("Streamed 5 hours ago", 5), ("10K views · 1 year ago", 8760), ("hace 15 minutos", 0.25), ("Emitido hace 2 sem.", 336),
+            ("il y a 5 j", 120), ("il y a 10 m.", 7200), ("1,1 Md · il y a 1 an", 8760), ("23 mil visualizações", nil), ("200 a ver", nil), ("", nil)]
+        for (text, hours) in cases { #expect(VideoAge.hours(text) == hours, "\(text)") }
+    }
+
+    private func feedVideo(_ id: String, _ meta: String, badge: String? = "10:00", channel: String = "C") -> Video {
+        Video(id: id, playlistId: nil, title: id, channel: channel, meta: meta, badge: badge, thumbnail: nil, avatar: nil, progress: nil)
+    }
+
+    @Test("Subscrições por dia: ordem, calendário e vídeos à espera")
+    func feedDays() {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "UTC")!
+        let ten = cal.date(from: DateComponents(year: 2026, month: 12, day: 22, hour: 10))!
+        // relevantes fora de ordem, os do dia, um sem data e uma estreia
+        let page = [feedVideo("velho", "há 9 dias"), feedVideo("a", "há 2 h"), feedVideo("semdata", "23 mil visualizações"), feedVideo("b", "há 4 h"),
+                    feedVideo("vivo", "200 a ver", badge: "EM DIRETO"), feedVideo("c", "há 16 h"), feedVideo("d", "há 1 dia"), feedVideo("estreia", "", badge: "Brevemente")]
+        let all = SubscriptionFeed(page, complete: true).days(now: ten, calendar: cal)
+        #expect(all.map(\.kind) == [.today, .yesterday, .month, .upcoming])
+        #expect(all.first?.videos.map(\.id) == ["vivo", "a", "semdata", "b"])
+        #expect(all[1].videos.map(\.id) == ["c", "d"], "às 10 h, há 16 h foi ontem")
+        // com mais páginas por vir, nada do que já se vê muda de sítio quando elas chegam
+        let first = (0..<12).map { feedVideo("p\($0)", "há \($0 + 1) h") }
+        let old = [feedVideo("velho", "há 9 dias")]
+        let seen = SubscriptionFeed(old + first, complete: false).videos.map(\.id)
+        #expect(!seen.contains("velho") && !seen.isEmpty)
+        let more = (0..<12).map { feedVideo("q\($0)", "há 1 dia") }
+        #expect(Array(SubscriptionFeed(old + first + more, complete: false).videos.map(\.id).prefix(seen.count)) == seen)
+        #expect(SubscriptionFeed(old + first + more, complete: true).videos.last?.id == "velho")
+    }
+
+    @Test("Fila de canais: quem publicou há menos tempo primeiro")
+    func channelRecency() {
+        func ch(_ n: String) -> SubChannel { SubChannel(id: "UC" + n, name: n, path: "/@" + n, avatar: nil, hasNew: true) }
+        let feed = SubscriptionFeed([feedVideo("1", "há 9 dias", channel: "B"), feedVideo("2", "há 0 h", channel: "C"), feedVideo("3", "há 2 dias", channel: "D")], complete: true)
+        let r = ChannelRecency(feed.days(now: Date()))
+        #expect(r.sorted(["A", "B", "C", "D"].map(ch), new: ["UCA", "UCB", "UCC"]).map(\.name) == ["C", "B", "A", "D"])
+        #expect(r.isToday(ch("C")) && !r.isToday(ch("B")))
+    }
+
     @Test("Cartões: visualizações curtas para a data caber")
     func cardStats() {
         #expect(HomeFeed.cardStats("1,9 milhões de visualizações · há 2 dias") == "1,9 M · há 2 dias")

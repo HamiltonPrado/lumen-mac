@@ -107,6 +107,21 @@ extension Browser {
             }
             fflush(stdout)
         }
+        if env["TL_TEST_SUBSDAYS"] == "1" {
+            // só idades, sem títulos nem canais
+            if i == 6 || i == 9 { print("SUBSDAYS \(i): sem data=" + pages.videos.filter { $0.badge != "EM DIRETO" && VideoAge.hours($0.meta) == nil }.map { "\($0.badge ?? "-")/\($0.meta.isEmpty ? "vazio" : "texto")" }.joined(separator: " ")) }
+            if i >= 6 {
+                let rows = navigationRows().map(\.count)
+                print("SUBSDAYS \(i): recebidos=\(pages.videos.count) à vista=\(pages.visibleVideos.count) mais=\(pages.next != nil) dias=" + (pages.visibleDays ?? []).map { "\($0.kind)=\($0.videos.count)" }.joined(separator: " ") + " linhas=\(rows.count)/\(rows.reduce(0, +)) hoje=\(SubscribedChannels.shared.channels.filter { pages.recency.isToday($0) }.count)")
+            }
+            if i == 5 {   // setas até à primeira linha de ontem
+                let today = pages.visibleDays?.first?.videos.count ?? 0
+                for _ in 0...(today + gridColumns - 1) / max(1, gridColumns) { moveSelection(dx: 0, dy: 1) }
+                print("SUBSDAYS setas: linha \(keyPosition?.row ?? -1), é o 1.º de ontem=\(keySelection == pages.visibleDays?.dropFirst().first?.videos.first?.id)")
+            }
+            if i == 6 { pages.loadNext(store: webView.configuration.websiteDataStore) }
+            fflush(stdout)
+        }
         if env["TL_TEST_SUBSROW"] == "1" {
             // Subscrições: escolher um canal da fila e ver só os vídeos dele (só contagens)
             let subs = SubscribedChannels.shared
