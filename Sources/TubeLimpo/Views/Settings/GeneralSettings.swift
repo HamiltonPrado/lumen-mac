@@ -2,6 +2,7 @@ import SwiftUI
 
 struct GeneralSettings: View {
     @AppStorage(Pref.appearance) private var appearance = Appearance.system.rawValue
+    @AppStorage(Pref.cardSize, store: TestMode.defaults) private var cardSize = CardSize.medium
     @AppStorage(Pref.notifyNewVideos) private var notify = true
     @AppStorage(Pref.menuBarPlayer) private var menuBarPlayer = false
     @AppStorage(Pref.checkUpdates) private var checkUpdates = true
@@ -13,6 +14,10 @@ struct GeneralSettings: View {
         Form {
             Section {
                 ThemePicker(selection: $appearance)
+                Picker("Tamanho dos cartões", selection: $cardSize) {
+                    ForEach(CardSize.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
             } header: {
                 SettingsHeader(title: "Aspeto", symbol: "paintbrush.fill", color: .indigo)
             } footer: {

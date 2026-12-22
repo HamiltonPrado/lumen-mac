@@ -29,8 +29,10 @@ struct ChipBar: View {
 
 /// Vídeos da categoria escolhida, em grelha.
 struct ChipGrid: View {
+    @EnvironmentObject var browser: Browser
     @ObservedObject var home: HomeModel
-    private let columns = [GridItem(.adaptive(minimum: 260, maximum: 400), spacing: 24, alignment: .top)]
+    @AppStorage(Pref.cardSize, store: TestMode.defaults) private var cardSize = CardSize.medium
+    private var columns: [GridItem] { [GridItem(.adaptive(minimum: cardSize.minimum, maximum: cardSize.maximum), spacing: CardSize.spacing, alignment: .top)] }
 
     var body: some View {
         Group {
@@ -54,5 +56,7 @@ struct ChipGrid: View {
             }
         }
         .padding(.horizontal, 40)
+        .frame(maxWidth: .infinity)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { browser.gridWidth = $0 }
     }
 }

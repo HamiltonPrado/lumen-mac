@@ -18,6 +18,7 @@ enum Pref {
     static let checkUpdates = "checkUpdates"         // ver no GitHub se há versão nova (uma vez por dia)
     static let askProfile = "askProfile"             // "Quem está a ver?" ao abrir (com 2+ contas)
     static let shortsLoop = "shortsLoop"             // Shorts: repetir cada um em vez de passar ao seguinte
+    static let cardSize = "cardSize"                 // tamanho dos cartões: small, medium, large (CardSize)
     static let hideWatched = "hideWatched"           // Subscrições e canais: esconder os vídeos já vistos
     static let subGroups = "subGroups"               // grupos de canais desta pessoa (só neste Mac)
     static let homeShelves = "homeShelves"           // filas do Início por ordem; "-" à frente = escondida

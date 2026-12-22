@@ -7,7 +7,8 @@ struct ShelfRow: View {
     @EnvironmentObject var browser: Browser
     let shelf: Shelf
 
-    private var cardWidth: CGFloat { shelf.kind == .continueWatching ? 360 : 300 }
+    @AppStorage(Pref.cardSize, store: TestMode.defaults) private var cardSize = CardSize.medium
+    private var cardWidth: CGFloat { shelf.kind == .continueWatching ? cardSize.continueWatching : cardSize.shelf }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -32,14 +33,15 @@ struct ShelfRow: View {
 }
 
 struct ShelfPlaceholder: View {
+    @AppStorage(Pref.cardSize, store: TestMode.defaults) private var cardSize = CardSize.medium
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             RoundedRectangle(cornerRadius: 6).fill(.primary.opacity(0.08)).frame(width: 200, height: 22)
             HStack(spacing: 24) {
                 ForEach(0..<5, id: \.self) { _ in
                     VStack(alignment: .leading, spacing: 12) {
-                        RoundedRectangle(cornerRadius: 12).fill(.primary.opacity(0.06)).frame(width: 300, height: 169)
-                        RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.06)).frame(width: 240, height: 15)
+                        RoundedRectangle(cornerRadius: 12).fill(.primary.opacity(0.06)).frame(width: cardSize.shelf, height: cardSize.shelf * 9 / 16)
+                        RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.06)).frame(width: cardSize.shelf * 0.8, height: 15)
                         RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.04)).frame(width: 140, height: 13)
                     }
                 }

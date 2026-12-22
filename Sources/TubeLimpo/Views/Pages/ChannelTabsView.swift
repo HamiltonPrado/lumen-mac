@@ -216,6 +216,7 @@ private struct ChannelShelf: View {
     let section: ChannelSection
     let row: Int
     @Environment(\.pageChannel) private var pageChannel
+    @AppStorage(Pref.cardSize, store: TestMode.defaults) private var cardSize = CardSize.medium
     /// Filas com vídeos de outros canais mostram o nome em todos, para os cartões ficarem iguais
     private var ownChannel: String? { pageChannel.flatMap { p in section.videos.allSatisfy { $0.isFrom(p) } ? p : nil } }
 
@@ -233,9 +234,9 @@ private struct ChannelShelf: View {
             }
             ArrowScrollRow(count: section.videos.count, arrowBottomPadding: section.shorts ? 50 : ownChannel == nil ? 64 : 48, selected: selectedCol) { i in
                 if section.shorts {
-                    ShortTile(video: section.videos[i], width: 180) { browser.openShorts(section.videos, at: i) }
+                    ShortTile(video: section.videos[i], width: cardSize.short) { browser.openShorts(section.videos, at: i) }
                 } else {
-                    VideoCard(video: section.videos[i], width: 300).environment(\.pageChannel, ownChannel)
+                    VideoCard(video: section.videos[i], width: cardSize.shelf).environment(\.pageChannel, ownChannel)
                 }
             }
         }
@@ -248,16 +249,14 @@ struct ShortsGrid: View {
     let videos: [Video]
     let onAppear: (Video) -> Void
 
-    static let width: CGFloat = 190
-    static let items = [GridItem(.adaptive(minimum: width, maximum: width), spacing: 16, alignment: .top)]
-    /// Quantos cabem por linha (margens 40+40, espaço 16)
-    nonisolated static func columns(in pageWidth: CGFloat) -> Int { max(1, Int((pageWidth - 80 + 16) / (190 + 16))) }
+    @AppStorage(Pref.cardSize, store: TestMode.defaults) private var cardSize = CardSize.medium
+    static func items(_ s: CardSize) -> [GridItem] { [GridItem(.adaptive(minimum: s.short, maximum: s.short), spacing: CardSize.shortSpacing, alignment: .top)] }
 
     var body: some View {
-        LazyVGrid(columns: Self.items, alignment: .leading, spacing: 24) {
+        LazyVGrid(columns: Self.items(cardSize), alignment: .leading, spacing: 24) {
             ForEach(Array(videos.enumerated()), id: \.element.id) { i, v in
                 // largura fixa: com largura flexível a grelha de Shorts (9:16) entrava em ciclo de layout
-                ShortTile(video: v, width: Self.width) { browser.openShorts(videos, at: i) }
+                ShortTile(video: v, width: cardSize.short) { browser.openShorts(videos, at: i) }
                     .id(v.id)
                     .onAppear { onAppear(v) }
             }

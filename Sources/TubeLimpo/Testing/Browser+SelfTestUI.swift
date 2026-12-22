@@ -22,7 +22,7 @@ extension Browser {
                     for _ in 0...searchLayout(q, columns: gridColumns).shortsRow(columns: gridColumns) { moveSelection(dx: 0, dy: 1) }
                     moveSelection(dx: 1, dy: 0)
                 }
-            case 5: state("setas até aos Shorts"); openSelection()
+            case 5: print("SHORTSQ histórico na linha \(searchLayout("iphone", columns: gridColumns).mineRow(columns: gridColumns)), colunas=\(gridColumns)"); state("setas até aos Shorts"); openSelection()
             case 7: state("Enter"); exitShorts()
             case 8: state("voltar"); setSearchFilter(SearchFilter(kind: .shorts))
             case 10: state("só Shorts"); pages.loadNext(store: store)
@@ -30,6 +30,14 @@ extension Browser {
             case 14: state("Shorts desta semana")
             default: break
             }
+            fflush(stdout); return
+        }
+        if env["TL_TEST_CARDSTEP"] == "1" {   // ⌘+ e ⌘− ao vivo: colunas e linhas das setas têm de acompanhar
+            let steps: [Int: Int] = [4: 1, 5: 1, 6: -1, 7: -1, 8: -1]
+            if i == 3 { TestMode.defaults.removeObject(forKey: Pref.cardSize) }
+            if let d = steps[i] { stepCardSize(d) }
+            if i >= 3, i <= 9 { print("CARDSTEP \(i): \(CardSize.current.rawValue) colunas=\(gridColumns) linha=\(navigationRows().first?.count ?? 0) largura=\(Int(gridWidth))") }
+            if i == 9 { TestMode.defaults.removeObject(forKey: Pref.cardSize) }
             fflush(stdout); return
         }
         if env["TL_TEST_TOOLS"] == "1" { toolSteps(i); return }

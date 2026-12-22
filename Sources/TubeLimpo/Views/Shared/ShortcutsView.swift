@@ -32,6 +32,7 @@ struct ShortcutsView: View {
             ("⌘[  ·  ⌘]", "Voltar / avançar"),
             ("⌘R", "Recarregar"),
             ("⌘0", "Mostrar ou esconder a barra lateral"),
+            ("⌘+  ·  ⌘−", "Cartões maiores / mais pequenos"),
             ("⌘T", "Sempre no topo"),
             ("⌘,", "Definições"),
             ("⌘/", "Este ecrã"),

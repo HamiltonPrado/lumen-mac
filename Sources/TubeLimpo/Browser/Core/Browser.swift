@@ -99,10 +99,11 @@ final class Browser: NSObject, ObservableObject {
     /// Linha e coluna do cartão escolhido: o mesmo vídeo pode estar em várias filas (Início do canal),
     /// e procurar só pelo id levava as setas para a primeira fila onde ele aparece
     @Published var keyPosition: KeyPosition?
-    /// Colunas da grelha no ecrã (as páginas dizem quantas cabem), para ↑ ↓ saltarem uma linha
-    var gridColumns = 4
+    /// Largura da página no ecrã: com o tamanho dos cartões diz quantas colunas cabem, para ↑ ↓ saltarem uma linha
+    var gridWidth: CGFloat = 1200
+    var gridColumns: Int { CardSize.current.columns(in: gridWidth) }
     /// O mesmo para as grelhas de Shorts (cartões mais estreitos)
-    var shortColumns = 6
+    var shortColumns: Int { CardSize.current.shortColumns(in: gridWidth) }
     var keyMonitor: Any?
     var gestureMonitor: Any?
     var shortsScrollMonitor: Any?

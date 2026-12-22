@@ -28,6 +28,11 @@ struct TubeLimpoApp: App {
                 }
                 .pickerStyle(.inline)
                 Divider()
+                Button("Cartões maiores") { browser.stepCardSize(1) }
+                    .keyboardShortcut("+", modifiers: .command)
+                Button("Cartões mais pequenos") { browser.stepCardSize(-1) }
+                    .keyboardShortcut("-", modifiers: .command)
+                Divider()
             }
             CommandGroup(after: .sidebar) {
                 Button(sidebar ? "Esconder barra lateral" : "Mostrar barra lateral") { sidebar.toggle() }

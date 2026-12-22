@@ -7,6 +7,9 @@ struct VideoCard: View {
     let video: Video
     /// nil = ocupa a largura da coluna da grelha
     let width: CGFloat?
+    @AppStorage(Pref.cardSize, store: TestMode.defaults) private var cardSize = CardSize.medium
+    /// Pixels da miniatura: a grelha grande precisa de mais
+    private var pixels: Int { Int((width ?? max(360, cardSize == .large ? cardSize.maximum : 0)) * 2) }
     @StateObject private var hover = HoverState()
     @Environment(\.dimWatched) private var dimWatched
     @Environment(\.keyRowActive) private var keyRowActive
@@ -47,7 +50,7 @@ struct VideoCard: View {
                                 .modifier(OpensChannel(video: video))
                         }
                         if !video.meta.isEmpty {
-                            Text(HomeFeed.cardStats(video.meta))
+                            Text(cardSize == .small ? HomeFeed.rowStats(video.meta) : HomeFeed.cardStats(video.meta))
                                 .accessibilityLabel(video.meta)
                                 .font(.system(size: 13))
                                 .foregroundStyle(.secondary)
@@ -77,12 +80,12 @@ struct VideoCard: View {
             .aspectRatio(16 / 9, contentMode: .fit)
             .frame(width: width)
             .overlay {
-                RemoteImage(urls: video.thumbnailURLs, maxPixel: Int((width ?? 360) * 2))
+                RemoteImage(urls: video.thumbnailURLs, maxPixel: pixels)
             }
             .overlay {
                 // pré-visualização: só fora dos diretos (não têm imagens do meio)
                 if video.badge != "EM DIRETO" {
-                    HoverFrames(videoId: video.id, active: hover.on, maxPixel: Int((width ?? 360) * 2))
+                    HoverFrames(videoId: video.id, active: hover.on, maxPixel: pixels)
                 }
             }
             .overlay(alignment: .bottomTrailing) {

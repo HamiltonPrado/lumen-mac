@@ -599,3 +599,12 @@
 "Ontem" = "Yesterday";
 "Mais antigos" = "Older";
 "Brevemente" = "Upcoming";
+"Pequenos" = "Small";
+"Médios" = "Medium";
+"Grandes" = "Large";
+"Cartões: %@" = "Cards: %@";
+"Cartões maiores" = "Larger Cards";
+"Cartões mais pequenos" = "Smaller Cards";
+"Cartões maiores / mais pequenos" = "Larger / smaller cards";
+"Tamanho dos cartões" = "Card size";
+"Mais resultados" = "More results";

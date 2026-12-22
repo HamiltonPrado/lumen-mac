@@ -19,6 +19,10 @@ extension Browser {
             if let self, !(NSApp.keyWindow?.firstResponder is NSTextView),
                e.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
                self.handleNavigationKey(e) { return nil }
+            // ⌘= (teclados em que o + precisa de ⇧): o mesmo que ⌘+
+            if let self, e.modifierFlags.intersection([.command, .control, .option, .shift]) == .command, e.charactersIgnoringModifiers == "=" {
+                self.stepCardSize(1); return nil
+            }
             // ⌘V fora de uma caixa de texto: abre o link do YouTube copiado
             if let self, e.modifierFlags.intersection([.command, .control, .option, .shift]) == .command,
                e.charactersIgnoringModifiers?.lowercased() == "v", self.nativeVisible || self.lightVideo != nil,

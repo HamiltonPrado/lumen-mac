@@ -6,18 +6,12 @@ struct NativePageView: View {
     let page: NativePage
     @ObservedObject var model: PageModel
 
-    private let columns = [GridItem(.adaptive(minimum: 260, maximum: 400), spacing: 24, alignment: .top)]
+    @AppStorage(Pref.cardSize, store: TestMode.defaults) private var cardSize = CardSize.medium
+    private var columns: [GridItem] { [GridItem(.adaptive(minimum: cardSize.minimum, maximum: cardSize.maximum), spacing: CardSize.spacing, alignment: .top)] }
     /// Largura da página: para as filas horizontais terem cartões do tamanho dos da grelha
     @StateObject private var width = PageWidth()
     @StateObject private var groupEditor = GroupEditorState()
     private var pageWidth: CGFloat { width.value }
-
-    /// A largura de uma coluna da grelha (mínimo 260, máximo 400, espaço 24, margens 40+40)
-    private var gridCardWidth: CGFloat {
-        let usable = pageWidth - 80
-        let n = max(1, Int((usable + 24) / (260 + 24)))
-        return min(400, (usable - CGFloat(n - 1) * 24) / CGFloat(n))
-    }
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -145,7 +139,7 @@ struct NativePageView: View {
             // pesquisa: as filas horizontais têm âncora própria (o mesmo vídeo pode estar na grelha)
             if case .search(let q) = page {
                 let l = browser.searchLayout(q, columns: browser.gridColumns)
-                let anchor = !l.mine.isEmpty && pos.row == 0 ? "search-mine"
+                let anchor = !l.mine.isEmpty && !l.gridIsShorts && pos.row == l.mineRow(columns: browser.gridColumns) ? "search-mine"
                     : !l.shorts.isEmpty && !l.gridIsShorts && pos.row == l.shortsRow(columns: browser.gridColumns) ? "search-shorts" : id
                 withAnimation(.smooth) { proxy.scrollTo(anchor, anchor: .center) }
                 return
@@ -157,10 +151,7 @@ struct NativePageView: View {
             }
             withAnimation(.smooth) { proxy.scrollTo(id, anchor: .center) }
         }
-        // quantas colunas cabem (mínimo 260 + espaço 24, margens 40+40): para ↑ ↓ saltarem uma linha
-        .onGeometryChange(for: Int.self) { g in max(1, Int((g.size.width - 80 + 24) / (260 + 24))) } action: { browser.gridColumns = $0 }
-        .onGeometryChange(for: Int.self) { g in ShortsGrid.columns(in: g.size.width) } action: { browser.shortColumns = $0 }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width.value = $0 }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width.value = $0; browser.gridWidth = $0 }
         // Subscrições e canais: os vídeos já vistos ficam apagados, para os novos saltarem à vista
         .environment(\.dimWatched, page.dimsWatched)
         .environment(\.pageChannel, pageChannel)
@@ -174,7 +165,7 @@ struct NativePageView: View {
         return model.channel?.title ?? page.title
     }
 
-    private var columnCount: Int { max(1, Int((pageWidth - 80 + 24) / (260 + 24))) }
+    private var columnCount: Int { cardSize.columns(in: pageWidth) }
 
     /// Cartões da grelha; um dos últimos a aparecer pede a página seguinte
     private func videoCards(_ videos: [Video], trigger: Set<String>? = nil) -> some View {
@@ -202,7 +193,7 @@ struct NativePageView: View {
         }
     }
 
-    /// Resultados da pesquisa: do teu histórico, canais, duas linhas de vídeos, Shorts e o resto
+    /// Resultados da pesquisa: canais, duas linhas de vídeos, do teu histórico, Shorts e o resto
     @ViewBuilder private func searchResults(_ l: SearchLayout) -> some View {
         let row = browser.keySelection == nil ? nil : browser.keyPosition?.row
         let col = browser.keyPosition?.col
@@ -210,20 +201,7 @@ struct NativePageView: View {
             let trigger = Set(l.grid.suffix(4).map(\.id))
             ShortsGrid(videos: l.grid) { v in if trigger.contains(v.id) { loadNext() } }
         } else {
-            let shortsRow = l.shortsRow(columns: columnCount)
-            if !l.mine.isEmpty {
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Do teu histórico")
-                        .font(.system(size: 17, weight: .semibold))
-                        .padding(.horizontal, 40)
-                    // do tamanho dos resultados por baixo: parece uma só grelha
-                    ArrowScrollRow(count: l.mine.count, spacing: 24, verticalPadding: 8, arrowBottomPadding: 60, selected: row == 0 ? col : nil) { i in
-                        VideoCard(video: l.mine[i], width: gridCardWidth)
-                    }
-                }
-                .environment(\.keyRowActive, row == 0)
-                .id("search-mine")
-            }
+            let mineRow = l.mineRow(columns: columnCount), shortsRow = l.shortsRow(columns: columnCount)
             if model.filter.isDefault, !model.channels.isEmpty {
                 ChannelResultsRow(channels: Array(model.channels.prefix(3)))
             }
@@ -231,6 +209,19 @@ struct NativePageView: View {
                 if !l.top.isEmpty {
                     LazyVGrid(columns: columns, alignment: .leading, spacing: 32) { videoCards(l.top) }
                         .padding(.horizontal, 40)
+                }
+                if !l.mine.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Do teu histórico")
+                            .font(.system(size: 17, weight: .semibold))
+                            .padding(.horizontal, 40)
+                        // do tamanho dos resultados por baixo: parece uma só grelha
+                        ArrowScrollRow(count: l.mine.count, spacing: 24, verticalPadding: 8, arrowBottomPadding: 60, selected: row == mineRow ? col : nil) { i in
+                            VideoCard(video: l.mine[i], width: cardSize.columnWidth(in: pageWidth))
+                        }
+                    }
+                    .environment(\.keyRowActive, row == mineRow)
+                    .id("search-mine")
                 }
                 if !l.shorts.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
@@ -243,16 +234,19 @@ struct NativePageView: View {
                         }
                         .padding(.horizontal, 40)
                         ArrowScrollRow(count: l.shorts.count, spacing: 16, verticalPadding: 8, arrowBottomPadding: 60, selected: row == shortsRow ? col : nil) { i in
-                            ShortTile(video: l.shorts[i], width: 180) { browser.openShorts(l.shorts, at: i) }
+                            ShortTile(video: l.shorts[i], width: cardSize.short) { browser.openShorts(l.shorts, at: i) }
                         }
                     }
                     .id("search-shorts")
+                }
+                if !l.top.isEmpty, !l.grid.isEmpty {
+                    Text("Mais resultados").font(.system(size: 17, weight: .semibold)).padding(.horizontal, 40).padding(.bottom, -12)
                 }
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 32) { videoCards(l.grid) }
                     .padding(.horizontal, 40)
             }
             // o mesmo vídeo pode estar no histórico e nos resultados: só fica marcado o da linha escolhida
-            .environment(\.keyRowActive, l.mine.isEmpty || row != 0)
+            .environment(\.keyRowActive, l.mine.isEmpty || row != mineRow)
         }
         nextPageSpinner
     }
@@ -416,12 +410,13 @@ struct GridPlaceholder: View {
 
 /// O mesmo, com a forma dos Shorts
 struct ShortsPlaceholder: View {
+    @AppStorage(Pref.cardSize, store: TestMode.defaults) private var cardSize = CardSize.medium
     var body: some View {
-        LazyVGrid(columns: ShortsGrid.items, alignment: .leading, spacing: 24) {
+        LazyVGrid(columns: ShortsGrid.items(cardSize), alignment: .leading, spacing: 24) {
             ForEach(0..<10, id: \.self) { _ in
                 VStack(alignment: .leading, spacing: 8) {
-                    RoundedRectangle(cornerRadius: 12).fill(.primary.opacity(0.06)).frame(width: ShortsGrid.width, height: ShortsGrid.width * 16 / 9)
-                    RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.06)).frame(width: 150, height: 14)
+                    RoundedRectangle(cornerRadius: 12).fill(.primary.opacity(0.06)).frame(width: cardSize.short, height: cardSize.short * 16 / 9)
+                    RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.06)).frame(width: cardSize.short * 0.8, height: 14)
                     RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.04)).frame(width: 90, height: 12)
                 }
             }

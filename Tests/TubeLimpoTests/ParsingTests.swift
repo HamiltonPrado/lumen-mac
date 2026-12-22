@@ -117,6 +117,30 @@ struct ParsingTests {
         #expect(r.isToday(ch("C")) && !r.isToday(ch("B")))
     }
 
+    @Test("Pesquisa: resultados primeiro, histórico sem repetidos, e as setas na mesma ordem")
+    func searchLayout() {
+        let results = (0..<30).map { feedVideo("r\($0)", "") }
+        let l = SearchLayout(results: results, mine: [feedVideo("r3", ""), feedVideo("h", "")], shorts: [feedVideo("s", "")], columns: 4)
+        #expect(l.mine.map(\.id) == ["h"])
+        let rows = l.rows(columns: 4, shortColumns: 6)
+        #expect(rows[0].first?.id == "r0" && rows[l.mineRow(columns: 4)].first?.id == "h" && rows[l.shortsRow(columns: 4)].first?.id == "s")
+        #expect(rows.flatMap { $0 }.filter { $0.id.hasPrefix("r") }.map(\.id) == results.map(\.id), "nenhum resultado se perde nem muda de ordem")
+        // sem filas pelo meio é uma grelha só
+        #expect(SearchLayout(results: results, mine: [], shorts: [], columns: 4).top.isEmpty)
+    }
+
+    @Test("Tamanho dos cartões: cabem na página e os passos param nos limites")
+    func cardSize() {
+        for s in CardSize.allCases {
+            for w: CGFloat in [500, 760, 1300, 1470, 2560] {
+                let n = CGFloat(s.columns(in: w))
+                #expect(n * s.columnWidth(in: w) + (n - 1) * 24 + 80 <= w + 0.5)
+            }
+        }
+        #expect(CardSize.medium.columns(in: 1300) == 4 && CardSize.small.columns(in: 1300) > 4 && CardSize.large.columns(in: 1300) < 4)
+        #expect(CardSize.small.stepped(-1) == nil && CardSize.small.stepped(1) == .medium && CardSize.large.stepped(1) == nil)
+    }
+
     @Test("Cartões: visualizações curtas para a data caber")
     func cardStats() {
         #expect(HomeFeed.cardStats("1,9 milhões de visualizações · há 2 dias") == "1,9 M · há 2 dias")
