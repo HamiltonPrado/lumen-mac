@@ -121,20 +121,20 @@ extension Browser {
         // não incomodar quem está a usar o Mac: janela atrás de tudo e sem rato
         // (a janela pode só aparecer depois, se o macOS arrancar a app sem nenhuma: espera-se por ela)
         Task { @MainActor [weak self] in
-            for _ in 0..<20 where self?.webView.window == nil { try? await Task.sleep(for: .seconds(0.25)) }
-            try? await Task.sleep(for: .seconds(1.5))   // depois de reposto o tamanho guardado
-            guard let w = self?.webView.window else { return }
-            // TL_TEST_WINSIZE=900x600: muda o tamanho da janela (como arrastar a borda)
-            if let sz = ProcessInfo.processInfo.environment["TL_TEST_WINSIZE"]?.split(separator: "x").compactMap({ Double($0) }), sz.count == 2 {
-                w.setContentSize(NSSize(width: sz[0], height: sz[1]))
-            }
-            w.ignoresMouseEvents = true
-            if !TestMode.flag("BACKGROUND") { w.orderBack(nil) }   // TL_TEST_BACKGROUND: arranque escondido, fica fora do ecrã
-            // só em teste: continuar a desenhar a página mesmo com a janela tapada
+            for _ in 0..<50 where self?.webView.window == nil { try? await Task.sleep(for: .seconds(0.1)) }
+            // logo de início, só em teste: continuar a desenhar (e a tocar) a página mesmo com a janela tapada
             let sel = NSSelectorFromString("_setWindowOcclusionDetectionEnabled:")
             if let wv = self?.webView, let m = class_getInstanceMethod(type(of: wv), sel) {
                 typealias Setter = @convention(c) (AnyObject, Selector, Bool) -> Void
                 unsafeBitCast(method_getImplementation(m), to: Setter.self)(wv, sel, false)
+            }
+            guard let w = self?.webView.window else { return }
+            w.ignoresMouseEvents = true
+            if !TestMode.flag("BACKGROUND") { w.orderBack(nil) }   // TL_TEST_BACKGROUND: arranque escondido, fica fora do ecrã
+            // TL_TEST_WINSIZE=900x600: muda o tamanho da janela (como arrastar a borda), depois de reposto o guardado
+            if let sz = ProcessInfo.processInfo.environment["TL_TEST_WINSIZE"]?.split(separator: "x").compactMap({ Double($0) }), sz.count == 2 {
+                try? await Task.sleep(for: .seconds(1.5))
+                w.setContentSize(NSSize(width: sz[0], height: sz[1]))
             }
         }
         for i in 0..<(ProcessInfo.processInfo.environment["TL_TEST_TICKS"].flatMap(Int.init) ?? 14) {   // TL_TEST_TICKS: cenários mais compridos

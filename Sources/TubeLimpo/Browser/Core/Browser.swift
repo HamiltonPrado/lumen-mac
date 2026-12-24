@@ -162,7 +162,16 @@ final class Browser: NSObject, ObservableObject {
     /// Última música do Mix que tocou (para o Mix continuar depois de um vídeo da fila)
     var mixCursor: String?
     /// A fila desta pessoa ("Tocar a seguir" / "Adicionar à fila"): toca antes de tudo o resto
-    @Published var userQueue: [Video] = []
+    /// Guarda-se a cada mudança (QueueStore) e volta quando a app abre
+    @Published var userQueue: [Video] = QueueStore.load(Accounts.activeId) {
+        didSet {
+            guard userQueue != oldValue else { return }
+            QueueStore.save(userQueue, account: Accounts.activeId)
+            if userQueue.count > oldValue.count { queueBarHidden = false }
+        }
+    }
+    /// Escondeu a barra "A tua fila" do Início (volta quando se junta outro vídeo)
+    @Published var queueBarHidden = false
     /// O vídeo acabou antes de haver sugestões: mostrar o cartão quando chegarem
     var endedWaitingForNext = false
     /// Sugestões do vídeo anterior: usadas enquanto as do vídeo novo não chegam
@@ -177,7 +186,8 @@ final class Browser: NSObject, ObservableObject {
     @Published var castTargets: [CastScreen] = []
     @Published var scanningTV = false
     @Published var castConnecting: String?        // id da TV a que se está a ligar
-    @Published var castingTo: CastScreen?
+    @Published var castingTo: CastScreen? { didSet { countTVTime(castingTo != nil) } }
+    var tvTimeTask: Task<Void, Never>?
     @Published var castState = TVState()          // o que a TV diz que está a fazer
     @Published var castVideo: Video?              // o vídeo que está na TV (mesmo com outra página aberta no Mac)
     @Published var castSilent = false             // ligado, mas a TV não dá sinal
@@ -377,9 +387,12 @@ final class Browser: NSObject, ObservableObject {
     func switchAccount(to id: String) {
         guard id != Accounts.activeId || TestMode.isOn else { return }
         // pára o que estiver a tocar e esquece o que era da outra conta
-        lightVideo = nil; miniPlayer = false; queue = []; userQueue = []; endCast(); castOnline = [:]
+        lightVideo = nil; miniPlayer = false; queue = []; endCast(); castOnline = [:]
         webView.load(URLRequest(url: URL(string: "about:blank")!))
         Accounts.setActive(id)
+        userQueue = QueueStore.load(id)   // cada conta tem a sua fila e o seu tempo visto
+        queueBarHidden = false
+        WatchStats.shared.switchAccount(to: id)
         let cfg = Self.makeConfiguration(store: Accounts.store(for: id))
         if let ruleList { cfg.userContentController.add(ruleList) }
         cfg.userContentController.add(WeakHandler(self), contentWorld: .defaultClient, name: "tubelimpo")

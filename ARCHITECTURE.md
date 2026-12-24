@@ -27,7 +27,7 @@ procura primeiro pelo nome do tema (ex.: "fila" → `Browser+Queue.swift`, "barr
 | `App/` | `App.swift` (entrada, menus, `Destination`, `MenuBarExtra`), `ContentView.swift` (janela), `Toolbar.swift` (barra e escudo), `WebView.swift`, `MenuBarPlayer`, `Theme`, `Preferences` (chaves `Pref.*`), `Localization` (`L(...)`) |
 | `App/Window/` | `WindowBehavior` (duplo clique e arrastar na barra, lembrar tamanho e posição), `WindowOverlays` (barra de carregamento, "Continuar", aviso de versão nova) |
 | `Browser/` | `Browser`, o modelo central, dividido por temas (ver abaixo) |
-| `Models/` | Dados e estado por ecrã: `Video` (+ `ChannelInfo`, `Shelf`), `HomeModel`, `HomeRecommender`, `PageModel` + `NativePage`, `PlayerState`, `CommentsModel`, `VideoActionsModel`, `PersonalLibrary`, `ResumeStore`, `LastSession`, `ChannelBlocklist`, `Accounts`, `ShortsModel` (lista do ecrã de Shorts) |
+| `Models/` | Dados e estado por ecrã: `Video` (+ `ChannelInfo`, `Shelf`), `HomeModel`, `HomeRecommender`, `PageModel` + `NativePage`, `PlayerState`, `CommentsModel`, `VideoActionsModel`, `PersonalLibrary`, `ResumeStore`, `LastSession`, `QueueStore` (a fila guardada, por conta), `WatchStats` (tempo visto e limite diário, só neste Mac), `ChannelBlocklist`, `Accounts`, `ShortsModel` (lista do ecrã de Shorts) |
 | `Services/` | Trabalho em segundo plano que não é de um ecrã: `UpdateChecker` (versões novas no GitHub), `NewVideoNotifier` (avisos de vídeos novos), `SpotlightIndex`, `CrashReporter` (oferece enviar o relatório de crash ao reabrir) |
 | `YouTube/` | Falar com o YouTube (ver abaixo) |
 | `Views/Home` | Início: `HomeView`, `HeroCarousel` (destaque), `Categories` (chips), `ShelfRow` (filas) |
@@ -131,6 +131,7 @@ TL_TEST_URL=watch:dQw4w9WgXcQ TL_TEST_PLAYER=1 TL_TEST_PERSIST=1 build.noindex/L
   e, no ecrã de perfis, `TL_TEST_PROFILES=1`. Janela 1280×800 → reduzir para 1600×1000 em JPEG. Fotografar com `screencapture -o -l<janela>` e a janela à frente:
   o `WINSHOT` deixa as etiquetas da barra quase pretas.
 - Sem rede: `TL_TEST_OFFLINE=1` (+ `TL_TEST_OFFLINE_SEEK=1` para esgotar o que já estava carregado, `TL_TEST_OFFLINE_END=n`). Dentro do leitor: `TL_TEST_FRAMEJS="return …"`.
+- Estatísticas e fila: `TL_TEST_STATS=page` (dados inventados; `TL_TEST_EMPTY=1`, `TL_TEST_DAYS=30`), `=limit` (com `TL_TEST_URL=watch:ID` e 14 passos), `=queue` e, noutro arranque, `=restored`.
 - Revisão: `TL_TEST_URL=watch:jNQXAC9IVRw TL_TEST_REVIEW=1` repete as falhas já corrigidas (cookies entre contas, conta apagada, teclas noutra janela, rever depois do fim, reabrir a janela); acaba em `REVISAO fim`.
 - Para acrescentar um cenário: um bloco `if env["TL_TEST_…"]` no ficheiro do tema (`Browser+SelfTestAccount/Playback/Cast/UI.swift`);
   `Browser+SelfTest.swift` tem o arranque, as capturas e o ciclo que chama esses ficheiros a cada passo.

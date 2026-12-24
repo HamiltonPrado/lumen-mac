@@ -47,7 +47,7 @@ extension Browser {
             "history": .history, "historico": .history,
             "watch-later": .watchLater, "watchlater": .watchLater, "ver-mais-tarde": .watchLater,
             "liked": .liked, "likes": .liked, "gostos": .liked,
-            "playlists": .playlists, "library": .you, "biblioteca": .you,
+            "playlists": .playlists, "library": .you, "biblioteca": .you, "stats": .stats, "estatisticas": .stats,
             "shorts": .shorts, "music": .music, "musica": .music, "gaming": .gaming, "jogos": .gaming,
             "news": .news, "noticias": .news, "sports": .sports, "desporto": .sports,
         ]

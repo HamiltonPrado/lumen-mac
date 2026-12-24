@@ -99,7 +99,7 @@ struct TubeLimpoApp: App {
 }
 
 enum Destination: String, CaseIterable, Identifiable {
-    case home, subscriptions, history, watchLater, liked, playlists, you
+    case home, subscriptions, history, watchLater, liked, playlists, stats, you
     case shorts, music, gaming, news, sports
 
     var id: String { rawValue }
@@ -111,7 +111,7 @@ enum Destination: String, CaseIterable, Identifiable {
     var group: Group {
         switch self {
         case .home, .subscriptions: .watch
-        case .history, .watchLater, .liked, .playlists, .you: .library
+        case .history, .watchLater, .liked, .playlists, .stats, .you: .library
         case .shorts, .music, .gaming, .news, .sports: .explore
         }
     }
@@ -125,6 +125,7 @@ enum Destination: String, CaseIterable, Identifiable {
         case .watchLater: L("Ver mais tarde")
         case .liked: L("Vídeos de que gostei")
         case .playlists: L("Playlists")
+        case .stats: L("Estatísticas")
         case .shorts: L("Shorts")
         case .music: L("Música")
         case .gaming: L("Jogos")
@@ -142,6 +143,7 @@ enum Destination: String, CaseIterable, Identifiable {
         case .watchLater: "clock"
         case .liked: "heart"
         case .playlists: "music.note.list"
+        case .stats: "chart.bar"
         case .shorts: "play.rectangle.on.rectangle"
         case .music: "music.note"
         case .gaming: "gamecontroller"
@@ -158,6 +160,7 @@ enum Destination: String, CaseIterable, Identifiable {
         case .watchLater: .blue
         case .liked: .pink
         case .playlists: .purple
+        case .stats: .teal
         case .you: .gray
         case .shorts: .red
         case .music: .pink
@@ -176,6 +179,7 @@ enum Destination: String, CaseIterable, Identifiable {
         case .watchLater: "/playlist?list=WL"
         case .liked: "/playlist?list=LL"
         case .playlists: "/feed/playlists"
+        case .stats: "/lumen/stats"   // só existe na app
         case .shorts: "/shorts"
         case .music: "/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"
         case .gaming: "/gaming"

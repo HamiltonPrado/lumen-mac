@@ -855,3 +855,69 @@ struct ReviewTests {
         q.apply(["t": 0.0, "paused": false, "waiting": false]); q.apply(["t": 300.0]); #expect(!q.started)
     }
 }
+
+@Suite("Tempo visto e fila guardada")
+struct StatsTests {
+    private var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Europe/Lisbon")!; return c }
+    private func at(_ y: Int, _ m: Int, _ d: Int, _ h: Int) -> Date { cal.date(from: DateComponents(year: y, month: m, day: d, hour: h))! }
+
+    @Test("Soma por dia, hora e canal")
+    func add() {
+        var l = WatchLog()
+        l.add(60, channel: "A", path: "/@a", at: at(2026, 3, 10, 9), calendar: cal)
+        l.add(30, channel: "B", path: nil, at: at(2026, 3, 10, 21), calendar: cal)
+        l.add(45, channel: nil, path: nil, at: at(2026, 3, 9, 21), calendar: cal)
+        l.add(-5, channel: "A", path: nil, at: at(2026, 3, 10, 9), calendar: cal)
+        let s = l.summary(days: 7, now: at(2026, 3, 10, 23), calendar: cal)
+        #expect(s.total == 135 && s.bars.count == 7 && s.bars.last?.seconds == 90 && s.bars[5].seconds == 45)
+        #expect(s.channels.map(\.name) == ["A", "B"] && s.channels[0].path == "/@a")
+        #expect(s.hours[9] == 60 && s.hours[21] == 75)
+        #expect(s.average == 67.5 && s.previous == nil)   // só dois dias contados
+    }
+
+    @Test("A mudança da hora não salta nem repete dias")
+    func dst() {
+        for now in [at(2026, 3, 31, 0), at(2026, 10, 27, 23)] {
+            let bars = WatchLog().summary(days: 30, now: now, calendar: cal).bars
+            #expect(Set(bars.map { WatchLog.key($0.date, cal) }).count == 30)
+        }
+    }
+
+    @Test("Compara com o período anterior só quando está completo")
+    func previous() {
+        var l = WatchLog()
+        for d in 1...14 { l.add(Double(d) * 60, channel: "A", path: nil, at: at(2026, 5, d, 12), calendar: cal) }
+        #expect(l.summary(days: 7, now: at(2026, 5, 14, 20), calendar: cal).previous == 1680.0)
+        #expect(l.summary(days: 7, now: at(2026, 5, 13, 20), calendar: cal).previous == nil)
+    }
+
+    @Test("Limite do dia, mais tempo e o dia seguinte")
+    func limit() {
+        var l = WatchLog()
+        let now = at(2026, 5, 1, 20), tomorrow = at(2026, 5, 2, 8)
+        #expect(l.remaining(at: now, cal) == nil)
+        l.limit = 60
+        l.add(3700, channel: nil, path: nil, at: now, calendar: cal)
+        #expect(l.remaining(at: now, cal) == -100)
+        l.extend(900, at: now, cal)
+        #expect(l.remaining(at: now, cal) == 900)
+        #expect(l.remaining(at: tomorrow, cal) == 3600)   // o tempo a mais era só para hoje
+    }
+
+    @Test("Guarda só o último ano")
+    func prune() {
+        var l = WatchLog()
+        for d in 0..<400 { l.add(1, channel: "c\(d)", path: "/@c\(d)", at: cal.date(byAdding: .day, value: d, to: at(2025, 1, 1, 12))!, calendar: cal) }
+        #expect(l.days.count == WatchLog.keptDays && l.paths.count == WatchLog.keptDays && l.paths["c0"] == nil)
+    }
+
+    @Test("A fila volta igual, pela ordem; vazia fica vazia")
+    func queue() throws {
+        let q = ["jNQXAC9IVRw", "aqz-KE-bpKQ"].map {
+            Video(id: $0, playlistId: nil, title: "T \($0)", channel: "C", meta: "", badge: "1:00", thumbnail: nil, avatar: nil, progress: nil, channelPath: "/@c")
+        }
+        let back = QueueStore.decode(try #require(QueueStore.encode(q)))
+        #expect(back.map(\.id) == q.map(\.id) && back[0].title == q[0].title && back[0].channelPath == "/@c" && back[0].badge == "1:00")
+        #expect(QueueStore.decode(try #require(QueueStore.encode([]))).isEmpty && QueueStore.decode(Data("x".utf8)).isEmpty)
+    }
+}

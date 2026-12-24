@@ -5,6 +5,7 @@ import WebKit
 enum NativePage: Hashable {
     case subscriptions
     case library
+    case stats
     case list(title: String, path: String)
     case search(String)
     case channel(path: String, name: String)
@@ -23,6 +24,7 @@ enum NativePage: Hashable {
         switch self {
         case .subscriptions: L("Subscrições")
         case .library: L("Biblioteca")
+        case .stats: L("Estatísticas")
         case .list(let t, _): t
         case .search(let q): "“\(q)”"
         case .channel(_, let name): name.isEmpty ? L("Canal") : name
@@ -39,6 +41,7 @@ enum NativePage: Hashable {
         switch self {
         case .subscriptions: "subs"
         case .library: "library"
+        case .stats: "stats"
         case .list(_, let p): "list:" + p
         case .search(let q): "search:" + q
         case .channel(let p, _): "channel:" + p
@@ -49,7 +52,7 @@ enum NativePage: Hashable {
     var tab: Destination? {
         switch self {
         case .subscriptions: .subscriptions
-        case .library, .list: .you
+        case .library, .stats, .list: .you
         case .search, .channel: nil
         }
     }
@@ -59,6 +62,7 @@ enum NativePage: Hashable {
         switch path {
         case "/feed/subscriptions": return .subscriptions
         case "/feed/you", "/feed/library": return .library
+        case Destination.stats.path: return .stats
         case "/feed/history": return .list(title: L("Histórico"), path: path)
         case "/playlist?list=WL": return .list(title: L("Ver mais tarde"), path: path)
         case "/playlist?list=LL": return .list(title: L("Vídeos de que gostei"), path: path)
@@ -466,6 +470,7 @@ final class PageModel: ObservableObject {
             return
         }
         phase = .loading; videos = []; shelves = []; channel = nil; channels = []; shorts = []; next = nil; playlist = nil
+        if page == .stats { phase = .loaded; return }   // está tudo neste Mac
         Task {
             let (cookie, _) = await HomeFeed.cookieHeader(from: store)
             var v: [Video] = [], short: [Video] = [], more: String?
@@ -494,6 +499,7 @@ final class PageModel: ObservableObject {
             case .channel(let path, _):
                 if let l = try? await HomeFeed.fetchChannel(path: path, cookie: cookie) { info = l.info; v = l.videos; chLoad = l } else { ok = false }
                 TestMode.log("CHANNEL '\(info?.title ?? "-")' id=\(info?.channelId ?? "nil") subscrito=\(info?.subscribed.map { "\($0)" } ?? "nil") sub=\(info?.subscribeParams != nil) unsub=\(info?.unsubscribeParams != nil) meta='\(info?.subtitle ?? "")'")
+            case .stats: return
             case .library:
                 async let h = try? HomeFeed.fetch(path: "/feed/history", cookie: cookie)
                 async let w = try? HomeFeed.fetch(path: "/playlist?list=WL", cookie: cookie)

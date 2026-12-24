@@ -97,7 +97,7 @@ struct ContinueBar: View {
         let m = max(1, Int(((saved.duration - saved.time) / 60).rounded()))
         var s = at + " · " + (m <= 1 ? L("falta 1 min") : L("faltam %lld min", m))
         // o Mix / a playlist e a fila continuam depois deste vídeo
-        let rest = saved.listRemaining + (saved.userQueue?.count ?? 0)
+        let rest = saved.listRemaining + browser.userQueue.count
         if rest > 0 { s += " · " + (saved.list?.isMix == true ? L("o Mix continua") : L("mais %lld na fila", rest)) }
         return s
     }

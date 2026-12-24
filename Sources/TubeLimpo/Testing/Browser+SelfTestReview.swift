@@ -31,6 +31,7 @@ extension Browser {
             if let c = HTTPCookie(properties: [.domain: ".example.com", .path: "/", .name: "a", .value: "b", .expires: Date().addingTimeInterval(9999)]) { await store.httpCookieStore.setCookie(c) }
             view.loadHTMLString("<p>x", baseURL: nil)
             await wait(1)
+            Accounts.created.insert(id.uuidString)   // é deste teste: pode apagar-se
             await Accounts.remove(id.uuidString)
             let left = await store.httpCookieStore.allCookies().count
             say(left == 0, "conta apagada: cookies que ficaram=\(left)")

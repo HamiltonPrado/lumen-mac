@@ -8,7 +8,7 @@ struct LibraryShortcuts: View {
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach([Destination.history, .watchLater, .liked, .playlists]) { d in
+                ForEach([Destination.history, .watchLater, .liked, .playlists, .stats]) { d in
                     LibraryShortcut(destination: d, count: model.libraryCounts[d]) { browser.go(d) }
                 }
             }

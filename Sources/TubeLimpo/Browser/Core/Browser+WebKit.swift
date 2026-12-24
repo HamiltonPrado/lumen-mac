@@ -171,6 +171,9 @@ extension Browser: WKScriptMessageHandler {
                 WatchHistory.shared.observe(videoId: v.id, time: player.time, duration: player.duration,
                                             paused: player.paused || player.waiting, store: webView.configuration.websiteDataStore)
             }
+            if let v = lightVideo, !isCastingYouTube {
+                countTime(v, playing: !player.paused && !player.waiting && !player.ended)
+            }
             if isCastingYouTube, !player.paused { playerCommand("pause") }   // a ver na TV: o Mac fica calado
             if player.live, let id = lightVideo?.id, liveVideoId != id { liveVideoId = id }
             repeatSectionIfNeeded()
@@ -199,7 +202,7 @@ extension Browser: WKScriptMessageHandler {
                 } else if abs(player.time - lastSavedTime) >= 5 || player.ended {
                     lastSavedTime = player.time
                     ResumeStore.save(id: v.id, time: player.ended ? player.duration : player.time, duration: player.duration)
-                    if player.ended { LastSession.clear() } else { LastSession.save(v, time: player.time, duration: player.duration, list: savedList(around: v.id), userQueue: userQueue) }
+                    if player.ended { LastSession.clear() } else { LastSession.save(v, time: player.time, duration: player.duration, list: savedList(around: v.id)) }
                 }
             }
             if !player.ended, endedHandled {   // voltou atrás depois do fim: o próximo fim conta outra vez

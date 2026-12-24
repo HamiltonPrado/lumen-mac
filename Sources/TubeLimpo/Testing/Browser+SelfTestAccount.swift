@@ -263,7 +263,7 @@ extension Browser {
             if i == 8 { print("CONTAS na nova: sessão=\(home.loggedIn) destaque=\(home.hero.count) fase=\(home.phase)"); switchAccount(to: Accounts.defaultId) }
             if i == 12 {
                 print("CONTAS de volta à principal: sessão=\(home.loggedIn) destaque=\(home.hero.count)")
-                for a in accounts where a.id != Accounts.defaultId { Task { await Accounts.remove(a.id); print("CONTAS conta de teste apagada"); fflush(stdout) } }
+                for a in accounts where Accounts.created.contains(a.id) { Task { await Accounts.remove(a.id); print("CONTAS conta de teste apagada"); fflush(stdout) } }
             }
             fflush(stdout)
         }

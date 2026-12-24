@@ -37,16 +37,24 @@ enum Accounts {
         return store(for: activeId)
     }
 
+    /// Contas criadas desde que a app abriu
+    static var created = Set<String>()
+
     static func add() -> YTAccount {
         let a = YTAccount(id: UUID().uuidString, name: L("Conta nova"))
         list = list + [a]
+        created.insert(a.id)
         return a
     }
 
     /// Apaga a conta e o cofre dela (cookies, sessão). A conta principal não se apaga.
     static func remove(_ id: String) async {
         guard id != defaultId else { return }
+        // os cofres são os da app verdadeira: um teste só pode apagar uma conta que ele próprio criou
+        guard !TestMode.isOn || created.contains(id) else { TestMode.log("CONTAS recusado: não é uma conta de teste"); return }
         list = list.filter { $0.id != id }
+        QueueStore.remove(id)
+        WatchStats.remove(id)
         guard let uuid = UUID(uuidString: id) else { return }
         // o macOS recusa apagar um cofre ainda em uso (acabou de se sair dessa conta): esvazia-o primeiro
         let store = WKWebsiteDataStore(forIdentifier: uuid)

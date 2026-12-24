@@ -356,7 +356,6 @@ extension Browser {
             queue = l.items.map(\.video); queueTitle = l.title; queueListId = l.listId
             queueIsMix = l.isMix; mixCursor = s.id
         }
-        if let u = s.userQueue, !u.isEmpty { userQueue = u.map(\.video) }
     }
 
     func dismissContinueOffer() {

@@ -155,6 +155,9 @@ struct ContentView: View {
                 }
             }
             .overlay(alignment: .top) {
+                LimitNotice().padding(.top, geo.safeAreaInsets.top + 12)
+            }
+            .overlay(alignment: .top) {
                 SecurityKeyHint()
                     .padding(.top, geo.safeAreaInsets.top + 12)
                     .animation(.smooth(duration: 0.25), value: browser.url)
@@ -166,6 +169,10 @@ struct ContentView: View {
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 } else if let s = browser.continueOffer, browser.showingHome, browser.lightVideo == nil {
                     ContinueBar(saved: s)
+                        .padding(.bottom, 24)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                } else if !browser.userQueue.isEmpty, !browser.queueBarHidden, browser.showingHome, browser.lightVideo == nil {
+                    QueueBar()
                         .padding(.bottom, 24)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }

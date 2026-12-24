@@ -27,6 +27,7 @@ enum Pref {
     static let subGroups = "subGroups"               // grupos de canais desta pessoa (só neste Mac)
     static let homeShelves = "homeShelves"           // filas do Início por ordem; "-" à frente = escondida
     static let showLiveChat = "showLiveChat"         // chat na coluna da direita durante os diretos
+    static let watchStats = "watchStats"           // contar o tempo visto (Estatísticas)
     static let notifyNewVideos = "notifyNewVideos"   // avisos de vídeos novos das subscrições
     static let sponsorBlock = "sponsorBlock"         // saltar partes marcadas (categorias: "skip.<categoria>")
 }

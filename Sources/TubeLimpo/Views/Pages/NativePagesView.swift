@@ -39,6 +39,7 @@ struct NativePageView: View {
                 }
 
                 switch model.phase {
+                case _ where page == .stats: StatsView(wide: pageWidth >= 900)
                 case .failed(let msg):
                     StateView(symbol: "wifi.exclamationmark", title: L("Não foi possível carregar %@", page.title),
                               message: msg, tint: .orange) {
@@ -285,6 +286,7 @@ struct NativePageView: View {
         case .search(let q): return L("Sem resultados para “%@”", String(describing: q))
         case .subscriptions: return L("Sem vídeos novos")
         case .library: return L("A tua biblioteca está vazia")
+        case .stats: return ""
         case .list(let t, _): return L("%@ está vazio", String(describing: t))
         case .channel: return L("Este canal ainda não tem vídeos")
         }
@@ -301,6 +303,7 @@ struct NativePageView: View {
         case .search: return L("Experimenta outras palavras.")
         case .subscriptions: return L("Os vídeos dos canais que segues aparecem aqui.")
         case .library: return L("O que vires, guardares ou marcares com Gosto aparece aqui.")
+        case .stats: return ""
         case .list(_, let p) where p.contains("WL"): return L("Os vídeos que guardares para ver depois aparecem aqui.")
         case .list(_, let p) where p.contains("LL"): return L("Os vídeos em que carregares em Gosto aparecem aqui.")
         case .list where page.playlistId != nil: return L("Pode ser privada ou ainda não ter vídeos.")

@@ -7,7 +7,7 @@ enum LastSession {
         var id: String, title: String, channel: String
         var thumb: String?, channelPath: String?
         var time: Double, duration: Double
-        /// A lista que estava a tocar (Mix ou playlist) e a fila "A seguir" do utilizador
+        /// A lista que estava a tocar (Mix ou playlist). A fila só vem de versões antigas: agora está no QueueStore
         var list: SavedList? = nil
         var userQueue: [Item]? = nil
 
@@ -49,11 +49,11 @@ enum LastSession {
     private static let key = "lastSession"
     private static var defaults: UserDefaults { TestMode.defaults }
 
-    static func save(_ v: Video, time: Double, duration: Double, list: SavedList? = nil, userQueue: [Video] = []) {
+    static func save(_ v: Video, time: Double, duration: Double, list: SavedList? = nil) {
         guard !v.title.isEmpty, duration > 0 else { return }
         let s = Saved(id: v.id, title: v.title, channel: v.channel, thumb: v.thumbnail?.absoluteString,
                       channelPath: v.channelPath, time: time, duration: duration,
-                      list: list, userQueue: userQueue.isEmpty ? nil : userQueue.prefix(100).map(Item.init))
+                      list: list)
         if let d = try? JSONEncoder().encode(s) { defaults.set(d, forKey: key) }
     }
 

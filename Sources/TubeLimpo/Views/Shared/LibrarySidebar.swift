@@ -27,7 +27,7 @@ struct LibrarySidebar: View {
             VStack(alignment: .leading, spacing: 2) {
                 ForEach([Destination.home, .subscriptions, .shorts], id: \.self) { row($0) }
                 section("Biblioteca")
-                ForEach([Destination.history, .watchLater, .liked, .playlists], id: \.self) { row($0) }
+                ForEach([Destination.history, .watchLater, .liked, .playlists, .stats], id: \.self) { row($0) }
                 section("Subscrições")
                 if browser.home.loggedIn { SidebarGroups(model: browser.pages) }
                 channels
@@ -125,6 +125,7 @@ struct LibrarySidebar: View {
         if browser.showingHome { return .home }
         switch browser.nativePage {
         case .subscriptions?: return .subscriptions
+        case .stats?: return .stats
         case .list(_, let p)?: return Destination.allCases.first { $0.path == p }
         default: return browser.lightVideo != nil && browser.shortsMode ? .shorts : nil
         }
