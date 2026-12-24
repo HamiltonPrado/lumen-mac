@@ -19,7 +19,8 @@ enum HeroStyle: String, CaseIterable, Identifiable {
     func height(window: CGFloat, card: Bool) -> CGFloat {
         switch self {
         case .large: min(card ? 480 : 560, max(card ? 240 : 280, window * (card ? 0.52 : 0.6)))
-        case .compact: min(card ? 300 : 350, max(card ? 230 : 270, window * (card ? 0.33 : 0.38)))
+        // menos do que isto era uma faixa: a miniatura ocupava só um terço da largura
+        case .compact: min(card ? 400 : 460, max(card ? 230 : 270, window * (card ? 0.44 : 0.5)))
         case .off: 0
         }
     }

@@ -15,7 +15,11 @@ struct HeroCarousel: View {
 
     private var heroHeight: CGFloat { style.height(window: windowHeight, card: card) }
     /// Destaque baixo (janelas pequenas): letra e margens mais pequenas
-    private var compact: Bool { heroHeight < 420 }
+    private var compact: Bool { heroHeight < 340 }
+    /// Altura intermédia: entre a letra pequena e a do destaque grande
+    private var medium: Bool { !compact && heroHeight < 470 }
+    private var titleSize: CGFloat { compact ? 24 : medium ? 30 : 34 }
+    private var margin: CGFloat { compact ? 24 : medium ? 32 : 40 }
 
     var body: some View {
         GeometryReader { geo in
@@ -64,12 +68,12 @@ struct HeroCarousel: View {
                         }
                         .shadow(color: .black.opacity(0.3), radius: 6)
                         Text(video.title)
-                            .font(.system(size: compact ? 24 : 34, weight: .bold))
-                            .tracking(compact ? -0.4 : -0.7)
+                            .font(.system(size: titleSize, weight: .bold))
+                            .tracking(-titleSize / 50)
                             .lineLimit(2)
                             .foregroundStyle(.white)
                             .shadow(color: .black.opacity(0.45), radius: 12, y: 2)
-                            .frame(maxWidth: 640, alignment: .leading)
+                            .frame(maxWidth: medium ? 580 : 640, alignment: .leading)
                         if !video.meta.isEmpty || video.badge != nil {
                             Text([video.badge, video.meta.isEmpty ? nil : video.meta].compactMap { $0 }.joined(separator: " · "))
                                 .font(.system(size: 15))
@@ -87,8 +91,8 @@ struct HeroCarousel: View {
                     }
                     .id("t-" + video.id)
                     .transition(.opacity.combined(with: .offset(y: 8)))
-                    .padding(.leading, compact ? 24 : 40)
-                    .padding(.bottom, compact ? 20 : 40)
+                    .padding(.leading, margin)
+                    .padding(.bottom, compact ? 20 : margin)
                 }
 
                 // indicador de página + setas + pausa (só com mais de um destaque)
@@ -123,8 +127,8 @@ struct HeroCarousel: View {
                         .help("Seguinte")
                         .accessibilityLabel("Destaque seguinte")
                 }
-                .padding(.trailing, compact ? 24 : 40)
-                .padding(.bottom, compact ? 24 : 44)
+                .padding(.trailing, margin)
+                .padding(.bottom, margin + (compact ? 0 : 4))
                 .animation(.smooth(duration: 0.3), value: home.heroIndex)
                 }
             }
@@ -132,7 +136,7 @@ struct HeroCarousel: View {
             .onTapGesture(count: 2) { if let video { browser.open(video) } }
         }
         .frame(height: heroHeight)
-        .animation(.smooth(duration: 0.2), value: compact)
+        .animation(.smooth(duration: 0.2), value: titleSize)
         .overlay {
             if home.hero.contains(where: { $0.id == browser.keySelection }) {
                 RoundedRectangle(cornerRadius: card ? 20 : 0).stroke(Color.accentColor, lineWidth: 4)

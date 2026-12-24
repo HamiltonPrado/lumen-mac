@@ -119,7 +119,10 @@ extension Browser {
         }
         let shot = ProcessInfo.processInfo.environment["TL_TEST_SHOT"] ?? "/tmp/tubelimpo.png"
         // não incomodar quem está a usar o Mac: janela atrás de tudo e sem rato
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+        // (a janela pode só aparecer depois, se o macOS arrancar a app sem nenhuma: espera-se por ela)
+        Task { @MainActor [weak self] in
+            for _ in 0..<20 where self?.webView.window == nil { try? await Task.sleep(for: .seconds(0.25)) }
+            try? await Task.sleep(for: .seconds(1.5))   // depois de reposto o tamanho guardado
             guard let w = self?.webView.window else { return }
             // TL_TEST_WINSIZE=900x600: muda o tamanho da janela (como arrastar a borda)
             if let sz = ProcessInfo.processInfo.environment["TL_TEST_WINSIZE"]?.split(separator: "x").compactMap({ Double($0) }), sz.count == 2 {
