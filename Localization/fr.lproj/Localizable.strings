@@ -738,3 +738,13 @@
 "Apagar as estatísticas?" = "Supprimer les statistiques ?";
 "Apagar" = "Supprimer";
 "O tempo contado nesta conta desaparece deste Mac. O histórico do YouTube não muda." = "Le temps compté pour ce compte disparaît de ce Mac. L’historique YouTube ne change pas.";
+"%@ e mais" = "%@ et plus";
+"Sem visualizações" = "Aucune vue";
+"1 visualização" = "1 vue";
+"%@ visualizações" = "%@ vues";
+"%@, vídeos novos hoje: %@" = "%@, nouvelles vidéos aujourd’hui : %@";
+"Não foi possível carregar o canal." = "Impossible de charger la chaîne.";
+"Vista" = "Affichage";
+"Grelha" = "Grille";
+"Lista" = "Liste";
+"Ver em grelha ou em lista" = "Afficher en grille ou en liste";

@@ -35,7 +35,7 @@ procura primeiro pelo nome do tema (ex.: "fila" → `Browser+Queue.swift`, "barr
 | `Views/Watch` | Ecrã do vídeo: `LightWatchView` (`LightLayout`, `LightInfo`, botão do canal), `UpNextColumn` (coluna "A seguir"), `DescriptionCard` (descrição e capítulos), `ActionCapsule` (gosto, Ver mais tarde, partilhar); `MiniPlayer`, `CommentsView`, `LiveChatView`, `AccountButtons`, `CastViews`, `ShortsViews` (leitor vertical e painel) |
 | `Views/Watch/Player` | Controlos do leitor: `PlayerOverlay`, `ControlBar`, `Scrubber` (barra de tempo + miniaturas), `SettingsMenu`, `EndCard` |
 | `Views/Settings` | Definições (⌘,): `SettingsView` (separadores + `SettingsHeader`) e um ficheiro por separador: `GeneralSettings` (com o seletor de tema), `AccountsSettings`, `HomeShelvesSettings`, `PlaybackSettings`, `FilterSettings` (SponsorBlock, categorias, canais bloqueados) |
-| `Views/Shared` | `VideoCard`, `VideoMenu` (⋮), `SuggestVideoRow`, `ArrowScrollRow`, `ImageLoader`/`RemoteImage`, `ProfilePickerView`, `SaveToPlaylistView`, `ShortcutsView`, `ClosureItem` |
+| `Views/Shared` | `VideoCard`, `VideoMenu` (⋮), `SuggestVideoRow`, `VideoListRow` (vista em lista), `ChannelPeek` (cartão do canal com o rato parado), `ArrowScrollRow` (cartões) e `ArrowStrip` (botões), `ImageLoader`/`RemoteImage`, `ProfilePickerView`, `SaveToPlaylistView`, `ShortcutsView`, `ClosureItem` |
 | `Testing/` | `TestMode` e os cenários `Browser+SelfTest*.swift` (só com `LUMEN_TESTS`) |
 
 ### `YouTube/`
@@ -132,6 +132,7 @@ TL_TEST_URL=watch:dQw4w9WgXcQ TL_TEST_PLAYER=1 TL_TEST_PERSIST=1 build.noindex/L
   o `WINSHOT` deixa as etiquetas da barra quase pretas.
 - Sem rede: `TL_TEST_OFFLINE=1` (+ `TL_TEST_OFFLINE_SEEK=1` para esgotar o que já estava carregado, `TL_TEST_OFFLINE_END=n`). Dentro do leitor: `TL_TEST_FRAMEJS="return …"`.
 - Estatísticas e fila: `TL_TEST_STATS=page` (dados inventados; `TL_TEST_EMPTY=1`, `TL_TEST_DAYS=30`), `=limit` (com `TL_TEST_URL=watch:ID` e 14 passos), `=queue` e, noutro arranque, `=restored`.
+- Cartão do canal: `TL_TEST_PEEK=1` (+ `TL_TEST_PEEKSHOT=ficheiro.png`) com uma pesquisa; setas das filas: `TL_TEST_STRIP=1` numa janela estreita; vista em lista: argumento `-listLayout YES`.
 - Revisão: `TL_TEST_URL=watch:jNQXAC9IVRw TL_TEST_REVIEW=1` repete as falhas já corrigidas (cookies entre contas, conta apagada, teclas noutra janela, rever depois do fim, reabrir a janela); acaba em `REVISAO fim`.
 - Para acrescentar um cenário: um bloco `if env["TL_TEST_…"]` no ficheiro do tema (`Browser+SelfTestAccount/Playback/Cast/UI.swift`);
   `Browser+SelfTest.swift` tem o arranque, as capturas e o ciclo que chama esses ficheiros a cada passo.

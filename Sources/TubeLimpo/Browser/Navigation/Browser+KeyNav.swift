@@ -11,9 +11,11 @@ extension Browser {
         }
         guard let page = nativePage else { return [] }
         if case .search(let q) = page { return searchLayout(q, columns: gridColumns).rows(columns: gridColumns, shortColumns: shortColumns) }
-        if let rows = pages.navigationRows(columns: gridColumns, shortColumns: shortColumns) { return rows.filter { !$0.isEmpty } }
+        // em lista há um vídeo por linha
+        let columns = page.hasListLayout && TestMode.defaults.bool(forKey: Pref.listLayout) ? 1 : gridColumns
+        if let rows = pages.navigationRows(columns: columns, shortColumns: shortColumns) { return rows.filter { !$0.isEmpty } }
         if !pages.shelves.isEmpty { return pages.shelves.map(\.videos).filter { !$0.isEmpty } }
-        return pages.videos.chunked(gridColumns)
+        return pages.videos.chunked(columns)
     }
 
     /// Setas: dx = coluna, dy = linha

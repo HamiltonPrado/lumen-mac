@@ -162,7 +162,7 @@ final class PageModel: ObservableObject {
     private func feedArrived(_ date: Date) {
         guard current == "subs" else { return }
         feedDate = date
-        recency = ChannelRecency(SubscriptionFeed(videos, complete: true).days(now: date))
+        recency = ChannelRecency(SubscriptionFeed(videos, complete: true).days(now: date)) { !$0.watched }
         SubscribedChannels.shared.recency = recency
     }
 
@@ -497,6 +497,7 @@ final class PageModel: ObservableObject {
                 if filter.kind == .channels, ch.isEmpty { ok = false }
                 if current == key { withAnimation(.easeOut(duration: 0.2)) { channels = ch } }
             case .channel(let path, _):
+                if TestMode.flag("SLOWCHANNEL") { try? await Task.sleep(for: .seconds(8)) }   // para a captura do carregamento
                 if let l = try? await HomeFeed.fetchChannel(path: path, cookie: cookie) { info = l.info; v = l.videos; chLoad = l } else { ok = false }
                 TestMode.log("CHANNEL '\(info?.title ?? "-")' id=\(info?.channelId ?? "nil") subscrito=\(info?.subscribed.map { "\($0)" } ?? "nil") sub=\(info?.subscribeParams != nil) unsub=\(info?.unsubscribeParams != nil) meta='\(info?.subtitle ?? "")'")
             case .stats: return
@@ -539,6 +540,14 @@ final class PageModel: ObservableObject {
 }
 
 extension NativePage {
+    /// Páginas que se podem ver em lista em vez de grelha
+    var hasListLayout: Bool {
+        switch self {
+        case .subscriptions, .list(_, "/feed/history"): true
+        default: false
+        }
+    }
+
     /// Páginas onde se procuram vídeos novos: os já vistos aparecem apagados
     var dimsWatched: Bool {
         switch self {

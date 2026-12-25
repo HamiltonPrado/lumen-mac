@@ -6,17 +6,11 @@ struct LibraryShortcuts: View {
     @ObservedObject var model: PageModel
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach([Destination.history, .watchLater, .liked, .playlists, .stats]) { d in
-                    LibraryShortcut(destination: d, count: model.libraryCounts[d]) { browser.go(d) }
-                }
+        ArrowStrip(height: 38) {
+            ForEach([Destination.history, .watchLater, .liked, .playlists, .stats]) { d in
+                LibraryShortcut(destination: d, count: model.libraryCounts[d]) { browser.go(d) }
             }
-            .padding(.vertical, 2)
-            .padding(.horizontal, 40)
-            .fixedSize()
         }
-        .frame(height: 38)   // altura fixa: ver SearchFilterBar
     }
 }
 

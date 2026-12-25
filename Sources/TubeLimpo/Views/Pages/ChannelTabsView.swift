@@ -37,10 +37,7 @@ struct ChannelTabBar: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // em janelas estreitas os separadores deslizam (altura fixa: uma fila horizontal sem altura
-            // dentro da página entra em ciclo de layout)
-            ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 24) {
+            ArrowStrip(height: 42, spacing: 24) {
                 ForEach(model.tabs) { t in
                     let on = model.tab == t.name && model.channelResults == nil
                     Button { model.selectTab(t.name, store: store) } label: {
@@ -58,10 +55,6 @@ struct ChannelTabBar: View {
                 }
                 if model.canSearchChannel { search }
             }
-            .padding(.horizontal, 40)
-            .fixedSize()
-            }
-            .frame(height: 42)
             Divider().padding(.horizontal, 40)
         }
         .animation(.smooth(duration: 0.2), value: model.tab)
@@ -102,6 +95,24 @@ struct ChannelTabBar: View {
     }
 
     private var store: WKWebsiteDataStore { browser.webView.configuration.websiteDataStore }
+}
+
+/// O espaço dos separadores enquanto o canal carrega: a página não desce quando eles chegam
+struct ChannelTabBarPlaceholder: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 24) {
+                ForEach([44, 52, 48, 60], id: \.self) { w in
+                    RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.06)).frame(width: CGFloat(w), height: 14)
+                }
+            }
+            .frame(height: 42)
+            .padding(.horizontal, 40)
+            .shimmer()
+            Divider().padding(.horizontal, 40)
+        }
+        .accessibilityHidden(true)
+    }
 }
 
 /// O conteúdo do separador escolhido

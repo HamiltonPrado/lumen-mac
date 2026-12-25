@@ -8,8 +8,9 @@ struct ChannelResultsRow: View {
             Text("Canais")
                 .font(.system(size: 17, weight: .semibold))
                 .padding(.horizontal, 40)
-            ArrowScrollRow(count: channels.count, spacing: 12, verticalPadding: 4, compact: true) { i in
-                ChannelResultCard(channel: channels[i])
+            // são três: basta uma faixa (a ArrowScrollRow dava o último, meio cortado, por visível e não punha seta)
+            ArrowStrip(height: AvatarSize.tile + 32, spacing: 12) {
+                ForEach(channels) { ChannelResultCard(channel: $0) }
             }
         }
         .padding(.bottom, 8)
@@ -54,8 +55,7 @@ struct SearchFilterBar: View {
     let filter: SearchFilter
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+        ArrowStrip {
                 ForEach(SearchFilter.Kind.allCases, id: \.self) { k in
                     chip(k.title, on: filter.kind == k) { var f = filter; f.kind = k; if k == .channels { f.upload = .any }; if !k.hasLength { f.length = .any }; return f }
                 }
@@ -89,14 +89,7 @@ struct SearchFilterBar: View {
                         .font(.system(size: 13))
                         .padding(.leading, 4)
                 }
-            }
-            .padding(.vertical, 2)
-            .padding(.horizontal, 40)   // dentro da fila: em janelas estreitas os botões deslizam até à borda
-            .fixedSize()
         }
-        // altura fixa: sem ela, a fila (dentro da página que também desliza) entra em ciclo de layout
-        // quando os botões mudam e a janela fecha-se com erro
-        .frame(height: 36)
     }
 
     private func chip(_ title: String, on: Bool, _ make: @escaping () -> SearchFilter) -> some View {

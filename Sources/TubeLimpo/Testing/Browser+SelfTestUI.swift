@@ -53,7 +53,7 @@ extension Browser {
                 if let g = SubGroups.shared.groups.first(where: { $0.id == "teste-listas" }) { openGroup(g) }
             case 20:
                 let c = SubscribedChannels.shared, order = c.recency.sorted(c.channels, new: c.newAtLoad)
-                print("LISTS grupo aberto=\(pages.group?.id == "teste-listas") à vista=\(pages.visibleVideos.count) · barra: canais=\(order.count) novos no topo=\(order.prefix(8).filter(\.hasNew).count)/8 hoje no topo=\(order.prefix(8).filter(c.recency.isToday).count)/8")
+                print("LISTS grupo aberto=\(pages.group?.id == "teste-listas") à vista=\(pages.visibleVideos.count) · barra: canais=\(order.count) novos no topo=\(order.prefix(8).filter(\.hasNew).count)/8 hoje no topo=\(order.prefix(8).filter { c.recency.newToday($0) > 0 }.count)/8")
                 if let g = SubGroups.shared.groups.first(where: { $0.id == "teste-listas" }) { SubGroups.shared.delete(g) }
             default: break
             }
@@ -91,6 +91,29 @@ extension Browser {
             default: break
             }
             fflush(stdout); return
+        }
+        if env["TL_TEST_PEEK"] == "1" {   // o cartão do canal abre no 1.º vídeo (OpensChannel): fotografa a janela dele
+            if i == 3 {
+                Task { @MainActor in   // abrir, passar para o cartão, sair
+                    let s = ChannelPeekState(), store = webView.configuration.websiteDataStore
+                    @MainActor func hover(_ on: Bool) { s.label(on, path: "/@LofiGirl", name: "Lofi Girl", store: store) }
+                    hover(true); try? await Task.sleep(for: .seconds(0.3)); hover(false); try? await Task.sleep(for: .seconds(1))
+                    print("PEEK de passagem: aberto=\(s.open)")
+                    hover(true); try? await Task.sleep(for: .seconds(1)); print("PEEK parado: aberto=\(s.open)")
+                    hover(false); s.card(true); try? await Task.sleep(for: .seconds(1)); print("PEEK no cartão: aberto=\(s.open)")
+                    s.card(false); try? await Task.sleep(for: .seconds(0.6)); print("PEEK fora: aberto=\(s.open)"); fflush(stdout)
+                }
+            }
+            if i == 7, let out = env["TL_TEST_PEEKSHOT"] {
+                let wins = NSApp.windows.filter { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
+                print("PEEK janelas=\(wins.count)")
+                if let v = wins.first?.contentView?.superview ?? wins.first?.contentView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
+                    v.cacheDisplay(in: v.bounds, to: rep)
+                    try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out))
+                    print("PEEK \(Int(v.bounds.width))x\(Int(v.bounds.height))")
+                }
+            }
+            fflush(stdout)
         }
         if env["TL_TEST_CARDSTEP"] == "1" {   // ⌘+ e ⌘− ao vivo: colunas e linhas das setas têm de acompanhar
             let steps: [Int: Int] = [4: 1, 5: 1, 6: -1, 7: -1, 8: -1]

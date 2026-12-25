@@ -180,8 +180,7 @@ struct PlaylistFilterBar: View {
     }
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+        ArrowStrip {
                 menu(filter.order == .list ? L("Ordenar") : filter.order.title, symbol: "arrow.up.arrow.down", on: filter.order != .list) {
                     ForEach(PlaylistFilter.Order.allCases, id: \.self) { o in item(o.title, on: filter.order == o) { set { $0.order = o } } }
                 }
@@ -210,12 +209,7 @@ struct PlaylistFilterBar: View {
                     Text(browser.removingWatched ? L("A tirar os vistos…") : L("A ler a playlist toda… %@", "\(model.videos.count)"))
                         .font(.system(size: 13)).monospacedDigit().foregroundStyle(.secondary)
                 }
-            }
-            .padding(.vertical, 2)
-            .padding(.horizontal, 40)
-            .fixedSize()
         }
-        .frame(height: 36)   // altura fixa: ver SearchFilterBar
     }
 
     private func menu<C: View>(_ title: String, symbol: String, on: Bool, @ViewBuilder _ items: () -> C) -> some View {

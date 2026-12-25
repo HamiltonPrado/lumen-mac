@@ -8,6 +8,10 @@ struct ChannelHeader: View {
     let path: String
     /// Com separadores (Início, Vídeos…) não há título "Vídeos" por baixo do cabeçalho
     var showsTabs = false
+    /// Ainda à espera do YouTube: formas cinzentas no lugar da capa e do nome
+    var loading = false
+    /// O nome já se sabe (veio do cartão onde se carregou)
+    var nameKnown = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -17,6 +21,8 @@ struct ChannelHeader: View {
                 if let banner = info?.banner {
                     Color.clear
                         .overlay { RemoteImage(urls: [banner], maxPixel: 2048) }
+                } else if loading {
+                    Rectangle().fill(.primary.opacity(0.08)).shimmer()
                 } else {
                     ChannelAvatar(url: info?.avatar, name: info?.title ?? fallbackTitle, size: 160)
                         .scaleEffect(6)
@@ -25,7 +31,7 @@ struct ChannelHeader: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: info?.banner == nil ? 150 : 220)
+            .frame(height: 220)   // com ou sem capa: a página não salta quando se fica a saber
             .clipped()
             .overlay {
                 LinearGradient(stops: [
@@ -38,15 +44,29 @@ struct ChannelHeader: View {
             .padding(.horizontal, 24)
 
             HStack(alignment: .bottom, spacing: 20) {
-                ChannelAvatar(url: info?.avatar, name: info?.title ?? fallbackTitle, size: 112)
+                Group {
+                    if loading, !nameKnown {
+                        Circle().fill(.primary.opacity(0.12)).background(Color.appBackground, in: Circle()).frame(width: 112, height: 112)
+                    } else {
+                        ChannelAvatar(url: info?.avatar, name: info?.title ?? fallbackTitle, size: 112)
+                    }
+                }
                     .overlay(Circle().strokeBorder(Color.appBackground, lineWidth: 4))
                     .shadow(color: .black.opacity(0.25), radius: 16, y: 6)
 
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(info?.title ?? fallbackTitle)
-                        .font(.system(size: 32, weight: .bold))
-                        .tracking(-0.8)
-                        .lineLimit(1)
+                    if loading, !nameKnown {
+                        RoundedRectangle(cornerRadius: 6).fill(.primary.opacity(0.1)).frame(width: 240, height: 30).padding(.vertical, 4).shimmer()
+                    } else {
+                        Text(info?.title ?? fallbackTitle)
+                            .font(.system(size: 32, weight: .bold))
+                            .tracking(-0.8)
+                            .lineLimit(1)
+                    }
+                    if loading {   // a linha dos subscritores e a da descrição
+                        RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.07)).frame(width: 220, height: 13).padding(.vertical, 2).shimmer()
+                        RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.05)).frame(width: 320, height: 12).padding(.vertical, 2).shimmer()
+                    }
                     if let sub = info?.subtitle, !sub.isEmpty {
                         // em janelas estreitas tira o @nome, para os subscritores e os vídeos não ficarem cortados
                         ViewThatFits(in: .horizontal) {
@@ -73,7 +93,7 @@ struct ChannelHeader: View {
                 .padding(.bottom, 14)
             }
             .padding(.horizontal, 40)   // a mesma margem dos separadores e das filas por baixo
-            .padding(.top, info?.banner == nil ? -90 : -64)   // a foto sobe para cima do banner
+            .padding(.top, -64)   // a foto sobe para cima do banner
 
             if !showsTabs {
                 Text("Vídeos")

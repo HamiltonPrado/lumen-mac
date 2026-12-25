@@ -107,7 +107,7 @@ final class HomeModel: ObservableObject {
                 TestMode.log("HOME o YouTube deu a sessão como terminada")
             }
 
-            if let s, !s.isEmpty { SubscribedChannels.shared.recency = ChannelRecency(SubscriptionFeed(s, complete: true).days(now: Date())) }
+            if let s, !s.isEmpty { SubscribedChannels.shared.recency = ChannelRecency(SubscriptionFeed(s, complete: true).days(now: Date())) { !$0.watched } }
             guard f != nil || s != nil else {
                 phase = .failed(L("Verifica a ligação à Internet e tenta novamente."))
                 pendingChip = nil   // não escolher "Música" mais tarde, de surpresa

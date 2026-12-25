@@ -246,7 +246,8 @@ extension HomeFeed {
         // inglês: "1.2M views", "3 days ago", "Streamed 2 hours ago", "1.2K watching"
         // espanhol: "1,8 M", "hace 2 sem.", "Emitido hace 2 h", "1,2 K usuarios"
         // francês: "1,1 Md", "il y a 10 m.", "Diffusé il y a 2 j", "161 spectateurs"
-        s.range(of: #"^\d[\d.,\s]*(mil|M|mM|Md|K|B)?(\s|$)|visualiza|views?$|vues$|^há |^hace |^il y a |ago$|^Transmitid|^Streamed|^Emitid|^Diffusé|a ver$|watching$|usuarios$|spectateurs$|^\d{1,2}/\d{1,2}/\d{2,4}$"#,
+        // (com o número à frente: "iReviews", "Santiago" e "Revues" são nomes de canais)
+        s.range(of: #"^\d[\d.,\s]*(mil|M|mM|Md|K|B)?(\s|$)|^(\d.*|sem |sin )visualiza|^(\d.*|no )views?$|^\d.*vues$|^há |^hace |^il y a |^\d.* ago$|^Transmitid|^Streamed|^Emitid|^Diffusé|^\d.*(a ver|watching|usuarios|spectateurs)$|^\d{1,2}/\d{1,2}/\d{2,4}$"#,
                 options: [.regularExpression, .caseInsensitive]) != nil
     }
 
@@ -269,7 +270,13 @@ extension HomeFeed {
     }
 
     private static func lockupChannel(_ parts: [String]) -> String {
-        parts.first { !isStat($0) && !isMoreChannels($0) && $0.count <= 60 } ?? ""
+        localizedMore(parts.first { !isStat($0) && !isMoreChannels($0) && $0.count <= 60 } ?? "")
+    }
+
+    /// Mixes: o YouTube manda "Ruck P and more" em inglês seja qual for a língua
+    static func localizedMore(_ s: String) -> String {
+        guard s.hasSuffix(" and more") else { return s }
+        return L("%@ e mais", String(s.dropLast(9)))
     }
 
     /// Visualizações · data (sem excertos da descrição, que vêm nos resultados de pesquisa)
@@ -374,6 +381,10 @@ extension HomeFeed {
     static func cardStats(_ s: String) -> String {
         let short = shortViews(s)
         guard short.contains(" · ") else { return short }
+        // um número pequeno sozinho não se percebe ("12 · há 3 min"): leva a palavra, que aí cabe
+        if let n = short.firstMatch(of: #/^(\d{1,3})(?= ·)/#)?.1 {
+            return (n == "0" ? L("Sem visualizações") : n == "1" ? L("1 visualização") : L("%@ visualizações", String(n))) + short.dropFirst(n.count)
+        }
         return short.replacingOccurrences(of: #"^(\d[\d.,]*)\s+(milh(ão|ões)|mill(ón|ones)|millions?)(?=\s+·)"#, with: "$1 M",
                                           options: [.regularExpression, .caseInsensitive])
     }

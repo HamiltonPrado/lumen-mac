@@ -115,7 +115,7 @@ struct ParsingTests {
         let feed = SubscriptionFeed([feedVideo("1", "há 9 dias", channel: "B"), feedVideo("2", "há 0 h", channel: "C"), feedVideo("3", "há 2 dias", channel: "D")], complete: true)
         let r = ChannelRecency(feed.days(now: Date()))
         #expect(r.sorted(["A", "B", "C", "D"].map(ch), new: ["UCA", "UCB", "UCC"]).map(\.name) == ["C", "B", "A", "D"])
-        #expect(r.isToday(ch("C")) && !r.isToday(ch("B")))
+        #expect(r.newToday(ch("C")) == 1 && r.newToday(ch("B")) == 0)
     }
 
     @Test("Pesquisa: resultados primeiro, histórico sem repetidos, e as setas na mesma ordem")
@@ -154,6 +154,17 @@ struct ParsingTests {
         #expect(HomeFeed.rowStats("1.2M views · Streamed 3 days ago") == "1.2M · 3 days ago")
         #expect(HomeFeed.cardStats("200 a ver") == "200 a ver")
         #expect(HomeFeed.cardStats("5 milhões de visualizações") == "5 milhões de visualizações", "sem data fica por extenso")
+        #expect(HomeFeed.cardStats("12 visualizações · há 3 min") == "12 visualizações · há 3 min")
+        #expect(HomeFeed.cardStats("12 · há 3 min") == "12 visualizações · há 3 min", "um número sozinho não se percebe")
+        #expect(HomeFeed.cardStats("1 · há 3 min") == "1 visualização · há 3 min")
+        #expect(HomeFeed.rowStats("0 visualizações · há 11 s") == "Sem visualizações · há 11 s")
+    }
+
+    @Test("Nomes de canais que parecem dados")
+    func channelNamesAreNotStats() {
+        for n in ["iReviews", "Santiago", "Revues", "Bom para ver", "Visualizando", "Tech Views"] { #expect(!HomeFeed.isStat(n), "\(n)") }
+        for s in ["880 visualizações", "1.2M views", "No views", "3 days ago", "Streamed 2 hours ago", "200 a ver", "1,1 Md de vues", "161 spectateurs", "há 3 dias", "873 mil", "1,8 M de visualizaciones", "Sem visualizações"] { #expect(HomeFeed.isStat(s), "\(s)") }
+        #expect(HomeFeed.localizedMore("Ruck P and more") == "Ruck P e mais" && HomeFeed.localizedMore("Lofi Girl") == "Lofi Girl")
     }
 
     @Test("Short: visualizações no formato novo (secondRow) e no antigo")

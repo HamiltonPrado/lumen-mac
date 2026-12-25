@@ -154,15 +154,30 @@ struct OpensChannel: ViewModifier {
     @EnvironmentObject var browser: Browser
     let video: Video
     @StateObject private var hover = HoverState()
+    @StateObject private var peek = ChannelPeekState()
 
     func body(content: Content) -> some View {
         if let path = video.channelPath {
             content
                 .underline(hover.on, color: .secondary)
-                .onHover { hover.on = $0 }
+                .onHover {
+                    hover.on = $0
+                    peek.label($0, path: path, name: video.channel, store: browser.webView.configuration.websiteDataStore)
+                }
                 .pointerStyle(.link)
-                .highPriorityGesture(TapGesture().onEnded { browser.openChannel(path, name: video.channel) })
-                .help("Ver o canal \(video.channel)")
+                .highPriorityGesture(TapGesture().onEnded { peek.close(); browser.openChannel(path, name: video.channel) })
+                .popover(isPresented: $peek.open, arrowEdge: .bottom) {
+                    ChannelPeekCard(name: video.channel, avatar: video.avatar, path: path, data: peek.data, failed: peek.failed) {
+                        peek.close(); browser.openChannel(path, name: video.channel)
+                    } openVideo: { v in peek.close(); browser.open(v) }
+                        .onHover { peek.card($0) }
+                }
+                .onDisappear { peek.close() }
+                .task {
+                    guard TestMode.flag("PEEK"), !ChannelPeekState.testOpened else { return }
+                    ChannelPeekState.testOpened = true
+                    peek.label(true, path: path, name: video.channel, store: browser.webView.configuration.websiteDataStore)
+                }
                 .accessibilityAction(named: "Ver o canal") { browser.openChannel(path, name: video.channel) }
         } else {
             content
@@ -394,7 +409,7 @@ extension EnvironmentValues {
 
 /// ✕ no canto da miniatura. Gesto com prioridade: o cartão inteiro é um botão que abre o vídeo.
 /// (Para o teclado e o VoiceOver a mesma opção está no menu do cartão.)
-private struct RemoveFromHistoryButton: View {
+struct RemoveFromHistoryButton: View {
     @EnvironmentObject var browser: Browser
     let video: Video
     @StateObject private var hover = HoverState()

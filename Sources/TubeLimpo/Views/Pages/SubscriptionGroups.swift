@@ -15,8 +15,7 @@ struct SubscriptionBar: View {
     @ObservedObject var editor: GroupEditorState
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+        ArrowStrip {
                 if !groups.groups.isEmpty {
                     FilterChip(title: L("Todos"), on: model.group == nil) { model.pickGroup(nil, store: store) }
                     ForEach(groups.groups) { g in
@@ -49,10 +48,6 @@ struct SubscriptionBar: View {
                 .help("Junta canais num grupo teu (fica só neste Mac)")
                 Divider().frame(height: 18).padding(.horizontal, 4)
                 HideWatchedChip(model: model)
-            }
-            .padding(.vertical, 2)
-            .padding(.horizontal, 40)
-            .fixedSize()
         }
         .task {
             guard TestMode.flag("GROUPEDIT") else { return }   // captura do editor

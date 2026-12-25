@@ -91,22 +91,23 @@ struct SubscriptionFeed {
 /// Ordem da fila dos canais: primeiro os que publicaram há menos tempo
 struct ChannelRecency: Equatable {
     private var rank: [String: Int] = [:]
-    private var today: Set<String> = []
+    /// Quantos vídeos de hoje, ainda por ver, tem cada canal
+    private var today: [String: Int] = [:]
 
     init() {}
-    init(_ days: [FeedDay]) {
+    init(_ days: [FeedDay], unseen: (Video) -> Bool = { _ in true }) {
         var n = 0
         for d in days where d.kind != .upcoming {
             for v in d.videos {
                 let k = v.channelPath?.lowercased() ?? v.channel
                 if rank[k] == nil { rank[k] = n; n += 1 }
-                if d.kind == .today { today.insert(k) }
+                if d.kind == .today, unseen(v) { today[k, default: 0] += 1 }
             }
         }
     }
 
     private func keys(_ c: SubChannel) -> [String] { [c.path.lowercased(), "/channel/" + c.id.lowercased(), c.name] }
-    func isToday(_ c: SubChannel) -> Bool { keys(c).contains(where: today.contains) }
+    func newToday(_ c: SubChannel) -> Int { Set(keys(c)).reduce(0) { $0 + (today[$1] ?? 0) } }
 
     /// Com vídeos por ver primeiro, do mais recente para o mais antigo; os que não estão no feed ficam pela ordem do site
     func sorted(_ list: [SubChannel], new: Set<String>) -> [SubChannel] {

@@ -104,7 +104,7 @@ final class SubscribedChannels: ObservableObject {
         guard !Task.isCancelled, recency == ChannelRecency() else { return }
         let (cookie, loggedIn) = await HomeFeed.cookieHeader(from: store)
         guard loggedIn, let v = try? await HomeFeed.fetch(path: "/feed/subscriptions", cookie: cookie), !v.isEmpty, recency == ChannelRecency() else { return }
-        withAnimation(.smooth(duration: 0.25)) { recency = ChannelRecency(SubscriptionFeed(v, complete: true).days(now: Date())) }
+        withAnimation(.smooth(duration: 0.25)) { recency = ChannelRecency(SubscriptionFeed(v, complete: true).days(now: Date())) { !$0.watched } }
     }
 
     /// Abriu o canal: tira o ponto azul
