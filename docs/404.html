@@ -5,30 +5,33 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Página não encontrada · Lumen</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0b0a10">
+<meta name="theme-color" content="#0a0a10">
 <!-- endereços completos: esta página aparece em qualquer caminho -->
 <link rel="icon" href="/lumen-mac/icon.png">
 <style>
   :root { color-scheme: dark; }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 32px 24px; text-align: center; color: #f4f2f8; line-height: 1.55;
+  body { min-height: 100vh; min-height: 100dvh; display: grid; align-items: center; padding: 32px 24px; color: #f3f2f8; line-height: 1.5;
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased;
-    background: radial-gradient(560px 360px at 50% 32%, rgba(115,82,255,.28), transparent 70%) #0b0a10; }
-  img { width: 84px; height: 84px; border-radius: 20px; margin-bottom: 24px; }
-  h1 { font-size: clamp(30px, 6vw, 46px); line-height: 1.1; letter-spacing: -.03em; font-weight: 750; text-wrap: balance; }
-  p { color: #aaa6b7; font-size: 17px; margin: 14px auto 28px; max-width: 440px; text-wrap: pretty; }
-  .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-  a { color: #fff; text-decoration: none; font-weight: 600; font-size: 16px; min-height: 48px; padding: 11px 24px; border-radius: 99px;
-    background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.09); }
-  a.main { background: linear-gradient(135deg, #6b48f5 0%, #9a38da 50%, #cf2f7b 100%); border-color: transparent; }
-  a:focus-visible { outline: 2px solid #c4b5ff; outline-offset: 3px; }
+    background: linear-gradient(#1d2a55, #0a0a10 560px) no-repeat #0a0a10; }
+  main { width: min(560px, 100%); margin-inline: auto; }
+  img { width: 48px; height: 48px; margin: 0 0 24px -4px; }
+  h1 { font-size: clamp(32px, 6vw, 48px); line-height: 1.1; letter-spacing: -.02em; font-weight: 600; text-wrap: balance; }
+  p { color: #bbb9c9; font-size: 18px; line-height: 28px; margin: 16px 0 32px; text-wrap: pretty; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; color: #f3f2f8; font-weight: 500; text-decoration: none;
+    background: rgba(243, 242, 248, .08); border: 1px solid rgba(243, 242, 248, .11); border-radius: 10px; transition: background-color .15s ease; }
+  a:hover { background: rgba(243, 242, 248, .14); }
+  a.main { color: #12121a; background: #f3f2f8; border-color: transparent; }
+  a.main:hover { background: #fff; }
+  a:focus-visible { outline: 2px solid #ff86ae; outline-offset: 3px; }
   [data-l]:not([data-l="pt"]), html:not([lang="pt"]) [data-l="pt"] { display: none; }
   html[lang="en"] [data-l="en"], html[lang="es"] [data-l="es"], html[lang="fr"] [data-l="fr"] { display: revert; }
 </style>
 </head>
 <body>
 <main>
-  <img src="/lumen-mac/icon.png" alt="" width="84" height="84">
+  <img src="/lumen-mac/icon.png" alt="" width="48" height="48">
   <h1><span data-l="pt">Esta página não existe</span><span data-l="en">This page doesn’t exist</span><span data-l="es">Esta página no existe</span><span data-l="fr">Cette page n’existe pas</span></h1>
   <p><span data-l="pt">O endereço pode estar errado ou a página mudou de sítio.</span><span data-l="en">The address may be wrong, or the page has moved.</span><span data-l="es">Puede que la dirección esté mal o que la página se haya movido.</span><span data-l="fr">L’adresse est peut-être incorrecte, ou la page a été déplacée.</span></p>
   <div class="row">

@@ -41,7 +41,7 @@ extension Browser {
         var l = WatchLog(), cal = Calendar.current
         cal.locale = .current
         let names = [("Marques Brownlee", "/@mkbhd"), ("Linus Tech Tips", "/@LinusTechTips"), ("NASA", "/@NASA"),
-                     ("Um canal com um nome mesmo muito comprido para ver onde corta", nil), ("Veritasium", "/@veritasium"), ("Kurzgesagt", "/@kurzgesagt")]
+                     (TestMode.flag("DEMO") ? "Everyday Astronaut" : "Um canal com um nome mesmo muito comprido para ver onde corta", nil), ("Veritasium", "/@veritasium"), ("Kurzgesagt", "/@kurzgesagt")]
         l.limit = 120
         for back in 0..<70 where back % 6 != 4 {
             let day = cal.date(byAdding: .day, value: -back, to: Date())!

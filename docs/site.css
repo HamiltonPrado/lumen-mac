@@ -1,0 +1,119 @@
+/* Lumen: estilos comuns à página principal e às novidades.
+   A ideia: uma sala escura iluminada só pelo ecrã. O fundo apanha a cor da imagem, como na app;
+   tudo o resto é neutro. O destaque é o rosa do ícone. */
+:root {
+  color-scheme: dark;
+  --bg: #0a0a10;
+  --card: #14141d;
+  --raised: #20202c;
+  --line: rgba(243, 242, 248, .11);
+  --text: #f3f2f8;
+  --second: #bbb9c9;   /* 9:1 sobre o fundo */
+  --muted: #9391a4;    /* 5.8:1 */
+  --light: #ff86ae;    /* capítulos, foco e um número */
+  --nav-h: 60px;
+  --ease: cubic-bezier(.23, 1, .32, 1);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg); color: var(--text); font-size: 16px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overflow-x: clip;
+}
+a { color: inherit; text-decoration: none; }
+a, button, summary { touch-action: manipulation; }
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3 { text-wrap: balance; font-weight: 600; }
+p { text-wrap: pretty; }
+main:focus { outline: none; }
+.wrap { width: min(1200px, 100% - 64px); margin-inline: auto; }
+[id] { scroll-margin-top: calc(var(--nav-h) + 24px); }
+
+:focus-visible { outline: 2px solid var(--light); outline-offset: 3px; border-radius: 6px; }
+.btn:focus-visible, .lang:focus-visible, .nav-cta:focus-visible, .menu-btn:focus-visible { border-radius: 10px; }
+
+.skip {
+  position: absolute; left: 16px; top: -100px; z-index: 100;
+  background: var(--text); color: var(--bg); font-weight: 500; font-size: 14px; padding: 12px 16px; border-radius: 10px;
+}
+.skip:focus { top: 12px; }
+
+/* a luz do ecrã: um recorte minúsculo da imagem, ampliado e desfocado */
+.glow { position: absolute; z-index: -1; pointer-events: none; overflow: hidden; background-size: 0 0; }
+.glow::before { content: ""; position: absolute; inset: -96px; background: inherit; background-position: center; background-size: cover; background-repeat: no-repeat; filter: blur(64px) saturate(1.6); }
+
+/* barra */
+nav.bar {
+  position: sticky; top: 0; z-index: 10; height: var(--nav-h);
+  background: transparent; transition: background-color .2s ease;
+}
+.scrolled nav.bar {
+  background: rgba(10, 10, 16, .86);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+}
+nav.bar .wrap { display: flex; align-items: center; gap: 12px; height: 100%; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 17px; min-height: 44px; margin-right: auto; }
+.brand img { width: 28px; height: 28px; }
+.links { display: flex; gap: 4px; font-size: 14px; color: var(--second); }
+.links a { padding: 8px 12px; border-radius: 8px; transition: color .15s ease; }
+.links a[aria-current="true"] { color: var(--text); }
+
+.lang {
+  font: inherit; font-size: 14px; color: var(--second); cursor: pointer; min-height: 36px; padding: 4px 28px 4px 12px;
+  border: 1px solid var(--line); border-radius: 10px; background-color: transparent;
+  appearance: none; -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='m1 1 4 4 4-4' fill='none' stroke='%23bbb9c9' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; background-size: 10px 6px;
+  transition: color .15s ease, background-color .15s ease;
+}
+.lang option { color: #111; background: #fff; }
+
+/* botões */
+.btn, .nav-cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-weight: 500; white-space: nowrap;
+  color: var(--text); background: rgba(243, 242, 248, .08); border: 1px solid var(--line); border-radius: 10px; cursor: pointer;
+  transition: background-color .15s ease, transform .15s var(--ease), opacity .2s ease;
+}
+.btn { min-height: 48px; padding: 0 20px; }
+.nav-cta { min-height: 36px; padding: 0 14px; font-size: 14px; }
+.btn.primary, .nav-cta { color: #12121a; background: var(--text); border-color: transparent; }
+.btn:active, .nav-cta:active { transform: scale(.98); }
+.btn svg, .nav-cta svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.nav-cta svg { width: 16px; height: 16px; }
+
+code { font-family: "SF Mono", ui-monospace, Menlo, monospace; font-size: .875em; }
+
+footer { padding: 32px 0 calc(48px + env(safe-area-inset-bottom)); color: var(--muted); font-size: 14px; }
+footer .wrap { display: flex; gap: 24px 48px; justify-content: space-between; align-items: flex-start; }
+footer p { max-width: 60ch; }
+.flinks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0 4px; margin: -8px -8px 0 0; color: var(--second); }
+.flinks a { padding: 8px; white-space: nowrap; transition: color .15s ease; }
+
+@media (hover: hover) and (pointer: fine) {
+  .links a:hover, .flinks a:hover, .lang:hover { color: var(--text); }
+  .lang:hover { background-color: var(--raised); }
+  .btn:hover { background: rgba(243, 242, 248, .14); }
+  .btn.primary:hover, .nav-cta:hover { background: #fff; }
+}
+@media (max-width: 860px) {
+  .wrap { width: calc(100% - 40px); }
+  footer .wrap { flex-direction: column; }
+  .flinks { justify-content: flex-start; margin: 0 0 0 -8px; }
+}
+@media (max-width: 360px) { .brand span { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .btn:active, .nav-cta:active { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .scrolled nav.bar { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
+}
+@media (prefers-contrast: more) {
+  :root { --second: #dddbe8; --muted: #cbc9d8; --line: rgba(243, 242, 248, .4); }
+  .scrolled nav.bar { background: var(--bg); }
+}
+
+/* várias línguas: só aparece a escolhida (português por omissão) */
+[data-l]:not([data-l="pt"]), html:not([lang="pt"]) [data-l="pt"] { display: none; }
+html[lang="en"] [data-l="en"], html[lang="es"] [data-l="es"], html[lang="fr"] [data-l="fr"] { display: revert; }

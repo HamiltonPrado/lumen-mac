@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lumen — YouTube para Mac, leve e sem anúncios</title>
 <meta name="description" content="Lumen é uma app de YouTube feita para o Mac: leve, sem anúncios e com controlos próprios em Liquid Glass.">
-<meta name="theme-color" content="#0b0a10">
+<meta name="theme-color" content="#0a0a10">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://hamiltonprado.github.io/lumen-mac/">
@@ -23,590 +23,443 @@
 <link rel="canonical" href="https://hamiltonprado.github.io/lumen-mac/">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="site.css">
 <link rel="preconnect" href="https://api.github.com">
 <script>document.documentElement.classList.add('js')</script>
 <style>
-  :root {
-    color-scheme: dark;
-    --bg: #0b0a10;
-    --bg2: #13111b;
-    --card: rgba(255,255,255,.045);
-    --line: rgba(255,255,255,.09);
-    --text: #f4f2f8;
-    --muted: #aaa6b7;            /* 8.4:1 sobre o fundo */
-    --grad: linear-gradient(135deg, #7352ff 0%, #b04cf0 50%, #ff5aa1 100%);
-    --grad-btn: linear-gradient(135deg, #6b48f5 0%, #9a38da 50%, #cf2f7b 100%); /* mais escuro: texto branco com 4,5:1 */
-    --grad-text: linear-gradient(135deg, #a996ff 0%, #d38cff 50%, #ff8cc0 100%); /* claro: texto pequeno legível */
-    --ring: #c4b5ff;
-    --radius: 22px;
-    --nav-h: 60px;
-    --ease-out: cubic-bezier(.23, 1, .32, 1);
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg); color: var(--text); line-height: 1.55;
-    -webkit-font-smoothing: antialiased; overflow-x: hidden;
-    -webkit-tap-highlight-color: transparent;
-  }
-  a { color: inherit; text-decoration: none; touch-action: manipulation; }
-  button { touch-action: manipulation; }
-  img { display: block; max-width: 100%; height: auto; }
-  h1, h2, h3 { text-wrap: balance; }
-  p { text-wrap: pretty; }
-  .wrap { width: min(1120px, 100% - 48px); margin-inline: auto; }
-  [id] { scroll-margin-top: calc(var(--nav-h) + 16px); }
-  /* as secções já têm 110 px de espaço em cima: sem isto o título ficava 220 px abaixo da barra */
-  main section[id] { scroll-margin-top: calc(var(--nav-h) - 70px); }
+  /* a luz do vídeo do topo cai sobre a página */
+  .sky { inset: 0 0 auto; height: 960px; opacity: .7; background-image: url(luz-video.jpg); -webkit-mask: linear-gradient(#000 55%, transparent); mask: linear-gradient(#000 55%, transparent); }
 
-  /* teclado: anel de foco claro, só quando se navega com o teclado */
-  :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 8px; }
-  .btn:focus-visible, .lang:focus-visible { border-radius: 99px; }
+  h1 { font-size: clamp(42px, 6.2vw, 80px); line-height: 1.04; letter-spacing: -.03em; }
+  h2 { font-size: clamp(30px, 3.6vw, 44px); line-height: 1.12; letter-spacing: -.02em; }
+  h3 { font-size: 18px; line-height: 24px; }
+  .sub { color: var(--second); font-size: 18px; line-height: 28px; max-width: 52ch; margin-top: 16px; }
+  main section { padding: 64px 0; }
+  main section:first-child { padding-top: 96px; }
 
-  .skip {
-    position: absolute; left: 16px; top: -100px; z-index: 100;
-    background: var(--text); color: var(--bg); font-weight: 600; font-size: 14px;
-    padding: 10px 16px; border-radius: 10px;
-  }
-  .skip:focus { top: 12px; }
-  main:focus { outline: none; }
+  /* capítulos: a linha do leitor, por baixo da barra */
+  .chapters { position: absolute; inset: auto 0 0; display: flex; gap: 3px; height: 3px; opacity: 0; transition: opacity .2s ease; }
+  .scrolled .chapters { opacity: 1; }
+  .chapters i { flex: 1 1 0; min-width: 0; background: rgba(243, 242, 248, .16); overflow: hidden; }
+  .chapters b { display: block; height: 100%; background: var(--light); transform: scaleX(0); transform-origin: left; }
 
-  /* barra: material translúcido; esbate-se no conteúdo em vez de um traço */
-  nav {
-    position: sticky; top: 0; z-index: 10; height: var(--nav-h);
-    backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
-    background: rgba(11,10,16,.72);
-  }
-  nav::after {
-    content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 14px; pointer-events: none;
-    background: linear-gradient(rgba(11,10,16,.55), transparent);
-  }
-  nav .wrap { display: flex; align-items: center; gap: 28px; height: 100%; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 17px; letter-spacing: -.01em; min-height: 44px; }
-  .brand img { width: 28px; height: 28px; border-radius: 7px; }
-  nav .links { display: flex; gap: 6px; margin-left: auto; font-size: 14px; color: var(--muted); }
-  nav .links a { padding: 10px 10px; border-radius: 8px; transition: color .15s ease; }
-  .lang {
-    font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); background: var(--card);
-    border: 1px solid var(--line); border-radius: 99px; min-width: 44px; min-height: 32px; padding: 5px 26px 5px 12px; cursor: pointer;
-    transition: color .15s ease, background-color .15s ease, transform 160ms var(--ease-out);
-    appearance: none; -webkit-appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='m1 1 4 4 4-4' fill='none' stroke='%239a96a8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat; background-position: right 10px center; background-size: 9px 6px;
-  }
-  .lang option { color: #111; background: #fff; }
-  .lang:active { transform: scale(.96); }
+  html:not(.past-hero) .nav-cta { color: var(--text); background: rgba(243, 242, 248, .08); border-color: var(--line); }
+  html:not(.past-hero) .nav-cta:hover { background: rgba(243, 242, 248, .14); }
+  .menu-btn { display: none; width: 44px; height: 44px; margin-right: -10px; place-items: center; color: var(--text); background: none; border: 0; cursor: pointer; }
+  .menu-btn svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+  .menu { position: fixed; inset: calc(var(--nav-h) + 4px) 20px auto auto; min-width: 220px; padding: 8px; color: var(--text);
+    background: var(--raised); border: 1px solid var(--line); border-radius: 14px; }
+  .menu a { display: block; padding: 10px 12px; border-radius: 6px; }
+  .menu a[aria-current="true"] { background: rgba(243, 242, 248, .08); }
 
-  /* topo */
-  header { position: relative; padding: 96px 0 40px; text-align: center; }
-  header::before {
-    content: ""; position: absolute; inset: -200px 0 auto; height: 760px; z-index: -1; pointer-events: none;
-    background:
-      radial-gradient(600px 380px at 30% 30%, rgba(115,82,255,.35), transparent 70%),
-      radial-gradient(520px 340px at 72% 40%, rgba(255,90,161,.22), transparent 70%);
-  }
-  .appicon { width: 112px; height: 112px; margin: 0 auto 28px; border-radius: 26px;
-    box-shadow: 0 20px 60px rgba(115,82,255,.45), 0 0 0 1px rgba(255,255,255,.08); }
-  h1 { font-size: clamp(44px, 7vw, 76px); line-height: 1.02; letter-spacing: -.035em; font-weight: 750; }
-  .g { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .lead { max-width: 640px; margin: 22px auto 0; font-size: clamp(17px, 2.1vw, 21px); color: var(--muted); letter-spacing: -.005em; }
-  .cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 36px; }
-  .btn {
-    display: inline-flex; align-items: center; gap: 9px; font-weight: 600; font-size: 16px; min-height: 48px;
-    padding: 13px 26px; border-radius: 99px;
-    transition: transform 160ms var(--ease-out), box-shadow .2s ease, background-color .2s ease;
-  }
-  .btn:active { transform: scale(.97); }
-  .btn.primary { background: var(--grad-btn); color: #fff; box-shadow: 0 10px 30px rgba(176,76,240,.4); }
-  .btn.ghost { background: var(--card); border: 1px solid var(--line); }
-  .btn svg { width: 18px; height: 18px; flex: none; }
-  .req { margin-top: 16px; font-size: 13px; color: var(--muted); letter-spacing: .005em; font-variant-numeric: tabular-nums; }
-
-  @media (hover: hover) and (pointer: fine) {
-    nav .links a:hover, .lang:hover, footer a:hover { color: var(--text); }
-    .lang:hover { background: rgba(255,255,255,.08); }
-    .btn.primary:hover { box-shadow: 0 14px 40px rgba(176,76,240,.55); }
-    .btn.ghost:hover { background: rgba(255,255,255,.08); }
+  /* topo: título à esquerda, o resto encostado ao fundo da segunda coluna */
+  header { padding-top: 72px; }
+  .intro { display: grid; grid-template-columns: 7fr 5fr; gap: 32px 64px; align-items: end; }
+  .lead { color: #e2e1ec; font-size: 18px; line-height: 28px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .intro .cta { margin-top: 24px; }
+  .req { margin-top: 16px; font-size: 14px; line-height: 20px; color: #d0cedc; font-variant-numeric: tabular-nums; text-wrap: balance; }
+  .share { display: none; }
+  .can-share .share { display: inline-flex; }
+  .stage { margin-top: 56px; }
+  figcaption { margin-top: 16px; font-size: 14px; line-height: 20px; color: var(--second); }
+  .screen { overflow: hidden; border-radius: 14px; background: #000; box-shadow: 0 0 0 1px var(--line), 0 32px 64px rgba(0, 0, 0, .4); }
+  @media (prefers-reduced-motion: no-preference) {
+    .intro, .stage { animation: enter .5s var(--ease) backwards; }
+    .stage { animation-delay: 80ms; }
+    @keyframes enter { from { opacity: 0; transform: translateY(12px); } }
   }
 
-  /* janela com a captura: endireita-se uma vez, ao abrir */
-  .shot { margin: 64px auto 0; max-width: 1040px; perspective: 1600px; }
-  .window {
-    border-radius: 14px; overflow: hidden; background: #000;
-    box-shadow: 0 50px 120px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.1);
-  }
-  .js .window { transform: rotateX(8deg) scale(.97); transform-origin: top center; transition: transform 1s var(--ease-out); }
-  .js .window.flat { transform: none; }
+  /* duas colunas: título à esquerda, conteúdo à direita */
+  .two { display: grid; grid-template-columns: 5fr 7fr; gap: 32px 64px; align-items: start; }
+  .two > * { min-width: 0; }
 
-  main section { padding: 110px 0 0; }
-  .kicker { font-size: 13px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase;
-    background: var(--grad-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  h2 { font-size: clamp(32px, 4.6vw, 48px); line-height: 1.08; letter-spacing: -.03em; font-weight: 720; margin-top: 10px; }
-  .sub { color: var(--muted); font-size: 18px; max-width: 620px; margin-top: 14px; }
-  .center { text-align: center; } .center .sub { margin-inline: auto; }
+  .fact { display: grid; grid-template-columns: 144px 1fr; gap: 24px; align-items: center; padding: 24px 0; border-top: 1px solid var(--line); color: var(--second); }
+  .fact.main { padding-top: 0; border: 0; align-items: start; }
+  .fact b { font-size: 40px; line-height: 48px; font-weight: 600; letter-spacing: -.02em; color: var(--text); font-variant-numeric: tabular-nums; }
+  .fact.main b { font-size: 64px; line-height: 64px; letter-spacing: -.03em; color: var(--light); }
+  .fact.main p { padding-top: 8px; }
+  .bars { display: grid; grid-template-columns: auto 1fr; gap: 8px 16px; align-items: center; margin-top: 16px; font-size: 14px; line-height: 20px; }
+  .bars i { height: 12px; border-radius: 4px; background: #45445a; }
+  .bars i.lumen { width: 33.3%; background: var(--light); }
 
-  /* números */
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 48px; }
-  .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }
-  .stat b { display: block; font-size: 44px; letter-spacing: -.03em; font-weight: 750; font-variant-numeric: tabular-nums;
-    background: var(--grad-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .stat span { color: var(--muted); font-size: 15px; }
+  /* funcionalidades: quatro cartões, cada um com uma só coisa desenhada por inteiro; as outras em lista */
+  .cards { display: grid; grid-template-columns: repeat(12, 1fr); gap: 24px; margin-top: 40px; }
+  .card { grid-column: span 5; padding: 8px 8px 28px; background: var(--card); border-radius: 20px; }
+  .card.wide { grid-column: span 7; }
+  .card h3 { margin: 24px 20px 0; font-size: 20px; line-height: 28px; }
+  .card p { margin-inline: 20px; }
+  .card p, .features p, .privacy p { color: var(--second); margin-top: 8px; }
+  .scene { position: relative; isolation: isolate; height: 288px; overflow: hidden; border-radius: 12px; background: #1b1b29; }
+  .scene .glow { inset: 0; }
 
-  /* funcionalidades: cartões estáticos (não se clicam, por isso não reagem ao rato) */
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 48px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; }
-  .ico { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; margin-bottom: 16px; }
-  .ico svg { width: 21px; height: 21px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .card h3 { font-size: 17px; font-weight: 650; letter-spacing: -.01em; }
-  .card p { color: var(--muted); font-size: 14.5px; margin-top: 6px; }
+  .player { container-type: inline-size; background: #16344c; }
+  .controls { position: absolute; inset: auto 20px 20px; padding: 20px 20px 12px; border-radius: 16px; background: rgba(10, 10, 16, .34); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+  .track { display: flex; gap: 4px; }
+  .track i { flex: 2; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .32); overflow: hidden; }
+  .track .now { flex: 3; } .track i:nth-child(4) { flex: 1.5; }
+  .track b { display: block; height: 100%; background: #fff; }
+  .track .now b { width: 55%; }
+  .keys { display: flex; align-items: center; gap: 16px; margin-top: 12px; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .keys svg { width: 24px; height: 24px; flex: none; fill: none; stroke: #fff; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .keys .fill { fill: #fff; } .keys .play { width: 32px; height: 32px; } .keys span { margin-right: auto; }
+  @container (max-width: 350px) { .keys .end { display: none; } }
+  @container (max-width: 312px) { .keys svg:nth-of-type(3) { display: none; } }
+  .peek { position: absolute; left: 58%; bottom: 128px; width: 176px; padding: 4px 4px 8px; transform: translateX(-50%); display: flex; flex-wrap: wrap; justify-content: space-between; border-radius: 12px; background: rgba(10, 10, 16, .82); font-size: 13px; line-height: 20px; }
+  .peek img { width: 100%; border-radius: 8px; margin-bottom: 4px; }
+  .peek b { font-weight: 500; padding-left: 6px; } .peek span:not([data-l]) { color: var(--second); padding-right: 6px; }
 
-  /* galeria */
-  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 48px; }
-  figure { border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: var(--bg2); }
-  figcaption { padding: 16px 20px 18px; font-size: 14.5px; color: var(--muted); }
-  figcaption b { color: var(--text); font-weight: 600; display: block; margin-bottom: 2px; }
-  .wide { grid-column: 1 / -1; }
+  .windows { background: #33406b; }
+  .windows img { position: absolute; width: min(74%, 360px); border-radius: 8px; box-shadow: 0 16px 32px rgba(0, 0, 0, .35); }
+  .windows img:first-child { left: 5%; top: 24px; }
+  .windows img:last-child { right: 5%; bottom: 24px; }
+
+  /* ecrãs verdadeiros: a janela inteira, ou a subir da borda de baixo */
+  .real .zoom { position: absolute; left: 50%; transform: translateX(-50%); overflow: hidden; border-radius: 10px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .14), 0 16px 40px rgba(0, 0, 0, .45); }
+  .people .zoom { width: min(88%, 384px); top: 50%; transform: translate(-50%, -50%); }
+  .time { container-type: size; }
+  .time .zoom { width: min(86%, 560px); top: max(32px, 50cqh - 26.9cqw); }   /* centrada quando cabe inteira */
+
+  .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 32px; margin-top: 64px; }
+  .features div { padding: 24px 0; border-top: 1px solid var(--line); }
+  .features p { max-width: 58ch; }
+
+  /* por dentro: o fundo muda com o ecrã escolhido */
+  .inside { position: relative; isolation: isolate; overflow: clip; }
+  .lights { position: absolute; inset: 0; z-index: -1; -webkit-mask: linear-gradient(transparent, #000 25%, #000 70%, transparent); mask: linear-gradient(transparent, #000 25%, #000 70%, transparent); }
+  .lights .glow { inset: 0; z-index: 0; opacity: 0; transition: opacity .8s ease; }
+  .lights .glow.on { opacity: .75; }
+  main .inside { padding: 96px 0; }
+  .inside-head { display: flex; flex-wrap: wrap; gap: 24px; align-items: end; justify-content: space-between; }
+  .tabs { display: none; gap: 4px; padding: 4px; max-width: 100%; overflow-x: auto; scrollbar-width: none; background: rgba(0, 0, 0, .35); border-radius: 12px; }
+  .js .tabs { display: flex; }
+  .tab { position: relative; overflow: hidden; font: inherit; font-size: 14px; font-weight: 500; color: var(--second); background: none; border: 0; border-radius: 8px; min-height: 36px; padding: 0 16px; white-space: nowrap; cursor: pointer;
+    transition: color .15s ease, background-color .15s ease; }
+  .tab[aria-selected="true"] { color: var(--text); background: rgba(243, 242, 248, .16); }
+  /* passa sozinho de ecrã em ecrã enquanto se vê; pára com o rato por cima e de vez ao escolher */
+  .auto .tab[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--light); transform-origin: left; animation: turn 6s linear both paused; }
+  .auto.seen .tab[aria-selected="true"]::after { animation-play-state: running; }
+  .auto:has(.panels:hover, :focus-visible) .tab[aria-selected="true"]::after { animation-play-state: paused; }
+  @keyframes turn { from { transform: scaleX(0); } }
+  .tab:focus-visible { outline-offset: -2px; border-radius: 8px; }
+  .panels { display: grid; gap: 48px; margin-top: 32px; }
+  .js .panels { gap: 0; }
+  .js .panel { grid-area: 1 / 1; transition: opacity .4s ease, transform .5s var(--ease), visibility 0s linear .4s; }
+  .js .panel.on { transition: opacity .4s ease, transform .5s var(--ease); }
+  .js .panel:not(.on) { opacity: 0; visibility: hidden; transform: scale(.98); }
 
   /* instalar */
-  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 48px; counter-reset: s; list-style: none; }
-  .step { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 26px; }
-  .step::before {
-    counter-increment: s; content: counter(s);
-    display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
-    background: var(--grad-btn); font-weight: 700; font-size: 15px; margin-bottom: 14px;
-  }
-  .step h3 { font-size: 17px; font-weight: 650; }
-  .step p { color: var(--muted); font-size: 14.5px; margin-top: 6px; }
-  .step em { font-style: normal; color: var(--text); font-weight: 600; }
-  .step a { color: var(--text); text-decoration: underline; text-decoration-color: rgba(255,255,255,.3); text-underline-offset: 3px; }
-  code {
-    font-family: "SF Mono", ui-monospace, Menlo, monospace; font-size: 13px;
-    background: rgba(255,255,255,.07); border: 1px solid var(--line); border-radius: 7px; padding: 2px 7px;
-  }
-  .note { margin-top: 18px; color: var(--muted); font-size: 14px; text-align: center; }
-
-  /* homebrew */
-  .brew { max-width: 640px; margin: 28px auto 0; text-align: center; }
-  .brew-t { color: var(--muted); font-size: 14.5px; }
-  .brew-cmd { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 6px 6px 6px 16px;
-    background: rgba(0,0,0,.35); border: 1px solid var(--line); border-radius: 14px; text-align: left; }
-  .brew-cmd code { flex: 1; min-width: 0; background: none; border: 0; padding: 0; font-size: 14px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
-  .copy { flex: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--text); cursor: pointer; min-height: 36px; min-width: 76px;
-    padding: 6px 14px; border-radius: 10px; background: rgba(255,255,255,.08); border: 1px solid var(--line); transition: background-color .15s ease, transform 160ms var(--ease-out); }
-  .copy:active { transform: scale(.96); }
-  @media (hover: hover) and (pointer: fine) { .copy:hover { background: rgba(255,255,255,.14); } }
-
-  /* privacidade */
-  .privacy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 40px; }
-  .privacy div { border-top: 1px solid var(--line); padding-top: 18px; }
-  .privacy h3 { font-size: 16px; font-weight: 650; }
-  .privacy p { color: var(--muted); font-size: 14.5px; margin-top: 6px; }
-
-  /* fim */
-  .final {
-    margin-top: 110px; padding: 72px 32px; border-radius: 30px; text-align: center;
-    background: linear-gradient(135deg, rgba(115,82,255,.25), rgba(255,90,161,.18)); border: 1px solid var(--line);
-  }
-  .final img { width: 72px; height: 72px; border-radius: 17px; margin: 0 auto 20px; }
-  footer { padding: 48px 0 calc(56px + env(safe-area-inset-bottom)); color: var(--muted); font-size: 13px; }
-  footer .wrap { display: flex; gap: 24px; flex-wrap: wrap; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 28px; }
-  .flinks { display: flex; gap: 4px; }
-  .flinks a { padding: 6px 8px; transition: color .15s ease; }
-  footer p { max-width: 620px; }
-
-  /* aparecer ao deslizar (só com JavaScript; sem ele fica tudo visível) */
-  .js .reveal { opacity: 0; transform: translateY(14px);
-    transition: opacity .6s var(--ease-out), transform .6s var(--ease-out); transition-delay: var(--d, 0ms); }
-  .js .reveal.in { opacity: 1; transform: none; }
-
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    .js .reveal { transform: none; transition: opacity .3s ease; transition-delay: 0ms; }
-    .js .window, .js .window.flat { transform: none; transition: none; }
-    .btn:active, .lang:active { transform: none; }
-  }
-  @media (prefers-reduced-transparency: reduce) {
-    nav { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; }
-  }
-  @media (prefers-contrast: more) {
-    :root { --muted: #d4d1dc; --line: rgba(255,255,255,.35); --card: rgba(255,255,255,.08); }
-    nav { background: var(--bg); border-bottom: 1px solid var(--line); }
-    nav::after { display: none; }
-  }
-
-  @media (max-width: 1020px) { nav .links .wide-only { display: none; } }
-  @media (max-width: 860px) {
-    .grid, .privacy { grid-template-columns: 1fr 1fr; }
-    .steps, .stats { grid-template-columns: 1fr; }
-    .split { grid-template-columns: 1fr; }
-    nav .links a:not(.keep) { display: none; }
-    header { padding-top: 64px; }
-    main section { padding-top: 88px; }
-    main section[id] { scroll-margin-top: calc(var(--nav-h) - 50px); }
-  }
-  @media (max-width: 600px) {
-    .grid, .privacy { grid-template-columns: 1fr; }
-    /* telemóvel: menos altura por bloco, alvos grandes para o polegar */
-    header { padding: 40px 0 28px; }
-    .appicon { width: 84px; height: 84px; border-radius: 20px; margin-bottom: 22px; }
-    h1 { font-size: clamp(36px, 10.5vw, 44px); }
-    .lead { font-size: 16.5px; margin-top: 16px; }
-    .cta { flex-direction: column; align-items: stretch; gap: 10px; margin-top: 28px; }
-    .cta .btn { justify-content: center; min-height: 52px; }
-    .req { line-height: 1.6; }
-    main section { padding-top: 72px; }
-    h2 { font-size: clamp(28px, 8.4vw, 34px); }
-    .stats, .grid, .steps { margin-top: 32px; gap: 10px; }
-    .stat { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 14px; padding: 16px 18px; }
-    .stat b { font-size: 30px; }
-    .stat span { font-size: 14.5px; line-height: 1.4; text-align: left; }
-    .card { display: grid; grid-template-columns: 40px 1fr; column-gap: 14px; padding: 18px; }
-    .card .ico { margin: 0; }
-    .card h3 { align-self: center; }
-    .card p { grid-column: 1 / -1; margin-top: 10px; }
-    .step { padding: 20px; }
-    .privacy { margin-top: 28px; }
-    .final { margin-top: 72px; padding: 44px 20px; border-radius: 24px; }
-    footer .wrap { flex-direction: column; align-items: center; text-align: center; gap: 14px; }
-    .flinks { flex-wrap: wrap; justify-content: center; }
-    .flinks a { padding: 10px; }
-  }
-  @media (max-width: 600px) { nav .wrap { gap: 14px; } }
-  /* ecrãs estreitos: depois do topo fica só o ícone, para caber o botão */
-  @media (max-width: 350px) { .past-hero .brand { font-size: 0; gap: 0; } }
-  .share { display: none; font: inherit; font-weight: 600; color: inherit; cursor: pointer; }
-  .can-share .share { display: inline-flex; }
-
-  /* barra: secção atual e botão de descarregar (aparece depois do topo) */
-  nav .links a[aria-current="true"] { color: var(--text); background: rgba(255,255,255,.07); }
-  .nav-cta {
-    display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #fff;
-    background: var(--grad-btn); border-radius: 99px; padding: 7px 14px; min-height: 32px; white-space: nowrap;
-    opacity: 0; transform: translateY(-4px); pointer-events: none;
-    transition: opacity .2s ease, transform .25s var(--ease-out);
-  }
-  .nav-cta svg { width: 14px; height: 14px; }
-  .past-hero .nav-cta { opacity: 1; transform: none; pointer-events: auto; }
-  .nav-cta:active { transform: scale(.96); }
-
-  /* mostruário: separadores + ecrã */
-  .tabs { display: none; gap: 4px; padding: 4px; margin: 40px auto 0; width: fit-content; max-width: 100%;
-    background: rgba(255,255,255,.05); border: 1px solid var(--line); border-radius: 99px; overflow-x: auto; scrollbar-width: none; }
-  .js .tabs { display: flex; }
-  .tab {
-    font: inherit; font-size: 14px; font-weight: 600; color: var(--muted); background: none; border: 0; cursor: pointer;
-    padding: 9px 18px; min-height: 40px; border-radius: 99px; white-space: nowrap;
-    transition: color .15s ease, background-color .2s ease;
-  }
-  .tab[aria-selected="true"] { color: var(--text); background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
-  .panels { margin-top: 24px; display: grid; gap: 20px; }
-  .js .panels { gap: 0; }
-  .js .panel { grid-area: 1 / 1; transition: opacity .35s ease, visibility 0s linear .35s; }
-  .js .panel:not(.on) { opacity: 0; visibility: hidden; }
-  .js .panel.on { transition: opacity .35s ease; }
-  .panel figcaption { text-align: center; padding: 18px 20px 4px; }
-  .panel figure { border: 0; background: none; }
-  .screen { border-radius: 14px; overflow: hidden; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.45); background: #000; }
-
-  /* ampliar imagens */
-  .zoom { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: inherit; }
-  .zoom img { width: 100%; }
-  dialog.lightbox {
-    margin: auto; padding: 0; border: 0; background: none; max-width: 94vw; max-height: 92vh; overflow: visible;
-    opacity: 1; transform: none; transition: opacity .2s ease, transform .25s var(--ease-out), overlay .25s allow-discrete, display .25s allow-discrete;
-  }
-  dialog.lightbox:not([open]) { opacity: 0; transform: scale(.96); }
-  @starting-style { dialog.lightbox[open] { opacity: 0; transform: scale(.96); } }
-  dialog.lightbox::backdrop { background: rgba(5,4,8,.82); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-  dialog.lightbox img { max-width: 94vw; max-height: 88vh; width: auto; border-radius: 12px; box-shadow: 0 40px 120px rgba(0,0,0,.7); cursor: zoom-out; }
-  .lb-close {
-    position: absolute; top: -14px; right: -14px; width: 36px; height: 36px; border-radius: 50%; cursor: pointer;
-    background: #2a2733; color: var(--text); border: 1px solid var(--line); font-size: 18px; line-height: 1;
-    display: grid; place-items: center;
-  }
+  .steps { list-style: none; counter-reset: s; }
+  .step { position: relative; padding: 24px 0 24px 56px; border-top: 1px solid var(--line); }
+  .step:first-child { border: 0; padding-top: 8px; }
+  .step::before { counter-increment: s; content: counter(s); position: absolute; left: 0; font-size: 32px; line-height: 24px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .step p { color: var(--second); margin-top: 8px; }
+  .step em { font-style: normal; font-weight: 500; color: var(--text); }
+  .step a { color: var(--text); text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+  .brew { margin: 8px 0 0 56px; }
+  .brew-t { color: var(--second); }
+  .brew-cmd { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 4px 4px 4px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  .brew-cmd code { flex: 1; min-width: 0; font-size: 14px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  .copy { flex: none; font: inherit; font-size: 14px; font-weight: 500; color: var(--text); background: var(--raised); border: 0; border-radius: 8px; min-width: 80px; min-height: 40px; cursor: pointer; transition: background-color .15s ease; }
 
   /* perguntas */
-  .faq { max-width: 760px; margin: 40px auto 0; }
-  .faq details { border-bottom: 1px solid var(--line); }
-  .faq summary {
-    list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    padding: 20px 4px; font-size: 17px; font-weight: 600; min-height: 44px;
-  }
+  .faq details { border-top: 1px solid var(--line); }
+  .faq details:first-child { border: 0; }
+  .faq summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 64px; font-size: 18px; line-height: 24px; font-weight: 500; }
   .faq summary::-webkit-details-marker { display: none; }
-  .faq summary::after {
-    content: ""; flex: none; width: 10px; height: 10px; margin-right: 4px;
-    border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
-    transform: rotate(45deg) translateY(-3px); transition: transform .25s var(--ease-out);
-  }
-  .faq details[open] summary::after { transform: rotate(225deg) translateY(-3px); }
-  .faq details p { color: var(--muted); font-size: 15.5px; padding: 0 4px 22px; max-width: 680px; }
-  .faq details p em { font-style: normal; color: var(--text); font-weight: 600; }
-  @media (hover: hover) and (pointer: fine) {
-    .tab:hover { color: var(--text); }
-    .faq summary:hover { color: #fff; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .js .panel, .js .panel.on, dialog.lightbox, .nav-cta { transition: none; }
-  }
-  @media (max-width: 480px) {
-    .tab { padding: 9px 13px; font-size: 13.5px; }
-    .past-hero nav .links { display: none; }
-    .past-hero .nav-cta { margin-left: auto; }
-    html:not(.past-hero) .nav-cta { display: none; }
+  .faq summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); transition: transform .2s var(--ease); }
+  .faq details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+  .faq p { color: var(--second); max-width: 64ch; padding-bottom: 24px; }
+  .faq em { font-style: normal; font-weight: 500; color: var(--text); }
+
+  .privacy { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 40px; }
+  .privacy div { border-top: 1px solid var(--line); padding-top: 20px; }
+  .final { display: flex; align-items: center; justify-content: space-between; gap: 32px; margin-top: 96px; padding: 72px 48px; border-radius: 20px; background: linear-gradient(90deg, rgba(10, 10, 16, .82), rgba(10, 10, 16, .1) 70%), url(nebulosa.jpg) center / cover; }
+  .final .sub { margin-top: 8px; color: var(--text); }
+
+  /* movimento ligado ao deslizar (onde o navegador o suporta) */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      h2, .card, .fact, .features div, .step, .privacy > div, .final { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+      @keyframes rise { from { opacity: .001; transform: translateY(32px); } }
+      .inside .panels { animation: grow linear both; animation-timeline: view(); animation-range: entry 0% entry 80%; }
+      @keyframes grow { from { transform: scale(.92); } }
+      .bars i { transform-origin: left; animation: fill linear both; animation-timeline: view(); animation-range: entry 0% cover 35%; }
+      @keyframes fill { from { transform: scaleX(0); } }
+    }
   }
 
-  /* várias línguas: só aparece a escolhida (português por omissão) */
-  [data-l]:not([data-l="pt"]), html:not([lang="pt"]) [data-l="pt"] { display: none; }
-  html[lang="en"] [data-l="en"], html[lang="es"] [data-l="es"], html[lang="fr"] [data-l="fr"] { display: revert; }
+  /* ampliar imagens */
+  .zoom { display: block; width: 100%; padding: 0; border: 0; background: none; cursor: zoom-in; }
+  .zoom:focus-visible { outline-offset: -3px; border-radius: 14px; }
+  .zoom img { width: 100%; }
+  dialog.lightbox { margin: auto; padding: 0; border: 0; background: none; max-width: 94vw; max-height: 92vh; overflow: visible; transition: opacity .2s ease, overlay .2s allow-discrete, display .2s allow-discrete; }
+  dialog.lightbox:not([open]) { opacity: 0; }
+  @starting-style { dialog.lightbox[open] { opacity: 0; } }
+  dialog.lightbox::backdrop { background: rgba(8, 7, 6, .9); }
+  dialog.lightbox img { max-width: 94vw; max-height: 88vh; width: auto; border-radius: 14px; cursor: zoom-out; }
+  .lb-close { position: absolute; top: -12px; right: -12px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: var(--text); background: var(--raised); border: 1px solid var(--line); }
+  .lb-close svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tab:hover, .faq summary:hover { color: var(--text); }
+    .copy:hover { background: #2c2c3a; }
+    .menu a:hover { background: rgba(243, 242, 248, .08); }
+  }
+  @media (max-width: 960px) {
+    .links { display: none; }
+    .menu-btn { display: grid; }
+    .intro, .two { grid-template-columns: 1fr; }
+    .features { grid-template-columns: 1fr 1fr; }
+    .card, .card.wide { grid-column: span 6; }
+    .keys .opt { display: none; }
+    .intro-side { max-width: 560px; }
+    header { padding-top: 48px; }
+    .stage { margin-top: 40px; }
+    .two { gap: 32px; }
+  }
+  @media (max-width: 640px) {
+    main section { padding: 40px 0; }
+    main section:first-child { padding-top: 64px; }
+    main .inside { padding: 72px 0; }
+    header { padding-top: 32px; }
+    .intro { gap: 20px; }
+    .lead, .sub { font-size: 17px; line-height: 26px; }
+    .cta { flex-direction: column; align-self: stretch; }
+    html:not(.past-hero) .nav-cta { display: none; }
+    .past-hero .brand span { display: none; }   /* o botão ocupa o lugar do nome */
+    .features, .privacy { grid-template-columns: 1fr; }
+    .features { margin-top: 32px; }
+    .features div { padding: 20px 0; }
+    .cards { grid-template-columns: 1fr; margin-top: 32px; gap: 16px; }
+    .card, .card.wide { grid-column: auto; }
+    .scene { height: 264px; }
+    .controls { inset: auto 12px 12px; }
+    .keys { gap: 12px; }
+    .fact { grid-template-columns: 104px 1fr; gap: 16px; }
+    .fact b { font-size: 32px; line-height: 40px; }
+    .fact.main b { font-size: 48px; line-height: 48px; }
+    .fact.main p { padding-top: 0; }
+    .tab { padding: 0 8px; flex: 1 0 auto; }
+    .step { padding-left: 40px; }
+    .brew { margin-left: 0; }
+    .brew-cmd code { font-size: 13px; }
+    .privacy { gap: 24px; margin-top: 32px; }
+    .final { flex-direction: column; align-items: stretch; gap: 24px; margin-top: 64px; padding: 32px 24px; }
+  }
 </style>
 </head>
 <body>
+<div class="glow sky" aria-hidden="true"></div>
 <a class="skip" href="#conteudo"><span data-l="pt">Saltar para o conteúdo</span><span data-l="en">Skip to content</span><span data-l="es">Saltar al contenido</span><span data-l="fr">Aller au contenu</span></a>
 
-<nav aria-label="Principal" data-label-en="Main" data-label-es="Principal" data-label-fr="Navigation principale">
+<nav class="bar" aria-label="Principal" data-label-en="Main" data-label-es="Principal" data-label-fr="Navigation principale">
   <div class="wrap">
-    <a class="brand" href="#" translate="no"><img src="icon.png" alt="" width="28" height="28">Lumen</a>
+    <a class="brand" href="#" translate="no" aria-label="Lumen"><img src="icon.png" alt="" width="28" height="28"><span>Lumen</span></a>
     <div class="links">
       <a href="#funcionalidades"><span data-l="pt">Funcionalidades</span><span data-l="en">Features</span><span data-l="es">Funciones</span><span data-l="fr">Fonctionnalités</span></a>
-      <a class="keep" href="#instalar"><span data-l="pt">Instalar</span><span data-l="en">Install</span><span data-l="es">Instalar</span><span data-l="fr">Installer</span></a>
+      <a href="#instalar"><span data-l="pt">Instalar</span><span data-l="en">Install</span><span data-l="es">Instalar</span><span data-l="fr">Installer</span></a>
       <a href="#perguntas"><span data-l="pt">Perguntas</span><span data-l="en">FAQ</span><span data-l="es">Preguntas</span><span data-l="fr">FAQ</span></a>
       <a href="#privacidade"><span data-l="pt">Privacidade</span><span data-l="en">Privacy</span><span data-l="es">Privacidad</span><span data-l="fr">Confidentialité</span></a>
       <a href="novidades.html"><span data-l="pt">Novidades</span><span data-l="en">What’s new</span><span data-l="es">Novedades</span><span data-l="fr">Nouveautés</span></a>
-      <a class="wide-only" href="https://github.com/HamiltonPrado/lumen-mac" translate="no">GitHub</a>
     </div>
-    <a class="nav-cta" id="nav-cta" href="https://github.com/HamiltonPrado/lumen-mac/releases/latest" inert>
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
-      <span data-l="pt">Descarregar</span><span data-l="en">Download</span><span data-l="es">Descargar</span><span data-l="fr">Télécharger</span>
-    </a>
+    <a class="nav-cta" href="https://github.com/HamiltonPrado/lumen-mac/releases/latest"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg><span data-l="pt">Descarregar</span><span data-l="en">Download</span><span data-l="es">Descargar</span><span data-l="fr">Télécharger</span></a>
     <select class="lang" id="lang" aria-label="Língua · Language">
       <option value="pt" lang="pt">PT</option><option value="en" lang="en">EN</option><option value="es" lang="es">ES</option><option value="fr" lang="fr">FR</option>
     </select>
+    <button class="menu-btn" type="button" popovertarget="menu" aria-label="Menu"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14"/></svg></button>
+    <div class="menu" id="menu" popover>
+      <a href="#funcionalidades"><span data-l="pt">Funcionalidades</span><span data-l="en">Features</span><span data-l="es">Funciones</span><span data-l="fr">Fonctionnalités</span></a>
+      <a href="#instalar"><span data-l="pt">Instalar</span><span data-l="en">Install</span><span data-l="es">Instalar</span><span data-l="fr">Installer</span></a>
+      <a href="#perguntas"><span data-l="pt">Perguntas</span><span data-l="en">FAQ</span><span data-l="es">Preguntas</span><span data-l="fr">FAQ</span></a>
+      <a href="#privacidade"><span data-l="pt">Privacidade</span><span data-l="en">Privacy</span><span data-l="es">Privacidad</span><span data-l="fr">Confidentialité</span></a>
+      <a href="novidades.html"><span data-l="pt">Novidades</span><span data-l="en">What’s new</span><span data-l="es">Novedades</span><span data-l="fr">Nouveautés</span></a>
+    </div>
   </div>
+  <!-- a página como um vídeo com capítulos: um troço por secção, com a largura do seu tamanho -->
+  <div class="chapters" id="chapters" aria-hidden="true"></div>
 </nav>
 
-<header>
+<header id="topo">
   <div class="wrap">
-    <img class="appicon" src="icon.png" alt="" width="112" height="112" fetchpriority="high">
-    <h1>
-      <span data-l="pt">O YouTube, <span class="g">numa app<br>feita para o Mac.</span></span>
-      <span data-l="en">YouTube, <span class="g">as an app<br>made for the Mac.</span></span><span data-l="es">YouTube, <span class="g">como app<br>hecha para el Mac.</span></span><span data-l="fr">YouTube, <span class="g">en app<br>faite pour le Mac.</span></span>
-    </h1>
-    <p class="lead">
-      <span data-l="pt"><span translate="no">Lumen</span> é leve, não tem anúncios e tem controlos próprios em Liquid Glass. Gasta bastante menos memória do que o site num navegador.</span>
-      <span data-l="en"><span translate="no">Lumen</span> is light, has no ads and comes with its own Liquid Glass controls. It uses far less memory than the website in a browser.</span><span data-l="es"><span translate="no">Lumen</span> es ligero, no tiene anuncios y trae sus propios controles Liquid Glass. Usa mucha menos memoria que el sitio web en un navegador.</span><span data-l="fr"><span translate="no">Lumen</span> est léger, sans publicité et a ses propres commandes Liquid Glass. Il utilise bien moins de mémoire que le site web dans un navigateur.</span>
-    </p>
-    <div class="cta">
-      <a class="btn primary" href="https://github.com/HamiltonPrado/lumen-mac/releases/latest">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
-        <span data-l="pt">Descarregar para Mac</span><span data-l="en">Download for Mac</span><span data-l="es">Descargar para Mac</span><span data-l="fr">Télécharger pour Mac</span>
-      </a>
-      <button class="btn ghost share" type="button">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
-        <span data-l="pt">Enviar o link para o Mac</span><span data-l="en">Send the link to your Mac</span><span data-l="es">Enviar el enlace a tu Mac</span><span data-l="fr">Envoyer le lien à votre Mac</span>
-      </button>
-      <a class="btn ghost" href="https://github.com/HamiltonPrado/lumen-mac">
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.4-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
-        <span data-l="pt">Ver o código</span><span data-l="en">View Source</span><span data-l="es">Ver el código</span><span data-l="fr">Voir le code source</span>
-      </a>
-    </div>
-    <p class="req">
-      <span data-l="pt">Grátis e de código aberto · macOS&nbsp;26 ou posterior, Apple&nbsp;Silicon e Intel<span class="ver"></span></span>
-      <span data-l="en">Free and open source · macOS&nbsp;26 or later, Apple&nbsp;Silicon and Intel<span class="ver"></span></span><span data-l="es">Gratis y de código abierto · macOS&nbsp;26 o posterior, Apple&nbsp;Silicon e Intel<span class="ver"></span></span><span data-l="fr">Gratuit et open source · macOS&nbsp;26 ou ultérieur, Apple&nbsp;Silicon et Intel<span class="ver"></span></span>
-    </p>
-    <div class="shot">
-      <div class="window" id="hero-window">
-        <button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image" data-label-es="Ampliar imagen" data-label-fr="Agrandir l’image">
-          <img src="video.jpg" width="1600" height="1000" fetchpriority="high"
-               alt="Ecrã do vídeo do Lumen, com os controlos do leitor e a coluna A seguir"
-               data-alt-en="Lumen’s video screen, with the player controls and the Up Next column" data-alt-es="La pantalla de vídeo de Lumen, con los controles del reproductor y la columna A continuación" data-alt-fr="L’écran vidéo de Lumen, avec les commandes du lecteur et la colonne À suivre">
-        </button>
+    <div class="intro">
+      <h1><span data-l="pt">O YouTube, numa app feita para o Mac</span><span data-l="en">YouTube, as an app made for the Mac</span><span data-l="es">YouTube, en una app hecha para el Mac</span><span data-l="fr">YouTube, dans une app faite pour le Mac</span></h1>
+      <div class="intro-side">
+        <p class="lead"><span data-l="pt"><span translate="no">Lumen</span> é leve, não tem anúncios e tem controlos próprios em Liquid Glass. Gasta bastante menos memória do que o site num navegador.</span><span data-l="en"><span translate="no">Lumen</span> is light, has no ads and comes with its own Liquid Glass controls. It uses far less memory than the website in a browser.</span><span data-l="es"><span translate="no">Lumen</span> es ligero, no tiene anuncios y trae sus propios controles Liquid Glass. Usa mucha menos memoria que el sitio web en un navegador.</span><span data-l="fr"><span translate="no">Lumen</span> est léger, sans publicité et a ses propres commandes Liquid Glass. Il utilise bien moins de mémoire que le site web dans un navigateur.</span></p>
+        <div class="cta">
+          <a class="btn primary" href="https://github.com/HamiltonPrado/lumen-mac/releases/latest"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg><span data-l="pt">Descarregar para Mac</span><span data-l="en">Download for Mac</span><span data-l="es">Descargar para Mac</span><span data-l="fr">Télécharger pour Mac</span></a>
+          <button class="btn share" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span data-l="pt">Enviar o link para o Mac</span><span data-l="en">Send the link to your Mac</span><span data-l="es">Enviar el enlace a tu Mac</span><span data-l="fr">Envoyer le lien à votre Mac</span></button>
+          <a class="btn" href="https://github.com/HamiltonPrado/lumen-mac"><span data-l="pt">Ver o código</span><span data-l="en">View source</span><span data-l="es">Ver el código</span><span data-l="fr">Voir le code</span></a>
+        </div>
+        <p class="req"><span data-l="pt">Grátis e de código aberto · macOS&nbsp;26 ou posterior, Apple&nbsp;Silicon e Intel<span class="ver"></span></span><span data-l="en">Free and open source · macOS&nbsp;26 or later, Apple&nbsp;Silicon and Intel<span class="ver"></span></span><span data-l="es">Gratis y de código abierto · macOS&nbsp;26 o posterior, Apple&nbsp;Silicon e Intel<span class="ver"></span></span><span data-l="fr">Gratuit et open source · macOS&nbsp;26 ou ultérieur, Apple&nbsp;Silicon et Intel<span class="ver"></span></span></p>
       </div>
     </div>
+    <figure class="stage">
+      <div class="screen"><button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image" data-label-es="Ampliar imagen" data-label-fr="Agrandir l’image"><img src="video.jpg" width="1600" height="1000" fetchpriority="high" alt="Ecrã do vídeo do Lumen, com os controlos do leitor e a coluna A seguir" data-alt-en="Lumen’s video screen, with the player controls and the Up Next column" data-alt-es="La pantalla de vídeo de Lumen, con los controles del reproductor y la columna A continuación" data-alt-fr="L’écran vidéo de Lumen, avec les commandes du lecteur et la colonne À suivre"></button></div>
+      <figcaption><span data-l="pt">Na app, o fundo apanha a cor do vídeo. Aqui, a luz à volta da janela também vem dele</span><span data-l="en">In the app, the background picks up the video’s colour. Here, the light around the window comes from it too</span><span data-l="es">En la app, el fondo toma el color del vídeo. Aquí, la luz alrededor de la ventana también viene de él</span><span data-l="fr">Dans l’app, le fond prend la couleur de la vidéo. Ici, la lumière autour de la fenêtre en vient aussi</span></figcaption>
+    </figure>
   </div>
 </header>
 
 <main id="conteudo" tabindex="-1">
-<section aria-labelledby="t-leve">
-  <div class="wrap center">
-    <div class="reveal">
-      <div class="kicker"><span data-l="pt">Mais leve</span><span data-l="en">Lighter</span><span data-l="es">Más ligero</span><span data-l="fr">Plus léger</span></div>
-      <h2 id="t-leve"><span data-l="pt">Só o vídeo. O resto é do Mac.</span><span data-l="en">Just the video. The rest is pure Mac.</span><span data-l="es">Solo el vídeo. El resto es puro Mac.</span><span data-l="fr">Juste la vidéo. Le reste, c’est du pur Mac.</span></h2>
-      <p class="sub">
-        <span data-l="pt">O Início, as subscrições, a pesquisa e os canais são ecrãs da própria app. A página completa do YouTube só abre quando é mesmo precisa.</span>
-        <span data-l="en">Home, subscriptions, search and channels are screens of the app itself. The full YouTube page only opens when it’s truly needed.</span><span data-l="es">Inicio, suscripciones, búsqueda y canales son pantallas de la propia app. La página completa de YouTube solo se abre cuando de verdad hace falta.</span><span data-l="fr">Accueil, abonnements, recherche et chaînes sont des écrans de l’app elle-même. La page YouTube complète ne s’ouvre que lorsque c’est vraiment nécessaire.</span>
-      </p>
+<section id="leve" aria-labelledby="t-leve">
+  <div class="wrap two">
+    <div>
+      <h2 id="t-leve"><span data-l="pt">Só o vídeo. O resto é do Mac</span><span data-l="en">Just the video. The rest is pure Mac</span><span data-l="es">Solo el vídeo. El resto es puro Mac</span><span data-l="fr">Juste la vidéo. Le reste, c’est du pur Mac</span></h2>
+      <p class="sub"><span data-l="pt">O Início, as subscrições, a pesquisa e os canais são ecrãs da própria app. A página completa do YouTube só abre quando é mesmo precisa.</span><span data-l="en">Home, subscriptions, search and channels are screens of the app itself. The full YouTube page only opens when it’s truly needed.</span><span data-l="es">Inicio, suscripciones, búsqueda y canales son pantallas de la propia app. La página completa de YouTube solo se abre cuando de verdad hace falta.</span><span data-l="fr">Accueil, abonnements, recherche et chaînes sont des écrans de l’app elle-même. La page YouTube complète ne s’ouvre que lorsque c’est vraiment nécessaire.</span></p>
     </div>
-    <div class="stats">
-      <div class="stat reveal"><b>~3×</b>
-        <span data-l="pt">menos memória a ver um vídeo do que no navegador</span>
-        <span data-l="en">less memory watching a video than in a browser</span><span data-l="es">menos memoria viendo un vídeo que en un navegador</span><span data-l="fr">de mémoire en moins pour regarder une vidéo que dans un navigateur</span></div>
-      <div class="stat reveal" style="--d:60ms"><b>0</b>
-        <span data-l="pt">anúncios. Bloqueados em todo o lado.</span>
-        <span data-l="en">ads. Blocked everywhere.</span><span data-l="es">anuncios. Bloqueados en todas partes.</span><span data-l="fr">publicité. Bloquée partout.</span></div>
-      <div class="stat reveal" style="--d:110ms"><b id="dmg-size">8&nbsp;MB</b>
-        <span data-l="pt">para descarregar</span>
-        <span data-l="en">to download</span><span data-l="es">de descarga</span><span data-l="fr">à télécharger</span></div>
+    <div class="facts">
+      <div class="fact main">
+        <b>~3×</b>
+        <div>
+          <p><span data-l="pt">menos memória a ver um vídeo do que no navegador</span><span data-l="en">less memory watching a video than in a browser</span><span data-l="es">menos memoria viendo un vídeo que en un navegador</span><span data-l="fr">moins de mémoire pour regarder une vidéo que dans un navigateur</span></p>
+          <div class="bars" aria-hidden="true">
+            <span><span data-l="pt">Navegador</span><span data-l="en">Browser</span><span data-l="es">Navegador</span><span data-l="fr">Navigateur</span></span><i></i>
+            <span>Lumen</span><i class="lumen"></i>
+          </div>
+        </div>
+      </div>
+      <div class="fact"><b>0</b><p><span data-l="pt">anúncios, em qualquer página</span><span data-l="en">ads, on any page</span><span data-l="es">anuncios, en cualquier página</span><span data-l="fr">publicité, sur toutes les pages</span></p></div>
+      <div class="fact"><b id="dmg-size">8&nbsp;MB</b><p><span data-l="pt">para descarregar</span><span data-l="en">to download</span><span data-l="es">de descarga</span><span data-l="fr">à télécharger</span></p></div>
     </div>
   </div>
 </section>
 
 <section id="funcionalidades" aria-labelledby="t-func">
   <div class="wrap">
-    <div class="reveal">
-      <div class="kicker"><span data-l="pt">Funcionalidades</span><span data-l="en">Features</span><span data-l="es">Funciones</span><span data-l="fr">Fonctionnalités</span></div>
-      <h2 id="t-func"><span data-l="pt">Tudo o que usas no YouTube.<br>Sem o que te distrai.</span><span data-l="en">Everything you use on YouTube.<br>Without the distractions.</span><span data-l="es">Todo lo que usas en YouTube.<br>Sin distracciones.</span><span data-l="fr">Tout ce que vous utilisez sur YouTube.<br>Sans les distractions.</span></h2>
+    <h2 id="t-func"><span data-l="pt">Tudo o que usas no YouTube.<br>Sem o que te distrai</span><span data-l="en">Everything you use on YouTube.<br>Without the distractions</span><span data-l="es">Todo lo que usas en YouTube.<br>Sin distracciones</span><span data-l="fr">Tout ce que vous utilisez sur YouTube.<br>Sans les distractions</span></h2>
+    <div class="cards">
+      <article class="card wide">
+        <div class="scene player" role="img" aria-label="Controlos do leitor, com a miniatura de um capítulo" data-label-en="Player controls, with a chapter thumbnail" data-label-es="Controles del reproductor, con la miniatura de un capítulo" data-label-fr="Commandes du lecteur, avec la miniature d’un chapitre">
+          <div class="glow" style="background-image: url(luz-video.jpg)"></div>
+          <div class="peek"><img src="capitulo.jpg" width="400" height="225" alt="" loading="lazy" decoding="async"><b><span data-l="pt">Descolagem</span><span data-l="en">Liftoff</span><span data-l="es">Despegue</span><span data-l="fr">Décollage</span></b><span>1:24</span></div>
+          <div class="controls">
+            <div class="track"><i><b></b></i><i class="now"><b></b></i><i></i><i></i></div>
+            <div class="keys">
+              <svg class="fill opt" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6v12M18 6.5v11L9.5 12z"/></svg><svg class="fill play" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12l9.500-6z"/></svg><svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6v12M6 6.500v11l8.500-5.500z"/></svg><span>1:00 / 2:06</span>
+              <svg class="end" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9.500h3l4-3.500v12l-4-3.500H5zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg><svg class="" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5.500" width="17" height="13" rx="3"/><path d="M7 12h4M13.500 12H17M7 15h7"/></svg><svg class="opt" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8.500 20h7"/></svg><svg class="opt" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.500"/><rect x="12" y="11.500" width="6.500" height="5" rx="1"/></svg><svg class="" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 5h5v5M19 5l-6 6M10 19H5v-5M5 19l6-6"/></svg>
+            </div>
+          </div>
+        </div>
+        <h3><span data-l="pt">Leitor com controlos próprios</span><span data-l="en">A player with its own controls</span><span data-l="es">Un reproductor con controles propios</span><span data-l="fr">Un lecteur avec ses propres commandes</span></h3><p><span data-l="pt">Capítulos com miniaturas, legendas, velocidade lembrada por canal, escolha de qualidade, temporizador para dormir e modo só áudio.</span><span data-l="en">Chapters with thumbnails, captions, speed remembered per channel, a quality picker, a sleep timer and audio-only mode.</span><span data-l="es">Capítulos con miniaturas, subtítulos, velocidad recordada por canal, selector de calidad, temporizador y modo solo audio.</span><span data-l="fr">Chapitres avec miniatures, sous-titres, vitesse mémorisée par chaîne, choix de la qualité, minuteur et mode audio seul.</span></p>
+      </article>
+      <article class="card">
+        <div class="scene windows" role="img" aria-label="A mesma janela nos temas claro e escuro" data-label-en="The same window in the light and dark themes" data-label-es="La misma ventana en los temas claro y oscuro" data-label-fr="La même fenêtre dans les thèmes clair et sombre">
+          <img src="pesquisa-claro.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt=""><img src="pesquisa.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="">
+        </div>
+        <h3><span data-l="pt">Feito para o Mac</span><span data-l="en">Made for the Mac</span><span data-l="es">Hecho para el Mac</span><span data-l="fr">Fait pour le Mac</span></h3><p><span data-l="pt">Tema claro e escuro, atalhos de teclado, os teus vídeos na pesquisa do Spotlight, controlo na barra de menus e o modo Baixo consumo do Lumen.</span><span data-l="en">Light and dark themes, keyboard shortcuts, your videos in Spotlight search, a menu bar control and Lumen’s own Low Power Mode.</span><span data-l="es">Temas claro y oscuro, atajos de teclado, tus vídeos en la búsqueda de Spotlight, control en la barra de menús y un modo de bajo consumo propio de Lumen.</span><span data-l="fr">Thèmes clair et sombre, raccourcis clavier, vos vidéos dans la recherche Spotlight, des commandes dans la barre des menus et un mode économie d’énergie propre à Lumen.</span></p>
+      </article>
+      <article class="card">
+        <div class="scene real people"><div class="glow" style="background-image: url(luz-perfis.jpg)"></div><button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image" data-label-es="Ampliar imagen" data-label-fr="Agrandir l’image"><img src="perfis.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Ecrã «Quem está a ver?», com um perfil por conta do YouTube" data-alt-en="“Who’s watching?” screen, with one profile per YouTube account" data-alt-es="Pantalla «¿Quién está viendo?», con un perfil por cuenta de YouTube" data-alt-fr="Écran « Qui regarde ? », avec un profil par compte YouTube"></button></div>
+        <h3><span data-l="pt">Várias contas</span><span data-l="en">Multiple accounts</span><span data-l="es">Varias cuentas</span><span data-l="fr">Plusieurs comptes</span></h3><p><span data-l="pt">Cada conta com a sua sessão e o ecrã «Quem está a ver?» ao abrir. Mudar de conta não termina a sessão das outras.</span><span data-l="en">Each account keeps its own session, with a “Who’s watching?” screen on launch. Switching never signs you out.</span><span data-l="es">Cada cuenta mantiene su sesión, con una pantalla «¿Quién está viendo?» al abrir. Cambiar nunca cierra la sesión.</span><span data-l="fr">Chaque compte garde sa session, avec un écran « Qui regarde ? » à l’ouverture. Changer ne vous déconnecte jamais.</span></p>
+      </article>
+      <article class="card wide">
+        <div class="scene real time"><div class="glow" style="background-image: linear-gradient(100deg, #0b1c4d, #2a6bff)"></div><button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image" data-label-es="Ampliar imagen" data-label-fr="Agrandir l’image"><img src="estatisticas.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Estatísticas com o tempo por dia, os canais mais vistos e as horas do dia" data-alt-en="Stats with time per day, most watched channels and times of day" data-alt-es="Estadísticas con el tiempo por día, los canales más vistos y las horas del día" data-alt-fr="Statistiques avec le temps par jour, les chaînes les plus vues et les heures de la journée"></button></div>
+        <h3><span data-l="pt">Estatísticas e limite diário</span><span data-l="en">Stats and a daily limit</span><span data-l="es">Estadísticas y límite diario</span><span data-l="fr">Statistiques et limite quotidienne</span></h3><p><span data-l="pt">Quanto tempo vês por dia, a que horas e que canais. Se quiseres, a app avisa quando chegas ao limite. Fica tudo no teu Mac.</span><span data-l="en">How long you watch each day, at what times and which channels. If you like, the app tells you when you reach your limit. It all stays on your Mac.</span><span data-l="es">Cuánto tiempo ves al día, a qué horas y qué canales. Si quieres, la app te avisa al llegar al límite. Todo se queda en tu Mac.</span><span data-l="fr">Combien de temps vous regardez chaque jour, à quelles heures et quelles chaînes. Si vous le souhaitez, l’app vous prévient quand la limite est atteinte. Tout reste sur votre Mac.</span></p>
+      </article>
     </div>
-    <div class="grid">
-      <div class="card reveal">
-        <div class="ico" aria-hidden="true" style="background:linear-gradient(135deg,#34c759,#1f9d55)"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></div>
-        <h3><span data-l="pt">Sem anúncios</span><span data-l="en">No ads</span><span data-l="es">Sin anuncios</span><span data-l="fr">Sans publicité</span></h3>
-        <p><span data-l="pt">Bloqueados em todo o lado. Também salta patrocínios e pedidos para gostar ou subscrever, com o SponsorBlock, sem revelar o que vês.</span><span data-l="en">Blocked everywhere. It also skips sponsors and like and subscribe reminders with SponsorBlock, without revealing what you watch.</span><span data-l="es">Bloqueados en todas partes. Además salta patrocinios y peticiones de Me gusta o suscripción con SponsorBlock, sin revelar lo que ves.</span><span data-l="fr">Bloquée partout. Il passe aussi les sponsors et les rappels pour aimer ou s’abonner avec SponsorBlock, sans révéler ce que vous regardez.</span></p>
-      </div>
-      <div class="card reveal" style="--d:50ms">
-        <div class="ico" aria-hidden="true" style="background:linear-gradient(135deg,#7352ff,#4a2fd1)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3V9Z"/></svg></div>
-        <h3><span data-l="pt">Leitor com controlos próprios</span><span data-l="en">A player with its own controls</span><span data-l="es">Un reproductor con controles propios</span><span data-l="fr">Un lecteur avec ses propres commandes</span></h3>
-        <p><span data-l="pt">Capítulos com miniaturas, legendas, velocidade lembrada por canal, escolha de qualidade, temporizador para dormir e modo só áudio.</span><span data-l="en">Chapters with thumbnails, captions, speed remembered per channel, a quality picker, a sleep timer and audio-only mode.</span><span data-l="es">Capítulos con miniaturas, subtítulos, velocidad recordada por canal, selector de calidad, temporizador y modo solo audio.</span><span data-l="fr">Chapitres avec miniatures, sous-titres, vitesse mémorisée par chaîne, choix de la qualité, minuteur et mode audio seul.</span></p>
-      </div>
-      <div class="card reveal" style="--d:90ms">
-        <div class="ico" aria-hidden="true" style="background:linear-gradient(135deg,#ff9f0a,#f26b1d)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><rect x="12" y="12" width="7" height="6" rx="1.5"/></svg></div>
-        <h3><span data-l="pt">Mini-leitor e imagem em imagem</span><span data-l="en">Mini player and Picture in Picture</span><span data-l="es">Minirreproductor e imagen dentro de imagen</span><span data-l="fr">Mini-lecteur et image dans l’image</span></h3>
-        <p><span data-l="pt">O vídeo continua num canto enquanto navegas. Arrasta-o para outro canto ou muda-lhe o tamanho pelas bordas.</span><span data-l="en">The video keeps playing in a corner while you browse. Drag it to another corner or resize it by its edges.</span><span data-l="es">El vídeo sigue en una esquina mientras navegas. Arrástralo a otra esquina o cambia su tamaño por los bordes.</span><span data-l="fr">La vidéo continue dans un coin pendant que vous naviguez. Faites-la glisser vers un autre coin ou redimensionnez-la par ses bords.</span></p>
-      </div>
-      <div class="card reveal">
-        <div class="ico" aria-hidden="true" style="background:linear-gradient(135deg,#0a84ff,#0060df)"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1v-9.5Z"/></svg></div>
-        <h3><span data-l="pt">Início estilo app de TV</span><span data-l="en">A TV-style Home</span><span data-l="es">Un Inicio al estilo de la tele</span><span data-l="fr">Un Accueil façon TV</span></h3>
-        <p><span data-l="pt">Um destaque grande, categorias e filas que podes esconder e reordenar. «Continuar a ver» retoma onde paraste, incluindo o que viste noutros aparelhos.</span><span data-l="en">A large banner, categories and rows you can hide and reorder. “Continue watching” picks up where you left off, including what you watched on other devices.</span><span data-l="es">Un gran destacado, categorías y filas que puedes ocultar y reordenar. «Seguir viendo» retoma donde lo dejaste, también lo que viste en otros dispositivos.</span><span data-l="fr">Une grande bannière, des catégories et des rangées à masquer et réordonner. « Reprendre la lecture » repart où vous vous êtes arrêté, y compris sur vos autres appareils.</span></p>
-      </div>
-      <div class="card reveal" style="--d:50ms">
-        <div class="ico" aria-hidden="true" style="background:linear-gradient(135deg,#ff5aa1,#e0307c)"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M17 14.5c2.3 0 4 1.4 4.5 4"/></svg></div>
-        <h3><span data-l="pt">Várias contas</span><span data-l="en">Multiple accounts</span><span data-l="es">Varias cuentas</span><span data-l="fr">Plusieurs comptes</span></h3>
-        <p><span data-l="pt">Cada conta com a sua sessão e o ecrã «Quem está a ver?» ao abrir. Mudar de conta não termina a sessão das outras.</span><span data-l="en">Each account keeps its own session, with a “Who’s watching?” screen on launch. Switching never signs you out.</span><span data-l="es">Cada cuenta mantiene su sesión, con una pantalla «¿Quién está viendo?» al abrir. Cambiar nunca cierra la sesión.</span><span data-l="fr">Chaque compte garde sa session, avec un écran « Qui regarde ? » à l’ouverture. Changer ne vous déconnecte jamais.</span></p>
-      </div>
-      <div class="card reveal" style="--d:90ms">
-        <div class="ico" aria-hidden="true" style="background:linear-gradient(135deg,#64d2ff,#2aa7d9)"><svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>
-        <h3><span data-l="pt">Ver na TV</span><span data-l="en">Watch on TV</span><span data-l="es">Ver en la tele</span><span data-l="fr">Regarder sur la TV</span></h3>
-        <p><span data-l="pt">AirPlay para a Apple TV e smart TVs, ou envia para a app do YouTube na TV e comanda-a a partir do Mac.</span><span data-l="en">AirPlay to Apple TV and smart TVs, or send to the YouTube app on your TV and control it from your Mac.</span><span data-l="es">AirPlay al Apple TV y a teles inteligentes, o envía a la app de YouTube de tu tele y contrólala desde el Mac.</span><span data-l="fr">AirPlay vers l’Apple TV et les TV connectées, ou envoi vers l’app YouTube de votre TV, pilotée depuis le Mac.</span></p>
-      </div>
-      <div class="card reveal">
-        <div class="ico" aria-hidden="true" style="background:linear-gradient(135deg,#bf5af2,#8e3fd1)"><svg viewBox="0 0 24 24"><path d="M4 6h11M4 12h11M4 18h7"/><path d="m17 15 3 3-3 3"/></svg></div>
-        <h3><span data-l="pt">Fila e playlists</span><span data-l="en">Queue and playlists</span><span data-l="es">Cola y listas</span><span data-l="fr">File d’attente et playlists</span></h3>
-        <p><span data-l="pt">«Tocar a seguir» em qualquer vídeo, arrastar para mudar a ordem e playlists com reproduzir tudo e baralhar.</span><span data-l="en">“Play next” on any video, drag to reorder, and playlists with play all and shuffle.</span><span data-l="es">«Reproducir a continuación» en cualquier vídeo, arrastrar para reordenar y listas con reproducir todo y aleatorio.</span><span data-l="fr">« Lire ensuite » sur n’importe quelle vidéo, glisser pour réordonner, et des playlists avec tout lire et lecture aléatoire.</span></p>
-      </div>
-      <div class="card reveal" style="--d:50ms">
-        <div class="ico" aria-hidden="true" style="background:linear-gradient(135deg,#ff453a,#d62d24)"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg></div>
-        <h3><span data-l="pt">Comentários, diretos e notificações</span><span data-l="en">Comments, live chat and notifications</span><span data-l="es">Comentarios, chat en directo y notificaciones</span><span data-l="fr">Commentaires, chat en direct et notifications</span></h3>
-        <p><span data-l="pt">Lê e escreve comentários, vê o chat dos diretos ao lado do vídeo e recebe notificações do macOS quando um canal publica.</span><span data-l="en">Read and write comments, see live chat next to the video, and get macOS notifications when a channel posts.</span><span data-l="es">Lee y escribe comentarios, mira el chat en directo junto al vídeo y recibe notificaciones de macOS cuando un canal publica.</span><span data-l="fr">Lisez et écrivez des commentaires, suivez le chat en direct à côté de la vidéo et recevez des notifications macOS quand une chaîne publique.</span></p>
-      </div>
-      <div class="card reveal" style="--d:90ms">
-        <div class="ico" aria-hidden="true" style="background:linear-gradient(135deg,#8e8e93,#5f5f66)"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M11 10h.01M15 10h.01M7 14h10"/></svg></div>
-        <h3><span data-l="pt">Feito para o Mac</span><span data-l="en">Made for the Mac</span><span data-l="es">Hecho para el Mac</span><span data-l="fr">Fait pour le Mac</span></h3>
-        <p><span data-l="pt">Tema claro e escuro, atalhos de teclado, os teus vídeos na pesquisa do Spotlight, controlo na barra de menus e o modo Baixo consumo do Lumen.</span><span data-l="en">Light and dark themes, keyboard shortcuts, your videos in Spotlight search, a menu bar control and Lumen’s own Low Power Mode.</span><span data-l="es">Temas claro y oscuro, atajos de teclado, tus vídeos en la búsqueda de Spotlight, control en la barra de menús y un modo de bajo consumo propio de Lumen.</span><span data-l="fr">Thèmes clair et sombre, raccourcis clavier, vos vidéos dans la recherche Spotlight, des commandes dans la barre des menus et un mode économie d’énergie propre à Lumen.</span></p>
-      </div>
+    <div class="features">
+      <div><h3><span data-l="pt">Sem anúncios</span><span data-l="en">No ads</span><span data-l="es">Sin anuncios</span><span data-l="fr">Sans publicité</span></h3><p><span data-l="pt">Bloqueados em todo o lado. Também salta patrocínios e pedidos para gostar ou subscrever, com o SponsorBlock, sem revelar o que vês.</span><span data-l="en">Blocked everywhere. It also skips sponsors and like and subscribe reminders with SponsorBlock, without revealing what you watch.</span><span data-l="es">Bloqueados en todas partes. Además salta patrocinios y peticiones de Me gusta o suscripción con SponsorBlock, sin revelar lo que ves.</span><span data-l="fr">Bloquée partout. Il passe aussi les sponsors et les rappels pour aimer ou s’abonner avec SponsorBlock, sans révéler ce que vous regardez.</span></p></div>
+      <div><h3><span data-l="pt">Ver na TV</span><span data-l="en">Watch on TV</span><span data-l="es">Ver en la tele</span><span data-l="fr">Regarder sur la TV</span></h3><p><span data-l="pt">Envia para a app do YouTube na TV, LG incluída, e comanda-a a partir do Mac: o tempo, o volume e a fila acompanham. Também há AirPlay, para a Apple TV e smart TVs.</span><span data-l="en">Send to the YouTube app on your TV, LG included, and control it from your Mac: time, volume and queue stay in step. There’s AirPlay too, for Apple TV and smart TVs.</span><span data-l="es">Envía a la app de YouTube de tu tele, LG incluida, y contrólala desde el Mac: el tiempo, el volumen y la cola van a la par. También hay AirPlay, para el Apple TV y teles inteligentes.</span><span data-l="fr">Envoyez vers l’app YouTube de votre TV, LG comprise, et pilotez-la depuis le Mac : le temps, le volume et la file suivent. Il y a aussi AirPlay, pour l’Apple TV et les TV connectées.</span></p></div>
+      <div><h3><span data-l="pt">Mini-leitor e imagem em imagem</span><span data-l="en">Mini player and Picture in Picture</span><span data-l="es">Minirreproductor e imagen dentro de imagen</span><span data-l="fr">Mini-lecteur et image dans l’image</span></h3><p><span data-l="pt">O vídeo continua num canto enquanto navegas. Arrasta-o para outro canto ou muda-lhe o tamanho pelas bordas.</span><span data-l="en">The video keeps playing in a corner while you browse. Drag it to another corner or resize it by its edges.</span><span data-l="es">El vídeo sigue en una esquina mientras navegas. Arrástralo a otra esquina o cambia su tamaño por los bordes.</span><span data-l="fr">La vidéo continue dans un coin pendant que vous naviguez. Faites-la glisser vers un autre coin ou redimensionnez-la par ses bords.</span></p></div>
+      <div><h3><span data-l="pt">Início estilo app de TV</span><span data-l="en">A TV-style Home</span><span data-l="es">Un Inicio al estilo de la tele</span><span data-l="fr">Un Accueil façon TV</span></h3><p><span data-l="pt">Um destaque grande, categorias e filas que podes esconder e reordenar. «Continuar a ver» retoma onde paraste, incluindo o que viste noutros aparelhos.</span><span data-l="en">A large banner, categories and rows you can hide and reorder. “Continue watching” picks up where you left off, including what you watched on other devices.</span><span data-l="es">Un gran destacado, categorías y filas que puedes ocultar y reordenar. «Seguir viendo» retoma donde lo dejaste, también lo que viste en otros dispositivos.</span><span data-l="fr">Une grande bannière, des catégories et des rangées à masquer et réordonner. « Reprendre la lecture » repart où vous vous êtes arrêté, y compris sur vos autres appareils.</span></p></div>
+      <div><h3><span data-l="pt">Fila e playlists</span><span data-l="en">Queue and playlists</span><span data-l="es">Cola y listas</span><span data-l="fr">File d’attente et playlists</span></h3><p><span data-l="pt">«Tocar a seguir» em qualquer vídeo e arrastar para mudar a ordem. A fila fica guardada quando fechas a app. As playlists têm reproduzir tudo e baralhar.</span><span data-l="en">“Play next” on any video, and drag to reorder. The queue is saved when you quit the app. Playlists have play all and shuffle.</span><span data-l="es">«Reproducir a continuación» en cualquier vídeo y arrastrar para reordenar. La cola se guarda al cerrar la app. Las listas tienen reproducir todo y aleatorio.</span><span data-l="fr">« Lire ensuite » sur n’importe quelle vidéo, et glisser pour réordonner. La file est gardée quand vous quittez l’app. Les playlists ont tout lire et lecture aléatoire.</span></p></div>
+      <div><h3><span data-l="pt">Comentários, diretos e notificações</span><span data-l="en">Comments, live chat and notifications</span><span data-l="es">Comentarios, chat en directo y notificaciones</span><span data-l="fr">Commentaires, chat en direct et notifications</span></h3><p><span data-l="pt">Lê e escreve comentários, vê o chat dos diretos ao lado do vídeo e recebe notificações do macOS quando um canal publica.</span><span data-l="en">Read and write comments, see live chat next to the video, and get macOS notifications when a channel posts.</span><span data-l="es">Lee y escribe comentarios, mira el chat en directo junto al vídeo y recibe notificaciones de macOS cuando un canal publica.</span><span data-l="fr">Lisez et écrivez des commentaires, suivez le chat en direct à côté de la vidéo et recevez des notifications macOS quand une chaîne publique.</span></p></div>
     </div>
   </div>
 </section>
 
-<section aria-labelledby="t-dentro">
+<section id="dentro" class="inside" aria-labelledby="t-dentro">
+  <div class="lights" aria-hidden="true">
+    <div class="glow on" data-for="pesquisa" style="background-image: url(luz-pesquisa.jpg)"></div>
+    <div class="glow" data-for="canal" style="background-image: url(luz-canal.jpg)"></div>
+    <div class="glow" data-for="estatisticas" style="background-image: linear-gradient(100deg, #0b1c4d, #2a6bff)"></div>
+    <div class="glow" data-for="perfis" style="background-image: url(luz-perfis.jpg)"></div>
+  </div>
   <div class="wrap">
-    <div class="reveal center">
-      <div class="kicker"><span data-l="pt">Por dentro</span><span data-l="en">A closer look</span><span data-l="es">Más de cerca</span><span data-l="fr">De plus près</span></div>
-      <h2 id="t-dentro"><span data-l="pt">Ecrãs da app, do início ao fim.</span><span data-l="en">Real app screens, end to end.</span><span data-l="es">Pantallas reales de la app, de principio a fin.</span><span data-l="fr">De vrais écrans de l’app, de bout en bout.</span></h2>
-    </div>
-    <div class="reveal">
-    <div class="tabs" role="tablist" aria-label="Ecrãs da app">
-      <button class="tab" role="tab" type="button" id="tab-pesquisa" aria-controls="panel-pesquisa" aria-selected="true" tabindex="0"><span data-l="pt">Pesquisa</span><span data-l="en">Search</span><span data-l="es">Búsqueda</span><span data-l="fr">Recherche</span></button>
-      <button class="tab" role="tab" type="button" id="tab-canal" aria-controls="panel-canal" aria-selected="false" tabindex="-1"><span data-l="pt">Canais</span><span data-l="en">Channels</span><span data-l="es">Canales</span><span data-l="fr">Chaînes</span></button>
-      <button class="tab" role="tab" type="button" id="tab-perfis" aria-controls="panel-perfis" aria-selected="false" tabindex="-1"><span data-l="pt">Perfis</span><span data-l="en">Profiles</span><span data-l="es">Perfiles</span><span data-l="fr">Profils</span></button>
+    <div class="inside-head">
+      <h2 id="t-dentro"><span data-l="pt">Os ecrãs, tal como são</span><span data-l="en">The screens, as they are</span><span data-l="es">Las pantallas, tal como son</span><span data-l="fr">Les écrans, tels quels</span></h2>
+      <div class="tabs" role="tablist" aria-label="Ecrãs da app">
+        <button class="tab" role="tab" type="button" id="tab-pesquisa" aria-controls="panel-pesquisa" aria-selected="true" tabindex="0"><span data-l="pt">Pesquisa</span><span data-l="en">Search</span><span data-l="es">Búsqueda</span><span data-l="fr">Recherche</span></button>
+        <button class="tab" role="tab" type="button" id="tab-canal" aria-controls="panel-canal" aria-selected="false" tabindex="-1"><span data-l="pt">Canais</span><span data-l="en">Channels</span><span data-l="es">Canales</span><span data-l="fr">Chaînes</span></button>
+        <button class="tab" role="tab" type="button" id="tab-estatisticas" aria-controls="panel-estatisticas" aria-selected="false" tabindex="-1"><span data-l="pt">Estatísticas</span><span data-l="en">Stats</span><span data-l="es">Estadísticas</span><span data-l="fr">Statistiques</span></button>
+        <button class="tab" role="tab" type="button" id="tab-perfis" aria-controls="panel-perfis" aria-selected="false" tabindex="-1"><span data-l="pt">Perfis</span><span data-l="en">Profiles</span><span data-l="es">Perfiles</span><span data-l="fr">Profils</span></button>
+      </div>
     </div>
     <div class="panels">
-      <div class="panel on" role="tabpanel" id="panel-pesquisa" aria-labelledby="tab-pesquisa">
-        <figure>
-          <div class="screen"><button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image" data-label-es="Ampliar imagen" data-label-fr="Agrandir l’image">
-            <img src="pesquisa.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Pesquisa com filtros e canais" data-alt-en="Search with filters and channels" data-alt-es="Búsqueda con filtros y canales" data-alt-fr="Recherche avec filtres et chaînes">
-          </button></div>
-          <figcaption><span data-l="pt">Sugestões do teu histórico e filtros por tipo, data e duração.</span><span data-l="en">Suggestions from your history and filters by type, date and length.</span><span data-l="es">Sugerencias de tu historial y filtros por tipo, fecha y duración.</span><span data-l="fr">Des suggestions tirées de votre historique et des filtres par type, date et durée.</span></figcaption>
-        </figure>
-      </div>
-      <div class="panel" role="tabpanel" id="panel-canal" aria-labelledby="tab-canal">
-        <figure>
-          <div class="screen"><button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image" data-label-es="Ampliar imagen" data-label-fr="Agrandir l’image">
-            <img src="canal.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Página de um canal no Lumen" data-alt-en="A channel page in Lumen" data-alt-es="Una página de canal en Lumen" data-alt-fr="Une page de chaîne dans Lumen">
-          </button></div>
-          <figcaption><span data-l="pt">A página do canal, com os seus separadores, as filas de vídeos e pesquisa.</span><span data-l="en">The channel page, with its tabs, rows of videos and search.</span><span data-l="es">La página del canal, con sus pestañas, filas de vídeos y búsqueda.</span><span data-l="fr">La page de la chaîne, avec ses onglets, ses rangées de vidéos et la recherche.</span></figcaption>
-        </figure>
-      </div>
-      <div class="panel" role="tabpanel" id="panel-perfis" aria-labelledby="tab-perfis">
-        <figure>
-          <div class="screen"><button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image" data-label-es="Ampliar imagen" data-label-fr="Agrandir l’image">
-            <img src="perfis.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Ecrã «Quem está a ver?», com um perfil por conta do YouTube" data-alt-en="“Who’s watching?” screen, with one profile per YouTube account" data-alt-es="Pantalla «¿Quién está viendo?», con un perfil por cuenta de YouTube" data-alt-fr="Écran « Qui regarde ? », avec un profil par compte YouTube">
-          </button></div>
-          <figcaption><span data-l="pt">«Quem está a ver?»: um perfil por conta do YouTube, cada um com as suas recomendações.</span><span data-l="en">“Who’s watching?”: one profile per YouTube account, each with its own recommendations.</span><span data-l="es">«¿Quién está viendo?»: un perfil por cuenta de YouTube, cada uno con sus recomendaciones.</span><span data-l="fr">« Qui regarde ? » : un profil par compte YouTube, chacun avec ses recommandations.</span></figcaption>
-        </figure>
-      </div>
-    </div>
+      <figure class="panel on" role="tabpanel" id="panel-pesquisa" aria-labelledby="tab-pesquisa">
+        <div class="screen"><button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image" data-label-es="Ampliar imagen" data-label-fr="Agrandir l’image"><img src="pesquisa.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Pesquisa com filtros e canais" data-alt-en="Search with filters and channels" data-alt-es="Búsqueda con filtros y canales" data-alt-fr="Recherche avec filtres et chaînes"></button></div>
+        <figcaption><span data-l="pt">Sugestões do teu histórico e filtros por tipo, data e duração.</span><span data-l="en">Suggestions from your history and filters by type, date and length.</span><span data-l="es">Sugerencias de tu historial y filtros por tipo, fecha y duración.</span><span data-l="fr">Des suggestions tirées de votre historique et des filtres par type, date et durée.</span></figcaption>
+      </figure>
+      <figure class="panel" role="tabpanel" id="panel-canal" aria-labelledby="tab-canal">
+        <div class="screen"><button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image" data-label-es="Ampliar imagen" data-label-fr="Agrandir l’image"><img src="canal.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Página de um canal no Lumen" data-alt-en="A channel page in Lumen" data-alt-es="Una página de canal en Lumen" data-alt-fr="Une page de chaîne dans Lumen"></button></div>
+        <figcaption><span data-l="pt">A página do canal, com os seus separadores, as filas de vídeos e pesquisa.</span><span data-l="en">The channel page, with its tabs, rows of videos and search.</span><span data-l="es">La página del canal, con sus pestañas, filas de vídeos y búsqueda.</span><span data-l="fr">La page de la chaîne, avec ses onglets, ses rangées de vidéos et la recherche.</span></figcaption>
+      </figure>
+      <figure class="panel" role="tabpanel" id="panel-estatisticas" aria-labelledby="tab-estatisticas">
+        <div class="screen"><button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image" data-label-es="Ampliar imagen" data-label-fr="Agrandir l’image"><img src="estatisticas.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Estatísticas com o tempo por dia, os canais mais vistos e as horas do dia" data-alt-en="Stats with time per day, most watched channels and times of day" data-alt-es="Estadísticas con el tiempo por día, los canales más vistos y las horas del día" data-alt-fr="Statistiques avec le temps par jour, les chaînes les plus vues et les heures de la journée"></button></div>
+        <figcaption><span data-l="pt">O teu tempo por dia, por canal e por hora, com o limite que escolheres. Exemplo com dados inventados.</span><span data-l="en">Your time by day, channel and hour, with the limit you choose. Example with made-up data.</span><span data-l="es">Tu tiempo por día, canal y hora, con el límite que elijas. Ejemplo con datos inventados.</span><span data-l="fr">Votre temps par jour, par chaîne et par heure, avec la limite de votre choix. Exemple avec des données inventées.</span></figcaption>
+      </figure>
+      <figure class="panel" role="tabpanel" id="panel-perfis" aria-labelledby="tab-perfis">
+        <div class="screen"><button class="zoom" type="button" aria-label="Ampliar imagem" data-label-en="Enlarge image" data-label-es="Ampliar imagen" data-label-fr="Agrandir l’image"><img src="perfis.jpg" width="1600" height="1000" loading="lazy" decoding="async" alt="Ecrã «Quem está a ver?», com um perfil por conta do YouTube" data-alt-en="“Who’s watching?” screen, with one profile per YouTube account" data-alt-es="Pantalla «¿Quién está viendo?», con un perfil por cuenta de YouTube" data-alt-fr="Écran « Qui regarde ? », avec un profil par compte YouTube"></button></div>
+        <figcaption><span data-l="pt">«Quem está a ver?»: um perfil por conta do YouTube, cada um com as suas recomendações.</span><span data-l="en">“Who’s watching?”: one profile per YouTube account, each with its own recommendations.</span><span data-l="es">«¿Quién está viendo?»: un perfil por cuenta de YouTube, cada uno con sus recomendaciones.</span><span data-l="fr">« Qui regarde ? » : un profil par compte YouTube, chacun avec ses recommandations.</span></figcaption>
+      </figure>
     </div>
   </div>
 </section>
 
 <section id="instalar" aria-labelledby="t-instalar">
-  <div class="wrap">
-    <div class="reveal center">
-      <div class="kicker"><span data-l="pt">Instalar</span><span data-l="en">Install</span><span data-l="es">Instalar</span><span data-l="fr">Installer</span></div>
-      <h2 id="t-instalar"><span data-l="pt">Pronto em menos de um minuto.</span><span data-l="en">Ready in under a minute.</span><span data-l="es">Listo en menos de un minuto.</span><span data-l="fr">Prêt en moins d’une minute.</span></h2>
+  <div class="wrap two">
+    <div>
+      <h2 id="t-instalar"><span data-l="pt">Pronto em menos de um minuto</span><span data-l="en">Ready in under a minute</span><span data-l="es">Listo en menos de un minuto</span><span data-l="fr">Prêt en moins d’une minute</span></h2>
+      <p class="sub"><span data-l="pt">Depois disso, o <span translate="no">Lumen</span> avisa quando há uma versão nova e atualiza com um clique.</span><span data-l="en">After that, <span translate="no">Lumen</span> tells you when there’s a new version and updates in one click.</span><span data-l="es">A partir de ahí, <span translate="no">Lumen</span> te avisa cuando hay una versión nueva y se actualiza con un clic.</span><span data-l="fr">Ensuite, <span translate="no">Lumen</span> vous prévient quand une nouvelle version sort et se met à jour en un clic.</span></p>
     </div>
+    <div>
     <ol class="steps">
-      <li class="step reveal">
+      <li class="step">
         <h3><span data-l="pt">Descarrega</span><span data-l="en">Download</span><span data-l="es">Descargar</span><span data-l="fr">Télécharger</span></h3>
         <p><span data-l="pt">Descarrega o <code translate="no">Lumen.dmg</code> da <a href="https://github.com/HamiltonPrado/lumen-mac/releases/latest">última versão</a> no GitHub.</span><span data-l="en">Download <code translate="no">Lumen.dmg</code> from the <a href="https://github.com/HamiltonPrado/lumen-mac/releases/latest">latest release</a> on GitHub.</span><span data-l="es">Descarga <code translate="no">Lumen.dmg</code> de la <a href="https://github.com/HamiltonPrado/lumen-mac/releases/latest">última versión</a> en GitHub.</span><span data-l="fr">Téléchargez <code translate="no">Lumen.dmg</code> depuis la <a href="https://github.com/HamiltonPrado/lumen-mac/releases/latest">dernière version</a> sur GitHub.</span></p>
       </li>
-      <li class="step reveal" style="--d:60ms">
+      <li class="step">
         <h3><span data-l="pt">Arrasta para Aplicações</span><span data-l="en">Drag to Applications</span><span data-l="es">Arrastrar a Aplicaciones</span><span data-l="fr">Glisser dans Applications</span></h3>
         <p><span data-l="pt">Abre o <code translate="no">.dmg</code> e arrasta o <span translate="no">Lumen</span> para a pasta Aplicações.</span><span data-l="en">Open the <code translate="no">.dmg</code> and drag <span translate="no">Lumen</span> into your Applications folder.</span><span data-l="es">Abre el <code translate="no">.dmg</code> y arrastra <span translate="no">Lumen</span> a tu carpeta Aplicaciones.</span><span data-l="fr">Ouvrez le <code translate="no">.dmg</code> et faites glisser <span translate="no">Lumen</span> dans votre dossier Applications.</span></p>
       </li>
-      <li class="step reveal" style="--d:110ms">
+      <li class="step">
         <h3><span data-l="pt">Abre e autoriza</span><span data-l="en">Open and allow</span><span data-l="es">Abrir y permitir</span><span data-l="fr">Ouvrir et autoriser</span></h3>
         <p><span data-l="pt">Abre o <span translate="no">Lumen</span>. Como não está assinado por um programador registado na Apple, o macOS bloqueia-o da primeira vez. Vai a <em>Definições do Sistema › Privacidade e Segurança</em>, carrega em <em>Abrir na mesma</em> e confirma.</span><span data-l="en">Open <span translate="no">Lumen</span>. Because it isn’t signed by a registered Apple developer, macOS blocks it the first time. Go to <em>System Settings › Privacy &amp; Security</em>, click <em>Open Anyway</em> and confirm.</span><span data-l="es">Abre <span translate="no">Lumen</span>. Como no está firmado por un desarrollador registrado de Apple, macOS lo bloquea la primera vez. Ve a <em>Ajustes del Sistema › Privacidad y seguridad</em>, haz clic en <em>Abrir igualmente</em> y confirma.</span><span data-l="fr">Ouvrez <span translate="no">Lumen</span>. Comme il n’est pas signé par un développeur Apple enregistré, macOS le bloque la première fois. Allez dans <em>Réglages Système › Confidentialité et sécurité</em>, cliquez sur <em>Ouvrir quand même</em> et confirmez.</span></p>
       </li>
     </ol>
-    <p class="note">
-      <span data-l="pt">Depois disso, o <span translate="no">Lumen</span> avisa quando há uma versão nova e atualiza com um clique.</span>
-      <span data-l="en">After that, <span translate="no">Lumen</span> tells you when there’s a new version and updates in one click.</span><span data-l="es">A partir de ahí, <span translate="no">Lumen</span> te avisa cuando hay una versión nueva y se actualiza con un clic.</span><span data-l="fr">Ensuite, <span translate="no">Lumen</span> vous prévient quand une nouvelle version sort et se met à jour en un clic.</span>
-    </p>
-    <div class="brew reveal">
+    <div class="brew">
       <p class="brew-t"><span data-l="pt">Usas o <span translate="no">Homebrew</span>? Instala com um comando:</span><span data-l="en">Use <span translate="no">Homebrew</span>? Install with one command:</span><span data-l="es">¿Usas <span translate="no">Homebrew</span>? Instálalo con un comando:</span><span data-l="fr">Vous utilisez <span translate="no">Homebrew</span> ? Installez-le en une commande :</span></p>
       <div class="brew-cmd">
         <code translate="no" id="brew-cmd">brew install --cask hamiltonprado/lumen/lumen</code>
         <button class="copy" type="button" data-copy="brew-cmd"><span data-l="pt">Copiar</span><span data-l="en">Copy</span><span data-l="es">Copiar</span><span data-l="fr">Copier</span></button>
       </div>
     </div>
+    </div>
   </div>
 </section>
 
 <section id="perguntas" aria-labelledby="t-faq">
-  <div class="wrap">
-    <div class="reveal center">
-      <div class="kicker"><span data-l="pt">Perguntas</span><span data-l="en">Questions</span><span data-l="es">Preguntas</span><span data-l="fr">Questions</span></div>
-      <h2 id="t-faq"><span data-l="pt">Perguntas frequentes</span><span data-l="en">Frequently asked questions</span><span data-l="es">Preguntas frecuentes</span><span data-l="fr">Questions fréquentes</span></h2>
-    </div>
+  <div class="wrap two">
+    <h2 id="t-faq"><span data-l="pt">Perguntas frequentes</span><span data-l="en">Frequently asked questions</span><span data-l="es">Preguntas frecuentes</span><span data-l="fr">Questions fréquentes</span></h2>
     <div class="faq">
-      <details class="reveal">
+      <details>
         <summary><span data-l="pt">Preciso de uma conta do YouTube?</span><span data-l="en">Do I need a YouTube account?</span><span data-l="es">¿Necesito una cuenta de YouTube?</span><span data-l="fr">Faut-il un compte YouTube ?</span></summary>
         <p><span data-l="pt">Não. Sem sessão podes ver e pesquisar vídeos. As subscrições, o histórico, as listas e os gostos precisam de sessão, que inicias dentro da app.</span><span data-l="en">No. Without signing in you can watch and search. Subscriptions, history, playlists and likes need you to sign in, which you do inside the app.</span><span data-l="es">No. Sin iniciar sesión puedes ver y buscar. Las suscripciones, el historial, las listas y los Me gusta requieren iniciar sesión, algo que se hace dentro de la app.</span><span data-l="fr">Non. Sans connexion, vous pouvez regarder et rechercher. Les abonnements, l’historique, les playlists et les J’aime demandent de vous connecter, ce qui se fait dans l’app.</span></p>
       </details>
-      <details class="reveal">
+      <details>
         <summary><span data-l="pt">Funciona num Mac com Intel?</span><span data-l="en">Does it work on an Intel Mac?</span><span data-l="es">¿Funciona en un Mac con Intel?</span><span data-l="fr">Est-ce que ça marche sur un Mac Intel ?</span></summary>
         <p><span data-l="pt">Sim, desde a versão 3.7.1, em qualquer Mac com o macOS 26 ou posterior, seja Apple Silicon ou Intel.</span><span data-l="en">Yes, since version 3.7.1, on any Mac running macOS 26 or later, Apple Silicon or Intel.</span><span data-l="es">Sí, desde la versión 3.7.1, en cualquier Mac con macOS 26 o posterior, Apple Silicon o Intel.</span><span data-l="fr">Oui, depuis la version 3.7.1, sur tout Mac avec macOS 26 ou ultérieur, Apple Silicon ou Intel.</span></p>
       </details>
-      <details class="reveal">
+      <details>
         <summary><span data-l="pt">Porque é que o macOS bloqueia a app?</span><span data-l="en">Why does macOS block the app?</span><span data-l="es">¿Por qué macOS bloquea la app?</span><span data-l="fr">Pourquoi macOS bloque-t-il l’app ?</span></summary>
         <p><span data-l="pt">O <span translate="no">Lumen</span> não está assinado por um programador registado na Apple. Só acontece da primeira vez: em <em>Definições do Sistema › Privacidade e Segurança</em>, carrega em <em>Abrir na mesma</em>. O código está todo no GitHub para quem o quiser ver.</span><span data-l="en"><span translate="no">Lumen</span> isn’t signed by a registered Apple developer. It only happens the first time: in <em>System Settings › Privacy &amp; Security</em>, click <em>Open Anyway</em>. All the code is on GitHub for anyone to check.</span><span data-l="es"><span translate="no">Lumen</span> no está firmado por un desarrollador registrado de Apple. Solo pasa la primera vez: en <em>Ajustes del Sistema › Privacidad y seguridad</em>, haz clic en <em>Abrir igualmente</em>. Todo el código está en GitHub para que cualquiera lo revise.</span><span data-l="fr"><span translate="no">Lumen</span> n’est pas signé par un développeur Apple enregistré. Cela n’arrive que la première fois : dans <em>Réglages Système › Confidentialité et sécurité</em>, cliquez sur <em>Ouvrir quand même</em>. Tout le code est sur GitHub, vérifiable par tous.</span></p>
       </details>
-      <details class="reveal">
+      <details>
         <summary><span data-l="pt">Como atualizo?</span><span data-l="en">How do I update?</span><span data-l="es">¿Cómo se actualiza?</span><span data-l="fr">Comment le mettre à jour ?</span></summary>
         <p><span data-l="pt">O <span translate="no">Lumen</span> vê uma vez por dia se há versão nova e avisa no Início. Basta um clique para atualizar.</span><span data-l="en"><span translate="no">Lumen</span> checks for a new version once a day and lets you know on Home. One click updates it.</span><span data-l="es"><span translate="no">Lumen</span> busca una versión nueva una vez al día y te avisa en Inicio. Un clic lo actualiza.</span><span data-l="fr"><span translate="no">Lumen</span> cherche une nouvelle version une fois par jour et vous prévient dans Accueil. Un clic suffit pour le mettre à jour.</span></p>
       </details>
-      <details class="reveal">
+      <details>
         <summary><span data-l="pt">É uma app oficial do YouTube?</span><span data-l="en">Is this an official YouTube app?</span><span data-l="es">¿Es una app oficial de YouTube?</span><span data-l="fr">Est-ce une app officielle de YouTube ?</span></summary>
         <p><span data-l="pt">Não. É um projeto pessoal, sem ligação ao YouTube nem à Google. Usa partes internas do YouTube que não são oficiais e podem mudar; quando algo muda, sai uma versão nova.</span><span data-l="en">No. It’s a personal project, not affiliated with YouTube or Google. It uses unofficial YouTube internals that may change; when something breaks, a new version follows.</span><span data-l="es">No. Es un proyecto personal, sin relación con YouTube ni Google. Usa mecanismos internos no oficiales de YouTube que pueden cambiar; cuando algo se rompe, llega una versión nueva.</span><span data-l="fr">Non. C’est un projet personnel, sans lien avec YouTube ni Google. Il utilise des mécanismes internes non officiels de YouTube qui peuvent changer ; quand quelque chose casse, une nouvelle version suit.</span></p>
       </details>
@@ -616,38 +469,29 @@
 
 <section id="privacidade" aria-labelledby="t-priv">
   <div class="wrap">
-    <div class="reveal">
-      <div class="kicker"><span data-l="pt">Privacidade</span><span data-l="en">Privacy</span><span data-l="es">Privacidad</span><span data-l="fr">Confidentialité</span></div>
-      <h2 id="t-priv"><span data-l="pt">Sem servidores. Sem contas novas.</span><span data-l="en">No servers. No new accounts.</span><span data-l="es">Sin servidores. Sin cuentas nuevas.</span><span data-l="fr">Pas de serveurs. Pas de nouveau compte.</span></h2>
-    </div>
+    <h2 id="t-priv"><span data-l="pt">Sem servidores. Sem contas novas</span><span data-l="en">No servers. No new accounts</span><span data-l="es">Sin servidores. Sin cuentas nuevas</span><span data-l="fr">Pas de serveurs. Pas de nouveau compte</span></h2>
     <div class="privacy">
-      <div class="reveal">
+      <div>
         <h3><span data-l="pt">A tua sessão fica no Mac</span><span data-l="en">Your session stays on your Mac</span><span data-l="es">Tu sesión se queda en tu Mac</span><span data-l="fr">Votre session reste sur votre Mac</span></h3>
         <p><span data-l="pt">Inicias sessão no YouTube dentro da app, como num navegador. O <span translate="no">Lumen</span> não tem servidores próprios.</span><span data-l="en">You sign in to YouTube inside the app, like in a browser. <span translate="no">Lumen</span> has no servers of its own.</span><span data-l="es">Inicias sesión en YouTube dentro de la app, como en un navegador. <span translate="no">Lumen</span> no tiene servidores propios.</span><span data-l="fr">Vous vous connectez à YouTube dans l’app, comme dans un navigateur. <span translate="no">Lumen</span> n’a aucun serveur à lui.</span></p>
       </div>
-      <div class="reveal" style="--d:60ms">
+      <div>
         <h3><span data-l="pt">SponsorBlock sem saber o que vês</span><span data-l="en">SponsorBlock without tracking</span><span data-l="es">SponsorBlock sin rastreo</span><span data-l="fr">SponsorBlock sans pistage</span></h3>
         <p><span data-l="pt">O serviço recebe só os primeiros 4 caracteres de um código do vídeo, por isso não sabe o que estás a ver.</span><span data-l="en">The service only gets the first 4 characters of a video code, so it can’t tell what you’re watching.</span><span data-l="es">El servicio solo recibe los 4 primeros caracteres del código de un vídeo, así que no puede saber qué estás viendo.</span><span data-l="fr">Le service ne reçoit que les 4 premiers caractères du code d’une vidéo : il ne peut donc pas savoir ce que vous regardez.</span></p>
       </div>
-      <div class="reveal" style="--d:110ms">
+      <div>
         <h3><span data-l="pt">Código aberto</span><span data-l="en">Open source</span><span data-l="es">Código abierto</span><span data-l="fr">Open source</span></h3>
         <p><span data-l="pt">Todo o código está no GitHub, com licença MIT. Podes ler, compilar e mudar o que quiseres.</span><span data-l="en">All the code is on GitHub under the MIT license. Read it, build it, change anything.</span><span data-l="es">Todo el código está en GitHub con licencia MIT. Léelo, compílalo, cambia lo que quieras.</span><span data-l="fr">Tout le code est sur GitHub sous licence MIT. Lisez-le, compilez-le, modifiez ce que vous voulez.</span></p>
       </div>
     </div>
-
-    <div class="final reveal">
-      <img src="icon.png" alt="" width="72" height="72" loading="lazy">
-      <h2><span data-l="pt">Experimenta o <span translate="no">Lumen</span>.</span><span data-l="en">Try <span translate="no">Lumen</span>.</span><span data-l="es">Prueba <span translate="no">Lumen</span>.</span><span data-l="fr">Essayez <span translate="no">Lumen</span>.</span></h2>
-      <p class="sub" style="margin-inline:auto"><span data-l="pt">Grátis, leve e sem anúncios.</span><span data-l="en">Free, light and ad-free.</span><span data-l="es">Gratis, ligero y sin anuncios.</span><span data-l="fr">Gratuit, léger et sans publicité.</span></p>
+    <div class="final">
+      <div>
+        <h2><span data-l="pt">Experimenta o <span translate="no">Lumen</span></span><span data-l="en">Try <span translate="no">Lumen</span></span><span data-l="es">Prueba <span translate="no">Lumen</span></span><span data-l="fr">Essayez <span translate="no">Lumen</span></span></h2>
+        <p class="sub"><span data-l="pt">Grátis, leve e sem anúncios</span><span data-l="en">Free, light and ad-free</span><span data-l="es">Gratis, ligero y sin anuncios</span><span data-l="fr">Gratuit, léger et sans publicité</span></p>
+      </div>
       <div class="cta">
-        <a class="btn primary" href="https://github.com/HamiltonPrado/lumen-mac/releases/latest">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
-          <span data-l="pt">Descarregar para Mac</span><span data-l="en">Download for Mac</span><span data-l="es">Descargar para Mac</span><span data-l="fr">Télécharger pour Mac</span>
-        </a>
-        <button class="btn ghost share" type="button">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L7 8m5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
-          <span data-l="pt">Enviar o link para o Mac</span><span data-l="en">Send the link to your Mac</span><span data-l="es">Enviar el enlace a tu Mac</span><span data-l="fr">Envoyer le lien à votre Mac</span>
-        </button>
+        <a class="btn primary" href="https://github.com/HamiltonPrado/lumen-mac/releases/latest"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg><span data-l="pt">Descarregar para Mac</span><span data-l="en">Download for Mac</span><span data-l="es">Descargar para Mac</span><span data-l="fr">Télécharger pour Mac</span></a>
+        <button class="btn share" type="button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V4m0 0L7.5 8.5M12 4l4.5 4.5M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span data-l="pt">Enviar o link para o Mac</span><span data-l="en">Send the link to your Mac</span><span data-l="es">Enviar el enlace a tu Mac</span><span data-l="fr">Envoyer le lien à votre Mac</span></button>
       </div>
     </div>
   </div>
@@ -671,7 +515,7 @@
 </footer>
 
 <dialog class="lightbox" id="lightbox" aria-label="Imagem ampliada" data-label-en="Enlarged image" data-label-es="Imagen ampliada" data-label-fr="Image agrandie">
-  <button class="lb-close" type="button" aria-label="Fechar" data-label-en="Close" data-label-es="Cerrar" data-label-fr="Fermer">✕</button>
+  <button class="lb-close" type="button" aria-label="Fechar" data-label-en="Close" data-label-es="Cerrar" data-label-fr="Fermer"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m7 7 10 10M17 7 7 17"/></svg></button>
   <img alt="">
 </dialog>
 
@@ -712,36 +556,47 @@
   setLang(store.get('lumen-lang') || preferred());
   picker.addEventListener('change', () => { store.set('lumen-lang', picker.value); setLang(picker.value); });
 
-  // aparecer ao deslizar, uma vez
-  const io = new IntersectionObserver(es => es.forEach(e => {
-    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-  }), { threshold: .12, rootMargin: '0px 0px -40px 0px' });
-  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
-
-  // a janela do topo endireita-se logo a seguir a abrir
-  const win = document.getElementById('hero-window');
-  requestAnimationFrame(() => setTimeout(() => win.classList.add('flat'), 250));
-
-  // botão de descarregar na barra, quando o do topo deixa de se ver
-  const navCta = document.getElementById('nav-cta');
+  // o botão da barra só ganha destaque quando o do topo deixa de se ver
   new IntersectionObserver(([e]) => {
     const past = !e.isIntersecting && e.boundingClientRect.top < 0;
     root.classList.toggle('past-hero', past);
-    navCta.inert = !past;
   }).observe(document.querySelector('header .cta'));
 
-  // secção atual destacada na barra
-  const navLinks = [...document.querySelectorAll('nav .links a[href^="#"]')];
-  const spy = new IntersectionObserver(es => es.forEach(e => {
-    if (!e.isIntersecting) return;
-    navLinks.forEach(a => a.getAttribute('href') === '#' + e.target.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
-  }), { rootMargin: '-45% 0px -50% 0px' });
-  ['funcionalidades', 'instalar', 'perguntas', 'privacidade'].forEach(id => { const el = document.getElementById(id); if (el) spy.observe(el); });
-  addEventListener('scroll', () => { if (scrollY < 400) navLinks.forEach(a => a.removeAttribute('aria-current')); }, { passive: true });
+  // a página como um vídeo: um capítulo por secção. A linha enche com o deslizar e a barra diz onde se está
+  const chapters = [...document.querySelectorAll('header, main > section')];
+  const line = document.getElementById('chapters');
+  const fills = chapters.map(() => line.appendChild(document.createElement('i')).appendChild(document.createElement('b')));
+  const navLinks = [...document.querySelectorAll('.links a[href^="#"], .menu a[href^="#"]')];
+  let marks = [], queued = false, current = null;
+  const paint = () => {
+    queued = false;
+    const max = Math.max(1, root.scrollHeight - innerHeight), y = Math.min(Math.max(scrollY, 0), max);
+    const at = y + innerHeight * (y / max);   // 0 no topo, a altura toda no fim: o último capítulo também se completa
+    marks.forEach(([top, h], i) => { fills[i].style.transform = `scaleX(${Math.min(1, Math.max(0, (at - top) / h))})`; });
+    root.classList.toggle('scrolled', y > 8);
+    const i = marks.findLastIndex(([top]) => y + innerHeight * .4 >= top), id = chapters[i]?.id;
+    if (id === current) return;
+    current = id;
+    navLinks.forEach(a => a.getAttribute('href') === '#' + id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
+  };
+  const measure = () => {
+    const tops = chapters.map((c, i) => i ? c.getBoundingClientRect().top + scrollY : 0);
+    marks = tops.map((t, i) => [t, (tops[i + 1] ?? root.scrollHeight) - t]);
+    marks.forEach(([, h], i) => { fills[i].parentNode.style.flexGrow = h; });
+    paint();
+  };
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(paint); } }, { passive: true });
+  new ResizeObserver(measure).observe(document.body);
+
+  // menu dos ecrãs pequenos: fecha ao escolher
+  const menu = document.getElementById('menu');
+  menu.addEventListener('click', e => { if (e.target.closest('a')) menu.hidePopover?.(); });
 
   // separadores do mostruário (rato e setas)
   const tabs = [...document.querySelectorAll('[role=tab]')];
+  const inside = document.querySelector('.inside');
   const select = (t, focus) => {
+    inside.querySelectorAll('.glow').forEach(g => g.classList.toggle('on', 'tab-' + g.dataset.for === t.id));   // o fundo apanha a cor do ecrã escolhido
     tabs.forEach(x => {
       const on = x === t;
       x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1;
@@ -750,13 +605,19 @@
     if (focus) t.focus();
   };
   tabs.forEach((t, i) => {
-    t.addEventListener('click', () => select(t));
+    t.addEventListener('click', () => { inside.classList.remove('auto'); select(t); });
+    t.addEventListener('animationend', () => select(tabs[(i + 1) % tabs.length]));   // a linha do separador chegou ao fim
     t.addEventListener('keydown', e => {
       const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
       if (n === undefined) return;
-      e.preventDefault(); select(tabs[(n + tabs.length) % tabs.length], true);
+      e.preventDefault(); inside.classList.remove('auto'); select(tabs[(n + tabs.length) % tabs.length], true);
     });
   });
+
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    inside.classList.add('auto');
+    new IntersectionObserver(([e]) => inside.classList.toggle('seen', e.isIntersecting), { threshold: .4 }).observe(inside);
+  }
 
   // ampliar imagens
   const lb = document.getElementById('lightbox'), lbImg = lb.querySelector('img');

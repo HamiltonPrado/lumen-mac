@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Novidades do Lumen</title>
 <meta name="description" content="O que mudou em cada versão do Lumen, a app de YouTube para Mac.">
-<meta name="theme-color" content="#0b0a10">
+<meta name="theme-color" content="#0a0a10">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://hamiltonprado.github.io/lumen-mac/novidades.html">
@@ -16,131 +16,56 @@
 <link rel="canonical" href="https://hamiltonprado.github.io/lumen-mac/novidades.html">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="site.css">
 <link rel="preconnect" href="https://api.github.com">
 <style>
-  :root {
-    color-scheme: dark;
-    --bg: #0b0a10; --card: rgba(255,255,255,.045); --line: rgba(255,255,255,.09);
-    --text: #f4f2f8; --muted: #aaa6b7; --ring: #c4b5ff; --radius: 22px; --nav-h: 60px;
-    --grad: linear-gradient(135deg, #7352ff 0%, #b04cf0 50%, #ff5aa1 100%);
-    --grad-btn: linear-gradient(135deg, #6b48f5 0%, #9a38da 50%, #cf2f7b 100%); /* mais escuro: texto branco com 4,5:1 */
-    --grad-text: linear-gradient(135deg, #a996ff 0%, #d38cff 50%, #ff8cc0 100%);
-    --ease-out: cubic-bezier(.23, 1, .32, 1);
+  .glow { inset: 0 0 auto; height: 320px; opacity: .55; background-image: url(luz-canal.jpg); -webkit-mask: linear-gradient(#000 30%, transparent); mask: linear-gradient(#000 30%, transparent); }
+  header { padding: 72px 0 0; }
+  h1 { font-size: clamp(36px, 4.8vw, 56px); line-height: 1.08; letter-spacing: -.03em; }
+  .lead { color: #e2e1ec; font-size: 18px; line-height: 28px; max-width: 52ch; margin-top: 16px; }
+
+  /* versões: número e data à esquerda, novidades à direita */
+  .releases { margin-top: 64px; }
+  .rel { display: grid; grid-template-columns: 5fr 7fr; gap: 24px 64px; padding: 40px 0; border-top: 1px solid var(--line); }
+  .meta { position: sticky; top: calc(var(--nav-h) + 24px); align-self: start; }
+  .meta h2 { font-size: 40px; line-height: 40px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .rel:not(.latest) h2 { font-size: 28px; line-height: 32px; color: var(--second); }
+  .meta p { color: var(--second); margin-top: 8px; font-size: 14px; line-height: 20px; }
+  .now { color: var(--light); }
+  .gh { display: inline-block; margin-top: 4px; padding: 4px 0; font-size: 14px; line-height: 20px; }
+  .gh, .items a, .state a { color: var(--second); text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+  .items { list-style: none; display: grid; gap: 20px; }
+  .items li { color: var(--second); max-width: 68ch; }
+  .items strong { color: var(--text); font-weight: 500; }
+  .items .t { display: block; color: var(--text); font-size: 17px; line-height: 24px; font-weight: 600; margin-bottom: 4px; }
+  .only-pt { font-size: 14px; color: var(--muted); margin-bottom: 20px; }
+  .dl { margin-top: 24px; }
+
+  .sk { height: 176px; border-top: 1px solid var(--line); }   /* a carregar: guarda o espaço */
+  .state { color: var(--second); padding: 40px 0; border-top: 1px solid var(--line); }
+  footer { border-top: 1px solid var(--line); }
+
+  @media (hover: hover) and (pointer: fine) { .gh:hover, .items a:hover { color: var(--text); } }
+  @media (max-width: 760px) {
+    header { padding-top: 40px; }
+    .lead { font-size: 17px; line-height: 26px; }
+    .releases { margin-top: 40px; }
+    .rel { grid-template-columns: 1fr; padding: 32px 0; }
+    .meta { position: static; }
+    .rel > * { min-width: 0; }
+    .dl { width: 100%; padding: 8px 12px; white-space: normal; }
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { -webkit-text-size-adjust: 100%; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg); color: var(--text); line-height: 1.55; -webkit-font-smoothing: antialiased;
-    overflow-x: hidden; -webkit-tap-highlight-color: transparent;
-  }
-  a { color: inherit; text-decoration: none; }
-  h1, h2 { text-wrap: balance; }
-  p, li { text-wrap: pretty; }
-  .wrap { width: min(880px, 100% - 48px); margin-inline: auto; }
-  :focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: 8px; }
-  .skip { position: absolute; left: 16px; top: -100px; z-index: 100; background: var(--text); color: var(--bg);
-    font-weight: 600; font-size: 14px; padding: 10px 16px; border-radius: 10px; }
-  .skip:focus { top: 12px; }
-  main:focus { outline: none; }
-
-  nav { position: sticky; top: 0; z-index: 10; height: var(--nav-h); background: rgba(11,10,16,.72);
-    backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
-  nav::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 14px; pointer-events: none;
-    background: linear-gradient(rgba(11,10,16,.55), transparent); }
-  nav .wrap { display: flex; align-items: center; gap: 14px; height: 100%; width: min(1120px, 100% - 48px); }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 650; font-size: 17px; min-height: 44px; margin-right: auto; }
-  .brand img { width: 28px; height: 28px; border-radius: 7px; }
-  .nav-cta { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #fff;
-    background: var(--grad-btn); border-radius: 99px; padding: 7px 14px; min-height: 32px; white-space: nowrap; }
-  .nav-cta svg { width: 14px; height: 14px; }
-  .lang { font: inherit; font-size: 13px; font-weight: 600; color: var(--muted); background: var(--card);
-    border: 1px solid var(--line); border-radius: 99px; min-width: 44px; min-height: 32px; padding: 5px 26px 5px 12px; cursor: pointer;
-    appearance: none; -webkit-appearance: none;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='m1 1 4 4 4-4' fill='none' stroke='%239a96a8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-    background-repeat: no-repeat; background-position: right 10px center; background-size: 9px 6px; }
-  .lang option { color: #111; background: #fff; }
-  .btn-pill:focus-visible, .lang:focus-visible, .nav-cta:focus-visible { border-radius: 99px; }
-
-  header { padding: 72px 0 8px; text-align: center; position: relative; }
-  header::before { content: ""; position: absolute; inset: -200px 0 auto; height: 560px; z-index: -1; pointer-events: none;
-    background: radial-gradient(520px 320px at 35% 30%, rgba(115,82,255,.28), transparent 70%),
-                radial-gradient(460px 300px at 68% 40%, rgba(255,90,161,.18), transparent 70%); }
-  .kicker { font-size: 13px; font-weight: 650; letter-spacing: .12em; text-transform: uppercase;
-    background: var(--grad-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  h1 { font-size: clamp(38px, 6vw, 60px); line-height: 1.05; letter-spacing: -.035em; font-weight: 750; margin-top: 10px; }
-  .lead { color: var(--muted); font-size: clamp(16px, 2vw, 19px); max-width: 560px; margin: 16px auto 0; }
-
-  /* versões: data à esquerda, novidades à direita */
-  .releases { margin: 56px auto 0; display: grid; gap: 14px; }
-  .rel { display: grid; grid-template-columns: 180px 1fr; gap: 28px; padding: 28px; border-radius: var(--radius);
-    background: var(--card); border: 1px solid var(--line); }
-  .rel.latest { border-color: rgba(196,181,255,.35); box-shadow: 0 0 0 1px rgba(196,181,255,.08), 0 20px 60px rgba(115,82,255,.12); }
-  .meta h2 { font-size: 24px; letter-spacing: -.02em; font-weight: 720; font-variant-numeric: tabular-nums; }
-  .meta time { display: block; color: var(--muted); font-size: 14px; margin-top: 2px; }
-  .badge { display: inline-block; margin-top: 10px; font-size: 12px; font-weight: 650; color: #fff; background: var(--grad-btn);
-    border-radius: 99px; padding: 3px 10px; }
-  .meta a.gh { display: inline-block; margin-top: 12px; font-size: 13.5px; color: var(--muted);
-    text-decoration: underline; text-decoration-color: rgba(255,255,255,.25); text-underline-offset: 3px; padding: 4px 0; }
-  .items { list-style: none; display: grid; gap: 14px; }
-  .items li { position: relative; padding-left: 20px; color: var(--muted); font-size: 15.5px; }
-  .items li::before { content: ""; position: absolute; left: 2px; top: .62em; width: 7px; height: 7px; border-radius: 50%; background: var(--grad); }
-  .items strong { color: var(--text); font-weight: 650; }
-  .items code { font-family: "SF Mono", ui-monospace, Menlo, monospace; font-size: 13px; background: rgba(255,255,255,.07);
-    border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; }
-  .items a { color: var(--text); text-decoration: underline; text-decoration-color: rgba(255,255,255,.3); text-underline-offset: 3px; }
-  .rel .dl { display: inline-flex; align-items: center; gap: 8px; margin-top: 22px; font-weight: 600; font-size: 15px; color: #fff;
-    background: var(--grad-btn); border-radius: 99px; padding: 10px 20px; min-height: 44px; }
-  .rel .dl svg { width: 16px; height: 16px; }
-  .rel .dl:active, .nav-cta:active { transform: scale(.97); }
-
-  .only-pt { font-size: 13.5px; color: var(--muted); margin-bottom: 14px; font-style: italic; }
-
-  /* a carregar */
-  .sk { height: 180px; border-radius: var(--radius); border: 1px solid var(--line);
-    background: linear-gradient(100deg, rgba(255,255,255,.03) 30%, rgba(255,255,255,.07) 50%, rgba(255,255,255,.03) 70%) 0 0 / 300% 100%;
-    animation: shine 1.4s ease-in-out infinite; }
-  @keyframes shine { to { background-position: -150% 0; } }
-  .state { text-align: center; color: var(--muted); padding: 40px 20px; border: 1px dashed var(--line); border-radius: var(--radius); }
-  .state a { color: var(--text); text-decoration: underline; text-underline-offset: 3px; }
-
-  footer { padding: 72px 0 calc(48px + env(safe-area-inset-bottom)); color: var(--muted); font-size: 13px; }
-  footer .wrap { display: flex; gap: 20px; flex-wrap: wrap; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 28px;
-    width: min(1120px, 100% - 48px); }
-  .flinks { display: flex; gap: 4px; flex-wrap: wrap; }
-  .flinks a { padding: 6px 8px; }
-
-  [data-l]:not([data-l="pt"]), html:not([lang="pt"]) [data-l="pt"] { display: none; }
-  html[lang="en"] [data-l="en"], html[lang="es"] [data-l="es"], html[lang="fr"] [data-l="fr"] { display: revert; }
-
-  @media (hover: hover) and (pointer: fine) {
-    .meta a.gh:hover, .flinks a:hover { color: var(--text); }
-    .lang:hover { color: var(--text); background: rgba(255,255,255,.09); }
-  }
-  @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
-  @media (max-width: 700px) {
-    header { padding-top: 44px; }
-    .releases { margin-top: 36px; gap: 10px; }
-    .rel { grid-template-columns: 1fr; gap: 16px; padding: 20px; }
-    .meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
-    .meta time { margin: 0; }
-    .badge, .meta a.gh { margin-top: 0; }
-    .rel .dl { width: 100%; justify-content: center; min-height: 50px; }
-    footer .wrap { flex-direction: column; align-items: center; text-align: center; }
-    .flinks { justify-content: center; }
-    .flinks a { padding: 10px; }
-  }
-  @media (max-width: 360px) { .brand { font-size: 0; gap: 0; } }
 </style>
 </head>
 <body>
+<div class="glow" aria-hidden="true"></div>
 <a class="skip" href="#conteudo"><span data-l="pt">Saltar para o conteúdo</span><span data-l="en">Skip to content</span><span data-l="es">Saltar al contenido</span><span data-l="fr">Aller au contenu</span></a>
 
-<nav aria-label="Principal">
+<nav class="bar" aria-label="Principal">
   <div class="wrap">
-    <a class="brand" href="./" translate="no"><img src="icon.png" alt="" width="28" height="28">Lumen</a>
+    <a class="brand" href="./" translate="no" aria-label="Lumen"><img src="icon.png" alt="" width="28" height="28"><span>Lumen</span></a>
     <a class="nav-cta" href="https://github.com/HamiltonPrado/lumen-mac/releases/latest">
-      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
       <span data-l="pt">Descarregar</span><span data-l="en">Download</span><span data-l="es">Descargar</span><span data-l="fr">Télécharger</span>
     </a>
     <select class="lang" id="lang" aria-label="Língua · Language">
@@ -152,7 +77,6 @@
 <main id="conteudo" tabindex="-1">
   <header>
     <div class="wrap">
-      <div class="kicker"><span data-l="pt">Novidades</span><span data-l="en">What’s new</span><span data-l="es">Novedades</span><span data-l="fr">Nouveautés</span></div>
       <h1><span data-l="pt">O que mudou em cada versão</span><span data-l="en">What changed in each version</span><span data-l="es">Qué cambió en cada versión</span><span data-l="fr">Ce qui a changé à chaque version</span></h1>
       <p class="lead">
         <span data-l="pt">O <span translate="no">Lumen</span> avisa no Início quando sai uma versão nova. Atualiza-se com um clique.</span>
@@ -204,6 +128,8 @@
     date: { pt: 'pt-PT', en: 'en-GB', es: 'es-ES', fr: 'fr-FR' },
   };
   let releases = null;
+  const onScroll = () => root.classList.toggle('scrolled', scrollY > 8);
+  addEventListener('scroll', onScroll, { passive: true }); onScroll();
   const setLang = l => {
     if (!LANGS.includes(l)) l = 'pt';
     root.lang = l;
@@ -234,14 +160,20 @@
       const t = l.replace(/^\s*[-*]\s+/, '').trim();
       const parts = t.split(' · ').map(p => p.trim().replace(/\s*·$/, '')).filter(Boolean);
       const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-      if (parts.length >= 3) return { pt: parts[0] + ' — ' + parts.slice(1, -1).join(' · '), en: cap(parts.at(-1)) };
+      if (parts.length >= 3) return { pt: parts[0] + ': ' + cap(parts.slice(1, -1).join(' · ')), en: cap(parts.at(-1)) };
       if (parts.length === 2) return { pt: parts[0], en: cap(parts[1]) };
       return { pt: t, en: t, ptOnly: true };
     });
   }
 
+  // "**Título**: texto" fica com o título numa linha só sua
+  const item = s => {
+    const m = s.match(/^\*\*(.+?)\*\*\s*:\s*(.+)$/);
+    return m ? `<span class="t">${inline(m[1])}</span>${inline(m[2].charAt(0).toUpperCase() + m[2].slice(1))}` : inline(s);
+  };
+
   const box = document.getElementById('releases');
-  const dl = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>';
+  const dl = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>';
   function render() {
     const l = root.lang;
     const fmt = new Intl.DateTimeFormat(T.date[l], { day: 'numeric', month: 'long', year: 'numeric' });
@@ -251,21 +183,20 @@
       const items = parseNotes(r.body);
       const asset = (r.assets || []).find(a => a.name.endsWith('.dmg'));
       const li = items.length
-        ? items.map(it => `<li lang="${it.ptOnly ? 'pt' : notes}">${inline(it[notes])}</li>`).join('')
+        ? items.map(it => `<li lang="${it.ptOnly ? 'pt' : notes}">${item(it[notes])}</li>`).join('')
         : `<li>${T.fixes[l]}</li>`;
       const allPt = items.length && items.every(it => it.ptOnly);
       return `<article class="rel${i === 0 ? ' latest' : ''}" aria-labelledby="v-${esc(v)}">
         <div class="meta">
           <h2 id="v-${esc(v)}" translate="no">${esc(v)}</h2>
-          <time datetime="${esc(r.published_at)}">${fmt.format(new Date(r.published_at))}</time>
-          ${i === 0 ? `<span class="badge">${T.latest[l]}</span>` : ''}
+          <p><time datetime="${esc(r.published_at)}">${fmt.format(new Date(r.published_at))}</time>${i === 0 ? ` · <span class="now">${T.latest[l]}</span>` : ''}</p>
           <a class="gh" href="${esc(r.html_url)}">${T.github[l]}</a>
         </div>
         <div>
           ${l !== 'pt' && allPt ? `<p class="only-pt">${T.onlyPt[l]}</p>` : ''}
           ${i === 0 && T.inEn[l] && !allPt ? `<p class="only-pt">${T.inEn[l]}</p>` : ''}
           <ul class="items">${li}</ul>
-          ${i === 0 && asset ? `<a class="dl" href="${esc(asset.browser_download_url)}">${dl}${T.download[l]} ${esc(asset.name)}</a>` : ''}
+          ${i === 0 && asset ? `<a class="btn primary dl" href="${esc(asset.browser_download_url)}">${dl}${T.download[l]} ${esc(asset.name)}</a>` : ''}
         </div>
       </article>`;
     }).join('');
