@@ -217,6 +217,10 @@ extension Browser {
                 accounts += [YTAccount(id: "test-a", name: "Marta", handle: "@marta"),
                              YTAccount(id: "test-b", name: "Miúdos")]
             }
+            // TL_TEST_PHOTOS=/a.jpg,/b.jpg: fotos de exemplo, uma por perfil
+            for (n, path) in (env["TL_TEST_PHOTOS"] ?? "").split(separator: ",").enumerated() where n < accounts.count {
+                accounts[n].photo = URL(filePath: String(path)).absoluteString
+            }
             showProfiles = true
         }
         if env["TL_TEST_DESTS"] == "1" {

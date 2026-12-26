@@ -104,6 +104,8 @@ extension Browser {
 extension Browser {
     /// Escolheu um perfil no "Quem está a ver?"
     func chooseProfile(_ a: YTAccount) {
+        // os perfis de exemplo dos testes não têm sessão: escolhê-los abria a conta principal
+        if TestMode.isOn, a.id.hasPrefix("test-") { return }
         withAnimation(.smooth(duration: 0.3)) { showProfiles = false }
         if a.id != activeAccountId { switchAccount(to: a.id) }
     }
