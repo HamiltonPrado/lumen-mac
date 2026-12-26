@@ -61,7 +61,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 # runtime reforçado: o macOS não deixa outros programas injetarem código no Lumen nem ligarem-se a ele
-codesign --force --deep --options runtime --sign - "$APP" 2>/dev/null
+# o iCloud (pasta Documentos) põe marcas nos ficheiros e a assinatura recusa-as: tirá-las só da app compilada
+xattr -cr "$APP"
+codesign --force --deep --options runtime --sign - "$APP"
 echo "Pronto: $APP"
 
 # ./build-app.sh --dmg → também cria build.noindex/Lumen-$VERSION.dmg com uma janela arranjada:
