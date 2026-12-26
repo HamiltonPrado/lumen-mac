@@ -189,6 +189,28 @@ extension Browser {
                         YTAccount(id: "test-a", name: "Marta", handle: "@marta"),
                         YTAccount(id: "test-b", name: "Miúdos")]
         }
+        if env["TL_TEST_ACCOUNTMENU"] == "1", i == 3 {
+            // abre o menu da foto de perfil (à esquerda da pesquisa), diz as linhas e fecha-o ao fim de 8 s; nada é escolhido. Usar com DEMO
+            func field(_ v: NSView) -> NSSearchField? { v as? NSSearchField ?? v.subviews.lazy.compactMap(field).first }
+            if let f = NSApp.windows.lazy.compactMap({ $0.contentView?.superview }).compactMap(field).first, let w = f.window {
+                _ = NotificationCenter.default.addObserver(forName: NSMenu.didBeginTrackingNotification, object: nil, queue: nil) { n in
+                    guard let m = n.object as? NSMenu else { return }
+                    print("MENUCONTA " + m.items.map { $0.isSeparatorItem ? "—" : $0.title }.joined(separator: " | ")
+                          + " · \(Int(m.size.width))×\(Int(m.size.height))"); fflush(stdout)
+                    let close = Timer(timeInterval: 8, repeats: false) { _ in m.cancelTracking() }
+                    RunLoop.main.add(close, forMode: .common)
+                }
+                let box = f.convert(f.bounds, to: nil)
+                let at = NSPoint(x: box.minX - 22, y: box.midY)
+                for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                    if let e = NSEvent.mouseEvent(with: type, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                                  windowNumber: w.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1) {
+                        NSApp.postEvent(e, atStart: false)
+                    }
+                }
+            } else { print("MENUCONTA sem barra") }
+            fflush(stdout)
+        }
         if env["TL_TEST_PROFILES"] == "1", i == 1 {
             // só em memória: perfis de exemplo para ver o ecrã "Quem está a ver?"
             if accounts.count < 3 {

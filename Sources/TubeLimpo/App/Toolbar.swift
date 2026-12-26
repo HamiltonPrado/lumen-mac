@@ -5,7 +5,6 @@ import SwiftUI
 
 struct Toolbar: ToolbarContent {
     @EnvironmentObject var browser: Browser
-    @AppStorage(Pref.appearance) private var appearance = Appearance.system.rawValue
     @AppStorage(Pref.sidebar, store: TestMode.defaults) private var sidebar = false
 
     var body: some ToolbarContent {
@@ -52,7 +51,7 @@ struct Toolbar: ToolbarContent {
             .help("Explorar: Música, Jogos, Notícias, Desporto")
         }
 
-        // A conta: a foto de perfil abre o menu da conta, da biblioteca e do resto
+        // A conta: a foto de perfil abre um menu curto (contas, televisão, proteção e definições)
         ToolbarItem(placement: .primaryAction) {
           HStack(spacing: 0) {
             Spacer(minLength: 0)
@@ -74,49 +73,31 @@ struct Toolbar: ToolbarContent {
                             }
                         }
                     }
+                    // com vários perfis, "Juntar conta" está no próprio ecrã dos perfis
                     if browser.accounts.count >= 2 {
                         menuButton("Mudar de perfil…", "person.2") { withAnimation { browser.showProfiles = true } }
-                    }
-                    menuButton("Juntar outra conta…", "person.badge.plus") { browser.addAccount() }
-                }
-                Section("Biblioteca") {
-                    ForEach(Destination.allCases.filter { $0.group == .library && $0 != .you }) { d in
-                        menuButton(d.title, d.symbol) { browser.go(d) }
+                    } else {
+                        menuButton("Juntar outra conta…", "person.badge.plus") { browser.addAccount() }
                     }
                 }
-                if let tv = browser.castingTo {
-                    menuButton(L("Desligar de %@", tv.name), "tv.slash") { browser.leaveTV() }
-                } else if let tv = browser.lastTV {
-                    menuButton(L("Comandar %@", tv.name), "appletvremote.gen4") { browser.castTo(tv, remoteOnly: true) }
-                }
-                // só aparece quando há um vídeo aberto (antes ficavam duas linhas cinzentas)
-                if browser.canCopyLink || browser.isWatching {
-                    Section("Vídeo") {
-                        menuButton("Copiar link", "link") { browser.copyLink() }
-                            .disabled(!browser.canCopyLink)
-                        menuButton("Imagem em imagem", "pip.enter") { browser.pictureInPicture() }
-                            .disabled(!browser.isWatching)
-                    }
-                }
+                // menu curto: a biblioteca, o vídeo, o tema e o recarregar já estão nos separadores,
+                // no leitor, nas Definições e na barra de menus
                 Section {
+                    if browser.castingTo != nil {
+                        menuButton("Desligar da televisão", "tv.slash") { browser.leaveTV() }
+                    } else if let tv = browser.lastTV {
+                        menuButton("Comandar a televisão", "appletvremote.gen4") { browser.castTo(tv, remoteOnly: true) }
+                    }
                     // a proteção deixou de ter botão na barra: o estado fica aqui e o painel abre a partir da foto
                     menuButton(browser.adsRemoved > 0 ? Browser.adsText(browser.adsRemoved) : L("Proteção"), "checkmark.shield") {
                         browser.showProtection = true
                     }
-                    Picker(selection: $appearance) {
-                        ForEach(Appearance.allCases) { a in
-                            Label(a.title, systemImage: a.symbol).tag(a.rawValue)
+                    // só quando está ligado, para se perceber e poder desligar
+                    if browser.isFloating {
+                        Toggle(isOn: Binding(get: { browser.isFloating }, set: { _ in browser.toggleFloating() })) {
+                            Label("Sempre no topo", systemImage: "pin")
                         }
-                    } label: {
-                        Label("Tema", systemImage: (Appearance(rawValue: appearance) ?? .system).symbol)
                     }
-                    .pickerStyle(.menu)
-                    Toggle(isOn: Binding(get: { browser.isFloating }, set: { _ in browser.toggleFloating() })) {
-                        Label("Sempre no topo", systemImage: "pin")
-                    }
-                }
-                Section {
-                    menuButton("Recarregar", "arrow.clockwise") { browser.reload() }
                     SettingsLink { Label("Definições…", systemImage: "gearshape") }
                 }
             } label: {

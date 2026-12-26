@@ -658,8 +658,8 @@
 "Tempo na TV" = "Temps sur la TV";
 "Volume da TV: %lld %%" = "Volume de la TV : %lld %%";
 "Volume da TV" = "Volume de la TV";
-"Desligar de %@" = "Déconnecter de %@";
-"Comandar %@" = "Contrôler %@";
+"Desligar da televisão" = "Se déconnecter de la télévision";
+"Comandar a televisão" = "Commander la télévision";
 "Ver em %@" = "Regarder sur %@";
 "O macOS não deixa o Lumen ver a rede local, e por isso não encontra TVs novas." = "macOS empêche Lumen de voir le réseau local, il ne trouve donc pas de nouvelles TV.";
 "Abrir as Definições do Sistema" = "Ouvrir les Réglages Système";

@@ -658,8 +658,8 @@
 "Tempo na TV" = "Time on TV";
 "Volume da TV: %lld %%" = "TV volume: %lld %%";
 "Volume da TV" = "TV volume";
-"Desligar de %@" = "Disconnect from %@";
-"Comandar %@" = "Control %@";
+"Desligar da televisão" = "Disconnect from the TV";
+"Comandar a televisão" = "Control the TV";
 "Ver em %@" = "Watch on %@";
 "O macOS não deixa o Lumen ver a rede local, e por isso não encontra TVs novas." = "macOS isn’t letting Lumen see your local network, so it can’t find new TVs.";
 "Abrir as Definições do Sistema" = "Open System Settings";
