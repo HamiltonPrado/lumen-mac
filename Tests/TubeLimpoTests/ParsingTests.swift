@@ -795,6 +795,36 @@ struct CastTests {
         #expect(CastScreen.merge(found: [CastScreen(name: "Outra", screenId: "s9", appURL: "http://10.0.0.5:2222/apps/YouTube")], saved: saved).count == 2)
     }
 
+    @Test("Android TV: anúncio na rede, sem colunas; junta-se à mesma TV já conhecida")
+    func googleCast() {
+        let tv = GoogleCast.screen(service: "BRAVIA-abc", txt: ["fn": "Sala", "md": "BRAVIA 4K", "ca": "264709"])
+        #expect(tv?.name == "Sala" && tv?.castService == "BRAVIA-abc")
+        #expect(GoogleCast.screen(service: "x", txt: ["fn": "Coluna", "ca": "199172"]) == nil)
+        #expect(GoogleCast.screen(service: "x", txt: ["fn": "", "md": "Chromecast"])?.name == "Chromecast")
+        // responde às duas procuras: uma só
+        let dial = CastScreen(name: "Sala", screenId: nil, appURL: "http://tv/YouTube")
+        let both = CastScreen.merge(found: [dial, tv!], saved: [])
+        #expect(both.count == 1 && both[0].appURL != nil && both[0].castService != nil)
+        // já usada, com outro nome dado pela pessoa
+        let saved = CastScreen(name: "A minha TV", screenId: "s1", appURL: nil, castService: "BRAVIA-abc")
+        let l = CastScreen.merge(found: [tv!], saved: [saved])
+        #expect(l.count == 1 && l[0].name == "A minha TV" && l[0].screenId == "s1")
+        // as TVs guardadas por versões anteriores continuam a abrir
+        let old = try? JSONDecoder().decode(CastScreen.self, from: Data(#"{"name":"Sala","screenId":"s1"}"#.utf8))
+        #expect(old?.screenId == "s1" && old?.castService == nil)
+    }
+
+    @Test("Mensagens do Google Cast: ida e volta, e lixo recusado")
+    func castMessages() {
+        let m = CastMessage(destination: "web-1", namespace: "urn:x", payload: String(repeating: "ã", count: 300))
+        let d = m.framed
+        #expect(d.prefix(4).reduce(0) { $0 << 8 | Int($1) } == d.count - 4)
+        #expect(CastMessage(body: d.dropFirst(4)) == m)
+        for n in 0..<(d.count - 4) { _ = CastMessage(body: d.dropFirst(4).prefix(n)) }   // cortada em qualquer sítio: não rebenta
+        #expect(CastMessage(body: Data([0x12, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x01])) == nil)
+        #expect(CastMessage(body: Data()) == nil)
+    }
+
     @Test("Números absurdos da TV não fecham a app")
     func hugeNumbers() {
         var s = TVState()

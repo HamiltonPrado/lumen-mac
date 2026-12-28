@@ -3,12 +3,23 @@ import Foundation
 
 /// Uma TV (ou outro aparelho) com a app do YouTube, para onde se pode mandar um vídeo.
 struct CastScreen: Codable, Hashable, Identifiable, Sendable {
-    var id: String { screenId ?? appURL ?? name }
+    var id: String { screenId ?? appURL ?? castService ?? name }
     var name: String
     /// Identificador do YouTube na TV (só existe com a app do YouTube aberta ou já associada)
     var screenId: String?
     /// Endereço DIAL da app do YouTube na TV (descoberta na rede; permite abrir a app)
     var appURL: String?
+    /// Nome na rede de uma Android TV / Chromecast (Google Cast; também permite abrir a app)
+    var castService: String? = nil
+
+    /// Está (ou esteve) na rede: o Lumen consegue abrir lá o YouTube
+    var canOpenYouTube: Bool { appURL != nil || castService != nil }
+
+    /// O mesmo aparelho, por qualquer uma das formas de o reconhecer
+    func isSame(as o: CastScreen) -> Bool {
+        screenId != nil && screenId == o.screenId || appURL != nil && appURL == o.appURL
+            || castService != nil && castService == o.castService
+    }
 
     private var host: String? { appURL.flatMap { URL(string: $0)?.host() } }
 
@@ -16,18 +27,33 @@ struct CastScreen: Codable, Hashable, Identifiable, Sendable {
     /// o screenId: reconhece-se pelo endereço (senão a mesma TV aparecia duas vezes). Fica o nome que a pessoa deu.
     static func merge(found: [CastScreen], saved: [CastScreen]) -> [CastScreen] {
         var out: [CastScreen] = []
-        for var f in found {
-            if let s = saved.first(where: { $0.screenId != nil && $0.screenId == f.screenId || $0.appURL != nil && $0.appURL == f.appURL })
+        for var f in joined(found) {
+            if let s = saved.first(where: { $0.isSame(as: f) })
                 // algumas (LG) mudam de porta ao ligar: com a app fechada, reconhece-se pelo endereço na rede
                 ?? (f.screenId == nil ? saved.first { $0.host != nil && $0.host == f.host } : nil) {
                 f.name = s.name
                 f.screenId = f.screenId ?? s.screenId
+                f.appURL = f.appURL ?? s.appURL
+                f.castService = f.castService ?? s.castService
             }
             if !out.contains(where: { $0.id == f.id }) { out.append(f) }
         }
         // as já usadas primeiro, pela ordem em que foram usadas
-        let known = saved.map { s in out.first { $0.id == s.id || $0.appURL != nil && $0.appURL == s.appURL } ?? s }
+        let known = saved.map { s in out.first { $0.id == s.id || $0.isSame(as: s) } ?? s }
         return known + out.filter { o in !known.contains { $0.id == o.id } }
+    }
+
+    /// Algumas Android TV respondem às duas procuras (DIAL e Google Cast), com o mesmo nome: ficam numa só.
+    /// Com nomes repetidos não se adivinha qual é qual.
+    private static func joined(_ found: [CastScreen]) -> [CastScreen] {
+        var out = found
+        for c in found where c.castService != nil && c.appURL == nil {
+            let twins = found.filter { $0.name.lowercased() == c.name.lowercased() && $0 != c }
+            guard twins.count == 1, twins[0].castService == nil, let i = out.firstIndex(of: twins[0]) else { continue }
+            out[i].castService = c.castService
+            out.removeAll { $0 == c }
+        }
+        return out
     }
 }
 
@@ -95,7 +121,17 @@ enum DIALDiscovery {
         let msg = "M-SEARCH * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nMAN: \"ssdp:discover\"\r\nMX: 2\r\n" +
                   "ST: \(st)\r\nUSER-AGENT: Lumen/1.0 DIAL/1.0\r\n\r\n"
         var failed: Int32 = 0, reached = false
+        let networks = localNetworks()
+        /// Uma vez por cada rede do Mac: com uma VPN ligada, o pedido ia só para ela e nenhuma TV o recebia
         func ask() {
+            if networks.isEmpty { send(counts: true) }
+            for n in networks {
+                var a = n.address
+                setsockopt(fd, IPPROTO_IP, IP_MULTICAST_IF, &a, socklen_t(MemoryLayout<in_addr>.size))
+                send(counts: n.name.hasPrefix("en"))   // Wi-Fi ou cabo; as redes das máquinas virtuais não contam
+            }
+        }
+        func send(counts: Bool) {
             let sent = msg.withCString { p in
                 withUnsafePointer(to: &addr) {
                     $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
@@ -103,7 +139,7 @@ enum DIALDiscovery {
                     }
                 }
             }
-            if sent < 0 { failed = errno } else { reached = true }   // 65 = "No route to host": o macOS bloqueou a rede local
+            if sent < 0 { failed = errno } else if counts { reached = true }   // 65 = "No route to host": o macOS bloqueou a rede local
         }
         var found: [String] = []
         let start = Date()
@@ -126,6 +162,24 @@ enum DIALDiscovery {
             }
         }
         return found
+    }
+
+    /// Redes locais do Mac (Wi-Fi, cabo), sem VPN nem a interna
+    private static func localNetworks() -> [(name: String, address: in_addr)] {
+        var list: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&list) == 0 else { return [] }
+        defer { freeifaddrs(list) }
+        var out: [(name: String, address: in_addr)] = []
+        var p = list
+        while let i = p?.pointee {
+            p = i.ifa_next
+            let flags = Int32(i.ifa_flags)
+            guard flags & IFF_UP != 0, flags & IFF_MULTICAST != 0, flags & (IFF_LOOPBACK | IFF_POINTOPOINT) == 0,
+                  let a = i.ifa_addr, a.pointee.sa_family == sa_family_t(AF_INET) else { continue }
+            let address = a.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { $0.pointee.sin_addr }
+            out.append((String(cString: i.ifa_name), address))
+        }
+        return out
     }
 
     /// Descrição do aparelho → nome + endereço da app do YouTube (+ screenId, se a app estiver aberta)

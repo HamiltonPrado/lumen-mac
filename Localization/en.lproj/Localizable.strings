@@ -253,16 +253,13 @@
 "Ordenar comentários" = "Sort comments";
 "Clica para voltar ao vídeo · arrasta para mudar de canto" = "Click to return to the video · drag to change corner";
 "Ver na TV" = "Watch on TV";
-"Os controlos do Lumen comandam a TV" = "Lumen’s controls drive the TV";
 "Parar" = "Stop";
 "YouTube na TV" = "YouTube on TV";
 "A procurar…" = "Searching…";
 "Procurar de novo" = "Search again";
-"Nenhuma TV encontrada. A TV tem de estar ligada (não em espera), com a app do YouTube aberta e na mesma rede Wi-Fi. Se mesmo assim não aparecer, associa com o código da TV (em baixo)." = "No TV found. The TV must be on (not on standby), with the YouTube app open and on the same Wi-Fi network. If it still doesn’t appear, link it with the TV code (below).";
 "Mudar o nome…" = "Rename…";
 "Esquecer esta TV" = "Forget this TV";
 "Associar com código de TV" = "Link with TV code";
-"Na TV: YouTube → Definições → Associar com código de TV. Basta uma vez: a TV fica guardada. Algumas TVs (por exemplo Hisense/VIDAA) só aparecem assim." = "On the TV: YouTube → Settings → Link with TV code. Only once: the TV is saved. Some TVs (for example Hisense/VIDAA) only appear this way.";
 "Associar" = "Link";
 "Parar e continuar no Mac" = "Stop and continue on Mac";
 "TV associada" = "TV linked";
@@ -338,7 +335,6 @@
 "Velocidade" = "Speed";
 "Qualidade" = "Quality";
 "Temporizador" = "Sleep timer";
-"Apple TV e televisões com AirPlay · o Mac envia o vídeo" = "Apple TV and AirPlay TVs · the Mac sends the video";
 "Link copiado em %@" = "Link copied at %@";
 "%@\n\nPodes descarregar a versão nova na página do GitHub." = "%@\n\nYou can download the new version from the GitHub page.";
 "Em direto agora" = "Live now";
@@ -456,7 +452,6 @@
 
 /* textos que estavam sem tradução (avisos, dicas, botões do leitor) */
 "A tocar" = "Now playing";
-"Abre a app do YouTube na TV" = "Open the YouTube app on the TV";
 "Adicionado a Vídeos de que gostei" = "Added to Liked videos";
 "Adicionado à fila" = "Added to queue";
 "Adicionado à fila (%lld)" = "Added to queue (%lld)";
@@ -482,7 +477,6 @@
 "Gosto" = "Like";
 "Gosto removido" = "Like removed";
 "Gosto, ativo" = "Like, on";
-"Guardada · clique direito para mudar o nome" = "Saved · right-click to rename";
 "Guardado em %@" = "Saved to %@";
 "Guardado em Ver mais tarde" = "Saved to Watch later";
 "Guardar em Ver mais tarde" = "Save to Watch later";
@@ -490,7 +484,6 @@
 "Histórico retomado" = "History resumed";
 "Inicia sessão no YouTube" = "Sign in to YouTube";
 "Mostrar anteriores" = "Show previous";
-"Na rede" = "On the network";
 "Na tua fila" = "In your queue";
 "Não foi possível criar a playlist." = "Couldn’t create the playlist.";
 "Não foi possível mudar «%@»." = "Couldn’t change “%@”.";
@@ -660,12 +653,8 @@
 "Desligar da televisão" = "Disconnect from the TV";
 "Comandar a televisão" = "Control the TV";
 "Ver em %@" = "Watch on %@";
-"O macOS não deixa o Lumen ver a rede local, e por isso não encontra TVs novas." = "macOS isn’t letting Lumen see your local network, so it can’t find new TVs.";
 "Abrir as Definições do Sistema" = "Open System Settings";
 "A ligar…" = "Connecting…";
-"Pronta · YouTube aberto" = "Ready · YouTube open";
-"Desligada ou com o YouTube fechado" = "Off or YouTube closed";
-"YouTube fechado · abre-se ao escolher" = "YouTube closed · opens when you choose it";
 "Confirma que a TV está ligada e com a app do YouTube aberta." = "Check that the TV is on with the YouTube app open.";
 "O YouTube fechou-se em %@" = "YouTube was closed on %@";
 "Perdeu-se a ligação a %@" = "Lost connection to %@";
@@ -785,3 +774,8 @@
 "Ainda não há vídeos para mostrar" = "No videos to show yet";
 "Modo música, num Mix ou numa playlist" = "Music mode, in a Mix or a playlist";
 "Modo sofá (setas, Enter e Esc)" = "Couch mode (arrows, Enter and Esc)";
+"O macOS não deixa o Lumen ver a rede local." = "macOS isn’t letting Lumen see the local network.";
+"Nenhuma TV encontrada. Liga-a na mesma rede Wi-Fi ou usa o código." = "No TV found. Turn it on, on the same Wi-Fi network, or use the code.";
+"Na TV: YouTube → Definições" = "On the TV: YouTube → Settings";
+"Pronta" = "Ready";
+"Abre o YouTube na TV" = "Open YouTube on the TV";

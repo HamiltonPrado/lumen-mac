@@ -21,10 +21,7 @@ struct CastPanel: View {
                 VStack(spacing: 8) {
                     HStack(spacing: 10) {
                         Image(systemName: "tv.fill").foregroundStyle(Color.accentColor)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("A ver em \(tv.name)").font(.system(size: 13, weight: .semibold))
-                            Text("Os controlos do Lumen comandam a TV").font(.system(size: 11)).foregroundStyle(.secondary)
-                        }
+                        Text("A ver em \(tv.name)").font(.system(size: 13, weight: .semibold))
                         Spacer()
                         Button("Parar") { browser.stopCasting(); browser.showCastPanel = false }
                     }
@@ -39,8 +36,7 @@ struct CastPanel: View {
                 browser.showCastPanel = false
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { browser.showAirPlayPicker() }
             } label: {
-                row(symbol: "airplay.video", title: player.airplayActive ? L("AirPlay (ligado)") : L("AirPlay"),
-                    detail: L("Apple TV e televisões com AirPlay · o Mac envia o vídeo"))
+                row(symbol: "airplay.video", title: player.airplayActive ? L("AirPlay (ligado)") : L("AirPlay"))
             }
             .buttonStyle(.plain)
             .disabled(!player.airplayAvailable && !player.airplayActive)
@@ -63,7 +59,7 @@ struct CastPanel: View {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("O macOS não deixa o Lumen ver a rede local, e por isso não encontra TVs novas.")
+                        Text("O macOS não deixa o Lumen ver a rede local.")
                             .font(.system(size: 12)).fixedSize(horizontal: false, vertical: true)
                         Button("Abrir as Definições do Sistema") {
                             if let u = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_LocalNetwork") { NSWorkspace.shared.open(u) }
@@ -71,7 +67,7 @@ struct CastPanel: View {
                     }
                 }
             } else if browser.castTargets.isEmpty, !browser.scanningTV {
-                Text("Nenhuma TV encontrada. A TV tem de estar ligada (não em espera), com a app do YouTube aberta e na mesma rede Wi-Fi. Se mesmo assim não aparecer, associa com o código da TV (em baixo).")
+                Text("Nenhuma TV encontrada. Liga-a na mesma rede Wi-Fi ou usa o código.")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -99,7 +95,7 @@ struct CastPanel: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text("Associar com código de TV").font(.system(size: 13, weight: .semibold))
-                Text("Na TV: YouTube → Definições → Associar com código de TV. Basta uma vez: a TV fica guardada. Algumas TVs (por exemplo Hisense/VIDAA) só aparecem assim.")
+                Text("Na TV: YouTube → Definições")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
@@ -119,22 +115,20 @@ struct CastPanel: View {
         .onAppear { browser.scanTVs() }
     }
 
+    /// Só o que ajuda a escolher; nada quando basta carregar na TV
     private func detail(_ tv: CastScreen) -> String {
         if browser.castConnecting == tv.id { return L("A ligar…") }
-        guard let id = tv.screenId else { return L("Abre a app do YouTube na TV") }
-        switch browser.castOnline[id] {
-        case true?: return L("Pronta · YouTube aberto")
-        case false?: return tv.appURL == nil ? L("Desligada ou com o YouTube fechado") : L("YouTube fechado · abre-se ao escolher")
-        case nil: return tv.appURL == nil ? L("Guardada · clique direito para mudar o nome") : L("Na rede")
-        }
+        if tv.screenId.flatMap({ browser.castOnline[$0] }) == true { return L("Pronta") }
+        if tv.canOpenYouTube { return "" }   // abre-se ao escolher
+        return tv.screenId == nil || browser.castOnline[tv.screenId!] == false ? L("Abre o YouTube na TV") : ""
     }
 
-    private func row(symbol: String, title: String, detail: String) -> some View {
+    private func row(symbol: String, title: String, detail: String = "") -> some View {
         HStack(spacing: 10) {
             Image(systemName: symbol).font(.system(size: 16)).frame(width: 24)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).font(.system(size: 13, weight: .medium))
-                Text(detail).font(.system(size: 11)).foregroundStyle(.secondary)
+                if !detail.isEmpty { Text(detail).font(.system(size: 11)).foregroundStyle(.secondary) }
             }
             Spacer(minLength: 0)
         }

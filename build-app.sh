@@ -57,7 +57,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleURLName</key><string>Lumen</string>
     <key>CFBundleURLSchemes</key><array><string>lumen</string></array>
   </dict></array>
-  <key>NSBonjourServices</key><array><string>_airplay._tcp</string></array>
+  <key>NSBonjourServices</key><array><string>_airplay._tcp</string><string>_googlecast._tcp</string></array>
 </dict></plist>
 PLIST
 # runtime reforçado: o macOS não deixa outros programas injetarem código no Lumen nem ligarem-se a ele

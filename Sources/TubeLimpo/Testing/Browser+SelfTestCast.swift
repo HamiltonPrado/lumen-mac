@@ -28,6 +28,13 @@ extension Browser {
             if i == 8 { showCastPanel = false; testScrubHover = nil; castingTo = CastScreen(name: "TV da sala", screenId: "teste", appURL: nil) }
         }
         if env["TL_TEST_CASTSIM"] == "1", TestMode.value("LOUNGE") != nil { castSimSteps(i) }
+        if env["TL_TEST_GCAST"] == "1", i == 1 {
+            // Google Cast: só ouve a rede; de aparelhos verdadeiros mostra só quantos são
+            Task { @MainActor in
+                let l = await GoogleCast.scan(seconds: 3)
+                print("GCAST \(l.count) com ecrã · simulado: \(l.first { $0.castService == "lumen-teste" }.map(\.name) ?? "não apareceu") · coluna: \(l.contains { $0.castService == "lumen-coluna" } ? "apareceu?!" : "de fora (bem)")"); fflush(stdout)
+            }
+        }
         if env["TL_TEST_DIAL"] == "1", i == 2 {
             // só procura e lê o estado (não abre nada na TV, não se liga a ela)
             Task { @MainActor in
@@ -75,7 +82,8 @@ extension Browser {
             print("CASTSIM \(i) \(s): \(castState.status) vídeo=\(castVideo?.id ?? "-") t=\(Int(castTime))/\(Int(castState.duration)) vol=\(castState.volume ?? -1) saltar=\(castState.canSkipAd) mac=\(lightVideo?.id ?? "-") fila=\(userQueue.count) ligado=\(castingTo != nil)")
         }
         switch i {
-        case 3: castTo(CastScreen(name: "TV da sala", screenId: TestMode.value("CASTSCREEN") ?? "sim", appURL: nil), video: video("kJQP7kiw5Fk", "Despacito"))
+        case 3: castTo(TestMode.flag("GCAST") ? CastScreen(name: "Android de teste", screenId: nil, appURL: nil, castService: "lumen-teste")
+                       : CastScreen(name: "TV da sala", screenId: TestMode.value("CASTSCREEN") ?? "sim", appURL: nil), video: video("kJQP7kiw5Fk", "Despacito"))
         case 5: say("a tocar, no Início"); remote("pause")
         case 6: say("pausa no comando da TV"); remote("play")
         case 7: say("play no comando"); addToQueue(video("dQw4w9WgXcQ", "Never Gonna Give You Up")); castSeek(to: 57)

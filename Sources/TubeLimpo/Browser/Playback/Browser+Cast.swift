@@ -26,11 +26,19 @@ extension Browser {
         return l
     }
 
-    private func remember(_ s: CastScreen) {
-        guard s.screenId != nil else { return }
-        var l = savedTVs.filter { $0.screenId != s.screenId && ($0.appURL == nil || $0.appURL != s.appURL) }
-        l.insert(s, at: 0)
+    /// Guarda a TV e devolve-a com o que já se sabia dela (o nome que a pessoa deu, como se abre lá o YouTube)
+    @discardableResult
+    private func remember(_ new: CastScreen) -> CastScreen {
+        guard new.screenId != nil else { return new }
+        var s = new
+        if let old = savedTVs.first(where: { $0.isSame(as: new) }) {
+            s.name = old.name
+            s.appURL = s.appURL ?? old.appURL
+            s.castService = s.castService ?? old.castService
+        }
+        let l = [s] + savedTVs.filter { !$0.isSame(as: s) }
         if let d = try? JSONEncoder().encode(Array(l.prefix(8))) { Self.tvDefaults.set(d, forKey: Self.savedTVsKey) }
+        return s
     }
 
     /// Mudar o nome de uma TV guardada (o código dá nomes genéricos, como "YouTube on TV")
@@ -72,7 +80,8 @@ extension Browser {
         scanningTV = true
         Task {
             async let online: Void = checkTVsOnline()
-            let found = await DIALDiscovery.scan()
+            async let android = GoogleCast.scan()
+            let found = await DIALDiscovery.scan() + android
             await online
             lastTVScan = Date()
             withAnimation(.smooth(duration: 0.2)) {
@@ -108,8 +117,8 @@ extension Browser {
         guard let (screen, token) = await LoungeAPI.pair(code: code), let id = screen.screenId else { return false }
         castTokens[id] = token
         castOnline[id] = true
-        remember(screen)
-        if !castTargets.contains(where: { $0.screenId == id }) { castTargets.insert(screen, at: 0) }
+        let saved = remember(screen)
+        if !castTargets.contains(where: { $0.screenId == id }) { castTargets.insert(saved, at: 0) }
         return true
     }
 
@@ -125,9 +134,20 @@ extension Browser {
         Task {
             defer { castConnecting = nil }
             var screen = target
+            // Android TV e Chromecast: abre lá o YouTube (também liga a TV, se estiver em espera).
+            // Com o YouTube já aberto e à escuta não se mexe: podia recomeçar a app.
+            var channel: CastChannel?
+            defer { if let channel { Task { try? await Task.sleep(for: .seconds(5)); channel.close() } } }
+            var ready = false
+            if let service = screen.castService {
+                if let id = screen.screenId, let token = castTokens[id] { ready = await LoungeAPI.isOnline(token: token) == true }
+                if !ready, let r = await GoogleCast.openYouTube(service: service) {
+                    screen.screenId = r.screenId; channel = r.channel; ready = true
+                }
+            }
             // app do YouTube fechada na TV: abre-a (DIAL) e espera que fique pronta. Também numa TV já conhecida:
             // antes mandava-se o vídeo para uma app fechada e não acontecia nada.
-            if let app = screen.appURL {
+            if !ready, let app = screen.appURL {
                 var state = await DIALDiscovery.youtubeApp(app)
                 if state?.running == false {
                     _ = await DIALDiscovery.launchYouTube(app)
@@ -166,7 +186,7 @@ extension Browser {
             }
             guard castKey == key else { await session.disconnect(); return }   // desistiu-se ou mudou-se de conta entretanto
             castSession = session
-            remember(screen)
+            screen = remember(screen)
             withAnimation(.smooth(duration: 0.3)) { castingTo = screen; showCastPanel = false }
             await session.listen()
             // no Mac fica a página desse vídeo; com outra página à vista, basta a barra em baixo

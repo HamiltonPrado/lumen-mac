@@ -253,16 +253,13 @@
 "Ordenar comentários" = "Ordenar comentarios";
 "Clica para voltar ao vídeo · arrasta para mudar de canto" = "Haz clic para volver al vídeo · arrastra para cambiar de esquina";
 "Ver na TV" = "Ver en la tele";
-"Os controlos do Lumen comandam a TV" = "Los controles de Lumen manejan la tele";
 "Parar" = "Detener";
 "YouTube na TV" = "YouTube en la tele";
 "A procurar…" = "Buscando…";
 "Procurar de novo" = "Volver a buscar";
-"Nenhuma TV encontrada. A TV tem de estar ligada (não em espera), com a app do YouTube aberta e na mesma rede Wi-Fi. Se mesmo assim não aparecer, associa com o código da TV (em baixo)." = "No se ha encontrado ninguna tele. La tele tiene que estar encendida (no en reposo), con la app de YouTube abierta y en la misma red Wi-Fi. Si aun así no aparece, vincúlala con el código de la tele (abajo).";
 "Mudar o nome…" = "Cambiar el nombre…";
 "Esquecer esta TV" = "Olvidar esta tele";
 "Associar com código de TV" = "Vincular con código de TV";
-"Na TV: YouTube → Definições → Associar com código de TV. Basta uma vez: a TV fica guardada. Algumas TVs (por exemplo Hisense/VIDAA) só aparecem assim." = "En la tele: YouTube → Ajustes → Vincular con código de TV. Solo una vez: la tele se queda guardada. Algunas teles (por ejemplo Hisense/VIDAA) solo aparecen así.";
 "Associar" = "Vincular";
 "Parar e continuar no Mac" = "Detener y seguir en el Mac";
 "TV associada" = "Tele vinculada";
@@ -338,7 +335,6 @@
 "Velocidade" = "Velocidad";
 "Qualidade" = "Calidad";
 "Temporizador" = "Temporizador";
-"Apple TV e televisões com AirPlay · o Mac envia o vídeo" = "Apple TV y teles con AirPlay · el Mac envía el vídeo";
 "Link copiado em %@" = "Enlace copiado en %@";
 "%@\n\nPodes descarregar a versão nova na página do GitHub." = "%@\n\nPuedes descargar la versión nueva en la página de GitHub.";
 "Em direto agora" = "En directo ahora";
@@ -456,7 +452,6 @@
 
 /* textos que estavam sem tradução (avisos, dicas, botões do leitor) */
 "A tocar" = "Reproduciendo";
-"Abre a app do YouTube na TV" = "Abre la app de YouTube en la TV";
 "Adicionado a Vídeos de que gostei" = "Añadido a Videos que me gustan";
 "Adicionado à fila" = "Añadido a la cola";
 "Adicionado à fila (%lld)" = "Añadido a la cola (%lld)";
@@ -482,7 +477,6 @@
 "Gosto" = "Me gusta";
 "Gosto removido" = "Me gusta eliminado";
 "Gosto, ativo" = "Me gusta, activado";
-"Guardada · clique direito para mudar o nome" = "Guardada · clic derecho para cambiar el nombre";
 "Guardado em %@" = "Guardado en %@";
 "Guardado em Ver mais tarde" = "Guardado en Ver más tarde";
 "Guardar em Ver mais tarde" = "Guardar en Ver más tarde";
@@ -490,7 +484,6 @@
 "Histórico retomado" = "Historial reanudado";
 "Inicia sessão no YouTube" = "Inicia sesión en YouTube";
 "Mostrar anteriores" = "Mostrar anteriores";
-"Na rede" = "En la red";
 "Na tua fila" = "En tu cola";
 "Não foi possível criar a playlist." = "No se pudo crear la playlist.";
 "Não foi possível mudar «%@»." = "No se pudo cambiar «%@».";
@@ -660,12 +653,8 @@
 "Desligar da televisão" = "Desconectar de la televisión";
 "Comandar a televisão" = "Controlar la televisión";
 "Ver em %@" = "Ver en %@";
-"O macOS não deixa o Lumen ver a rede local, e por isso não encontra TVs novas." = "macOS no deja que Lumen vea la red local y por eso no encuentra TV nuevas.";
 "Abrir as Definições do Sistema" = "Abrir Ajustes del Sistema";
 "A ligar…" = "Conectando…";
-"Pronta · YouTube aberto" = "Lista · YouTube abierto";
-"Desligada ou com o YouTube fechado" = "Apagada o con YouTube cerrado";
-"YouTube fechado · abre-se ao escolher" = "YouTube cerrado · se abre al elegirla";
 "Confirma que a TV está ligada e com a app do YouTube aberta." = "Comprueba que la TV está encendida y con la app de YouTube abierta.";
 "O YouTube fechou-se em %@" = "YouTube se ha cerrado en %@";
 "Perdeu-se a ligação a %@" = "Se ha perdido la conexión con %@";
@@ -785,3 +774,8 @@
 "Ainda não há vídeos para mostrar" = "Todavía no hay vídeos que mostrar";
 "Modo música, num Mix ou numa playlist" = "Modo música, en un Mix o una lista";
 "Modo sofá (setas, Enter e Esc)" = "Modo sofá (flechas, Intro y Esc)";
+"O macOS não deixa o Lumen ver a rede local." = "macOS no deja que Lumen vea la red local.";
+"Nenhuma TV encontrada. Liga-a na mesma rede Wi-Fi ou usa o código." = "No se ha encontrado ninguna tele. Enciéndela en la misma red Wi-Fi o usa el código.";
+"Na TV: YouTube → Definições" = "En la tele: YouTube → Ajustes";
+"Pronta" = "Lista";
+"Abre o YouTube na TV" = "Abre YouTube en la tele";
