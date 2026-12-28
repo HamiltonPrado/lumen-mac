@@ -775,3 +775,13 @@
 "Já tem estes vídeos" = "Already has these videos";
 "Não tem estes vídeos" = "Doesn’t have these videos";
 "%@ vídeos" = "%@ videos";
+"Modo música" = "Music mode";
+"Ver o vídeo" = "Watch the video";
+"Sair do modo música (V)" = "Leave music mode (V)";
+"Posição na música" = "Position in the song";
+"Modo sofá" = "Couch mode";
+"Sair" = "Exit";
+"Sair do modo sofá (Esc)" = "Leave couch mode (Esc)";
+"Ainda não há vídeos para mostrar" = "No videos to show yet";
+"Modo música, num Mix ou numa playlist" = "Music mode, in a Mix or a playlist";
+"Modo sofá (setas, Enter e Esc)" = "Couch mode (arrows, Enter and Esc)";

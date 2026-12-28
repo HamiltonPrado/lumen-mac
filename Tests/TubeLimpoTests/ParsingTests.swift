@@ -895,6 +895,23 @@ struct SelectionTests {
         #expect(alone.videos.map(\.title) == ["V1"])
     }
 
+    @Test("Modo sofá: as setas não saem das filas e cada fila lembra-se da coluna")
+    func couchFocus() {
+        let rows = [CouchRow(id: "a", title: "A", videos: [video(1), video(2), video(3)]), CouchRow(id: "b", title: "B", videos: [video(4)])]
+        var f = CouchFocus()
+        #expect(f.video(in: []) == nil)
+        f.move(dx: -1, dy: -1, in: rows)
+        #expect(f.video(in: rows)?.title == "V1")
+        for _ in 0..<5 { f.move(dx: 1, dy: 0, in: rows) }
+        #expect(f.video(in: rows)?.title == "V3")
+        f.move(dx: 0, dy: 3, in: rows); f.move(dx: 1, dy: 0, in: rows)
+        #expect(f.video(in: rows)?.title == "V4")
+        f.move(dx: 0, dy: -1, in: rows)
+        #expect(f.video(in: rows)?.title == "V3")
+        // as filas encolheram entretanto (canal bloqueado)
+        #expect(f.video(in: [CouchRow(id: "a", title: "A", videos: [video(1)])])?.title == "V1")
+    }
+
     @Test("⇧-clique: o mesmo vídeo em duas filas não arrasta as filas pelo meio")
     func rangeAcrossShelves() {
         let list = [video(1), video(2), video(3), video(4), video(1), video(5), video(6)]

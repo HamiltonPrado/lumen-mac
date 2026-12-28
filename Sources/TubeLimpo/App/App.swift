@@ -76,6 +76,10 @@ struct TubeLimpoApp: App {
                 Button("Imagem em imagem") { browser.pictureInPicture() }
                     .keyboardShortcut("p", modifiers: [.command, .shift])
                     .disabled(!browser.isWatching)
+                Button("Modo música") { browser.setMusicMode(!browser.musicMode) }
+                    .disabled(!browser.musicAvailable)
+                Button("Modo sofá") { browser.couchMode ? browser.leaveCouch() : browser.enterCouch() }
+                    .keyboardShortcut("f", modifiers: [.command, .shift])
                 Button("Sempre no topo") { browser.toggleFloating() }
                     .keyboardShortcut("t", modifiers: .command)
             }

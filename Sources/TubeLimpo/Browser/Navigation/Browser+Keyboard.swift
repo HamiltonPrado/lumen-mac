@@ -22,6 +22,8 @@ extension Browser {
                 if let w = e.window ?? NSApp.keyWindow, w !== main { return e }
                 if main.attachedSheet != nil { return e }
             }
+            if let self, e.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
+               !(NSApp.keyWindow?.firstResponder is NSTextView), self.handleCouchKey(e.keyCode) { return nil }
             // fora do ecrã do vídeo: setas/Enter/Esc andam pelos cartões
             if let self, !(NSApp.keyWindow?.firstResponder is NSTextView),
                e.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
@@ -57,6 +59,7 @@ extension Browser {
             case 126: self.nudgeVolume(true)   // ↑
             case 125: self.nudgeVolume(false)   // ↓
             case 53 where self.shortsMode && !self.miniPlayer && !self.playerFullscreen: self.exitShorts()   // esc: sai dos Shorts
+            case 53 where self.musicShown: self.setMusicMode(false)   // esc: volta ao vídeo
             case 53: if self.playerFullscreen { self.toggleFullscreen() } else { return e } // esc
             default:
                 switch e.charactersIgnoringModifiers?.lowercased() {
@@ -69,6 +72,7 @@ extension Browser {
                     let d = TestMode.defaults
                     withAnimation(.smooth(duration: 0.3)) { d.set(!d.bool(forKey: Pref.theater), forKey: Pref.theater) }
                 case "c": self.setCaptions(self.player.caption.isEmpty ? (self.player.captionTracks.first?.code ?? "") : "")
+                case "v" where self.musicAvailable: self.setMusicMode(!self.musicMode)   // modo música
                 case "a": self.toggleAudioOnly()                          // só áudio
                 case "r": self.cycleLoopSection()                         // repetir um troço
                 case "s" where !self.isCastingYouTube: self.captureFrame(save: false)   // copiar a imagem
@@ -140,7 +144,10 @@ extension Browser {
                 Task { @MainActor in withAnimation(.smooth(duration: 0.3)) { self?.playerFullscreen = true } }
             },
             nc.addObserver(forName: NSWindow.willExitFullScreenNotification, object: nil, queue: .main) { [weak self] _ in
-                Task { @MainActor in withAnimation(.smooth(duration: 0.3)) { self?.playerFullscreen = false } }
+                Task { @MainActor in withAnimation(.smooth(duration: 0.3)) { self?.playerFullscreen = false }
+                    self?.couchOwnsFullscreen = false   // já está a sair: não voltar a mudar
+                    self?.leaveCouch()
+                }
             },
         ]
     }

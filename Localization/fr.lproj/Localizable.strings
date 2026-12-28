@@ -775,3 +775,13 @@
 "Já tem estes vídeos" = "Contient déjà ces vidéos";
 "Não tem estes vídeos" = "Ne contient pas ces vidéos";
 "%@ vídeos" = "%@ vidéos";
+"Modo música" = "Mode musique";
+"Ver o vídeo" = "Voir la vidéo";
+"Sair do modo música (V)" = "Quitter le mode musique (V)";
+"Posição na música" = "Position dans le morceau";
+"Modo sofá" = "Mode canapé";
+"Sair" = "Quitter";
+"Sair do modo sofá (Esc)" = "Quitter le mode canapé (Échap)";
+"Ainda não há vídeos para mostrar" = "Aucune vidéo à afficher pour l’instant";
+"Modo música, num Mix ou numa playlist" = "Mode musique, dans un Mix ou une playlist";
+"Modo sofá (setas, Enter e Esc)" = "Mode canapé (flèches, Entrée et Échap)";

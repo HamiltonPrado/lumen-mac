@@ -104,7 +104,7 @@ extension Browser {
         if sleepStopsAtEnd() { return }   // temporizador "no fim do vídeo"
         guard nextVideo != nil else { endedWaitingForNext = true; return }
         endedWaitingForNext = false
-        if miniPlayer {
+        if miniPlayer || musicShown {   // no modo música as músicas seguem-se sem pausa
             if continuesAutomatically { playNext() }
         } else {
             showUpcoming(countdown: continuesAutomatically)

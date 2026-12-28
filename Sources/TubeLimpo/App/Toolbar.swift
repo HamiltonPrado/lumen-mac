@@ -44,6 +44,8 @@ struct Toolbar: ToolbarContent {
                 ForEach(Destination.allCases.filter { $0.group == .explore }) { d in
                     Button(d.title, systemImage: d.symbol) { browser.go(d) }
                 }
+                Divider()
+                Button("Modo sofá", systemImage: "sofa.fill") { browser.enterCouch() }
             } label: {
                 Label("Explorar", systemImage: "safari")
             }

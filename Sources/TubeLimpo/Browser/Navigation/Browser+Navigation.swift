@@ -45,6 +45,7 @@ extension Browser {
     // MARK: - Ecrãs
 
     func go(_ d: Destination) {
+        if couchMode { leaveCouch() }   // senão a página mudava por trás das filas
         if d == .home { showHome(); return }
         if d == .shorts { openShorts(); return }
         if d == .music, home.chips.contains(where: { $0.title == L("Música") }) || home.phase != .loaded {
@@ -116,6 +117,7 @@ extension Browser {
         if fromUserQueue { userQueue.removeAll { $0.id == v.id } }
         if let list = v.playlistId {
             queueListId = list; queue = []; queueTitle = ""; mixCursor = v.id; queueIsMix = list.hasPrefix("RD")
+            if !queueIsMix { musicMode = false }   // uma playlist pode ser de vídeos para ver; num Mix fica como estava
         } else if queue.contains(where: { $0.id == v.id }) {
             mixCursor = v.id
         } else if !fromUserQueue || (lightVideo == nil && castVideo == nil) {
@@ -287,6 +289,7 @@ extension Browser {
     /// Voltar: nos ecrãs nativos segue o histórico da app; no site do YouTube segue o do site
     /// e, no início dele, regressa ao ecrã nativo de onde se veio.
     func goBack() {
+        if couchMode { couchBack(); return }
         if shortsMode { exitShorts(); return }
         if currentPlace != nil { _ = goBackPlace(); return }
         if let b = webView.backForwardList.backItem, b.url.absoluteString != "about:blank" {
@@ -302,6 +305,7 @@ extension Browser {
     }
 
     func goForward() {
+        if couchMode { return }
         if currentPlace == nil, webView.canGoForward {
             leaveNative()
             if webView.backForwardList.forwardItem?.url.host() != "player.tubelimpo.local" { lightVideo = nil }

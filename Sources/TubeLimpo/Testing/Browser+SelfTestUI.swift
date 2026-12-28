@@ -231,6 +231,43 @@ extension Browser {
             }
             print("PROFILEKEYS cartão por trás=\(keySelection ?? "-") perfis à vista=\(showProfiles)"); fflush(stdout)
         }
+        if let mode = env["TL_TEST_MUSIC"] {
+            // com TL_TEST_URL=watch:ID&list=RD…: "ver" pára no modo música; "1" salta para o fim e sai
+            let say = { (t: String) in
+                print("MUSIC \(t): à vista=\(self.musicShown) lista=\(self.queue.count) n.º=\((self.queue.firstIndex { $0.id == self.lightVideo?.id } ?? -1) + 1) a tocar=\(!self.player.paused) t=\(Int(self.player.time)) cartão=\(self.upcoming != nil)")
+                fflush(stdout)
+            }
+            if i == 3 { setMusicMode(true); say("ligar") }
+            if mode == "1" {
+                if i == 5 { say("antes do fim"); seek(to: player.duration - 2) }
+                if i == 8 { say("música seguinte"); setMusicMode(false); say("sair") }
+                if i == 9 { setMusicMode(true); showHome(); say("Início (mini-leitor)") }
+            }
+        }
+        if let mode = env["TL_TEST_COUCH"] {
+            // usa as teclas verdadeiras do modo; "ver" pára nas filas, com N passos em TL_TEST_COUCHKEYS (ex.: 124,124,125)
+            let rows = couchRows
+            let say = { (t: String) in
+                let r = self.couchRows
+                print("COUCH \(t): modo=\(self.couchMode) filas à vista=\(self.couchBrowsing) filas=\(r.map { $0.videos.count }) fila=\(self.couchFocus.row(in: r)) coluna=\(r.isEmpty ? -1 : self.couchFocus.column(of: r[self.couchFocus.row(in: r)])) vídeo=\(self.lightVideo != nil) mini=\(self.miniPlayer) heroRoda=\(self.home.heroVisible)")
+                fflush(stdout)
+            }
+            // sem sessão o Início não tem filas: usam-se os resultados da pesquisa (TL_TEST_URL=page:search:…)
+            if i == 5 { userQueue = []; previousSuggestions = pages.videos; enterCouch(); playerFullscreen = true; say("entrar") }
+            if i >= 6, rows.isEmpty, !previousSuggestions.isEmpty {
+                let v = previousSuggestions
+                home.shelves = [Shelf(kind: .forYou, title: L("Para ti"), videos: v), Shelf(kind: .watchLater, title: L("Ver mais tarde"), videos: v.reversed())]
+                home.phase = .loaded
+            }
+            if i == 6 { for c in (env["TL_TEST_COUCHKEYS"] ?? "124,124,123,124").split(separator: ",").compactMap({ UInt16($0) }) { _ = handleCouchKey(c) }; say("setas") }
+            if mode == "1" {
+                if i == 7 { _ = handleCouchKey(36); say("Enter abre") }
+                if i == 10 { say("a tocar=\(!player.paused)"); _ = handleCouchKey(36); say("Enter pausa=\(player.paused)") }
+                if i == 11 { _ = handleCouchKey(53); say("Esc volta às filas") }
+                if i == 12 { _ = handleCouchKey(53); playerFullscreen = false; say("Esc sai") }
+                if i == 13 { enterCouch(); go(.music); say("ir para outra página sai") }
+            }
+        }
         if env["TL_TEST_DESTS"] == "1" {
             // percorre todos os destinos da barra/menus e diz o que apareceu
             let all = Destination.allCases

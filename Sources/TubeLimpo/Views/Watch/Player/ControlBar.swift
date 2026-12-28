@@ -86,6 +86,9 @@ struct ControlBar: View {
                         .popover(isPresented: $browser.showCastPanel, arrowEdge: .top) {
                             CastPanel(player: player).environmentObject(browser)
                         }
+                    if browser.musicAvailable {
+                        IconButton(symbol: "music.note", label: "Modo música", shortcut: "V") { browser.setMusicMode(true) }
+                    }
                     if !browser.playerFullscreen && !browser.shortsMode {
                         IconButton(symbol: theaterOn ? "rectangle.inset.filled" : "rectangle",
                                    label: theaterOn ? "Sair do modo cinema" : "Modo cinema", shortcut: "T") {

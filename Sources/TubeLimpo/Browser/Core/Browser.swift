@@ -144,6 +144,12 @@ final class Browser: NSObject, ObservableObject {
     @Published var showLiveChat = UserDefaults.standard.object(forKey: Pref.showLiveChat) as? Bool ?? true
     /// Só áudio: esconde a imagem e pede a qualidade mais baixa (música e podcasts). Vale para a sessão.
     @Published var audioOnly = false
+    /// Modo música: capa grande e lista em vez do vídeo (Playback/Browser+BigModes.swift). Vale para a sessão.
+    @Published var musicMode = false
+    /// Modo sofá: o Início em grande, comandado pelas setas (Playback/Browser+BigModes.swift)
+    @Published var couchMode = false
+    @Published var couchFocus = CouchFocus()
+    var couchOwnsFullscreen = false
     var qualityBeforeAudio: String?
     /// Partes do SponsorBlock já saltadas neste vídeo (cada uma só uma vez: voltar atrás deixa ver)
     var skippedSegments = Set<String>()

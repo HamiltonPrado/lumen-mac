@@ -116,6 +116,7 @@ struct ContentView: View {
                 .padding(.horizontal, light && !fs ? 32 : (mini ? 24 : 0))
                 .padding(.vertical, mini ? 24 : 0)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: mini ? browser.miniCorner : .top)
+                .accessibilityHidden(browser.musicShown)   // tapado pelo modo música
                 .zIndex(mini ? 2 : 0)   // o mini-leitor fica por cima do Início e das páginas
                 .animation(.smooth(duration: 0.3), value: light)
                 .animation(.smooth(duration: 0.3), value: fs)
@@ -123,6 +124,12 @@ struct ContentView: View {
                 .animation(.smooth(duration: 0.3), value: shortsUI)
 
                 if browser.shortsMode, !browser.nativeVisible { ShortsLoading(shorts: browser.shorts, size: geo.size).zIndex(1) }
+
+                if light, browser.musicShown, let v = browser.lightVideo {
+                    MusicModeView(player: browser.player, actions: browser.actions, video: v, size: geo.size)
+                        .transition(.opacity)
+                        .zIndex(1)
+                }
 
                 // mudar de separador: a página nova sobe ligeiramente e aparece; a antiga só desvanece
                 Group {
@@ -287,6 +294,11 @@ struct ContentView: View {
                 ProfilePickerView().transition(.opacity)
             }
         }
+        .overlay {
+            if browser.couchBrowsing {
+                CouchView(home: browser.home).transition(.opacity)
+            }
+        }
         // largar um link do YouTube em qualquer sítio da janela abre-o
         .onDrop(of: [.url, .plainText], isTargeted: $browser.dropTargeted) { browser.handleDrop($0) }
         .overlay {
@@ -306,7 +318,7 @@ struct ContentView: View {
         .animation(.smooth(duration: 0.15), value: browser.dropTargeted)
         .sheet(isPresented: $browser.showShortcuts) { ShortcutsView() }
         // depois de atualizar: o que mudou (no Início, sem interromper um vídeo)
-        .sheet(isPresented: Binding(get: { whatsNew.showing && browser.showingHome && browser.lightVideo == nil && !browser.showProfiles },
+        .sheet(isPresented: Binding(get: { whatsNew.showing && browser.showingHome && browser.lightVideo == nil && !browser.showProfiles && !browser.couchMode },
                                     set: { if !$0 { whatsNew.dismiss() } })) {
             WhatsNewSheet(model: whatsNew)
         }
@@ -330,7 +342,7 @@ struct ContentView: View {
 
     /// Sem barra: vídeo em ecrã inteiro, ou o ecrã "Quem está a ver?"
     private var hideToolbar: Bool {
-        browser.showProfiles || (browser.lightVideo != nil && !browser.miniPlayer && browser.playerFullscreen)
+        browser.showProfiles || browser.couchMode || (browser.lightVideo != nil && !browser.miniPlayer && browser.playerFullscreen)
     }
 
     private func pick(video v: Video) {
