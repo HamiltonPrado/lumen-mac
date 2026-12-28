@@ -60,9 +60,10 @@ extension Browser {
         Task {
             if await AccountAPI.setWatchLater(on, videoId: v.id, store: store) {
                 showToast(on ? L("Guardado em Ver mais tarde") : L("Removido de Ver mais tarde"))
-                pages.invalidate(.list(title: L("Ver mais tarde"), path: "/playlist?list=WL"))
+                playlistsChanged("WL")
                 if !on, case .list(_, "/playlist?list=WL")? = nativePage {   // a ver a própria lista: tira-o já
                     withAnimation(.smooth(duration: 0.25)) { pages.videos.removeAll { $0.id == v.id } }
+                    selection?.remove([v.id])
                 }
             } else {
                 library.setWatchLater(v, !on)
@@ -84,6 +85,7 @@ extension Browser {
     /// Depois de mudar uma playlist: Ver mais tarde e a lista de playlists voltam a ser lidas
     func playlistsChanged(_ id: String?) {
         if id == "WL" { watchLaterVersion += 1 }
+        if let id { pages.invalidate(.list(title: "", path: "/playlist?list=" + id)) }   // aberta há pouco: mostrava a lista antiga
         pages.invalidate(.list(title: L("Playlists"), path: "/feed/playlists"))
         pages.invalidate(.library)
         pages.invalidate(.list(title: L("Ver mais tarde"), path: "/playlist?list=WL"))

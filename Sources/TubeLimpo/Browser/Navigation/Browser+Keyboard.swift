@@ -15,6 +15,7 @@ extension Browser {
     /// Atalhos de teclado do leitor (só no ecrã de vídeo e fora do campo de pesquisa).
     func installPlayerKeys() {
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
+            if let self, self.showProfiles { return e }   // "Quem está a ver?" tem as suas teclas (as setas mexiam nos cartões por trás)
             // caixas de confirmação, Definições, folhas e menus: as teclas são deles
             // (Return numa caixa abria o vídeo escolhido, e o espaço nas Definições pausava-o)
             if let self, let main = self.webView.window {
@@ -84,7 +85,9 @@ extension Browser {
         // Voltar/avançar: deslizar com três dedos e botões laterais do rato (4/5).
         // Nas páginas do YouTube o próprio WebKit já trata do gesto de dois dedos.
         gestureMonitor = NSEvent.addLocalMonitorForEvents(matching: [.swipe, .otherMouseDown]) { [weak self] e in
-            guard let self else { return e }
+            guard let self, !self.showProfiles else { return e }
+            // nas Definições, numa folha ou noutra janela não se muda a página que está por trás
+            if let main = self.webView.window, main.attachedSheet != nil || (e.window != nil && e.window !== main) { return e }
             if e.type == .otherMouseDown {
                 if e.buttonNumber == 3 { self.goBack(); return nil }
                 if e.buttonNumber == 4 { self.goForward(); return nil }

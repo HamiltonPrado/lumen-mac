@@ -118,7 +118,8 @@ extension Browser {
             queueListId = list; queue = []; queueTitle = ""; mixCursor = v.id; queueIsMix = list.hasPrefix("RD")
         } else if queue.contains(where: { $0.id == v.id }) {
             mixCursor = v.id
-        } else if !fromUserQueue {
+        } else if !fromUserQueue || (lightVideo == nil && castVideo == nil) {
+            // sem nada a tocar, a lista que cá ficou é de um vídeo já fechado: depois da fila voltava-se a ela
             queueListId = nil; queue = []; queueTitle = ""; mixCursor = nil; queueIsMix = false
         }
         withAnimation(.easeInOut(duration: 0.2)) { lightVideo = v }

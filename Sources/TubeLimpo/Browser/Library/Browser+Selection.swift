@@ -114,7 +114,7 @@ extension Browser {
             if !sent.isEmpty { done(sent) }
             if sent.count == list.count { endSelecting(); return }
             // acabou-se a seleção entretanto: não volta a abrir
-            if selection != nil { sent.filter { selection!.contains($0.id) }.forEach { selection!.toggle($0) } }
+            selection?.remove(Set(sent.map(\.id)))
             showToast(sent.isEmpty ? L("Não foi possível mudar a playlist. Tenta outra vez.")
                                    : L("Só foram mudados %@ de %@. Tenta outra vez.", "\(sent.count)", "\(list.count)"))
         }

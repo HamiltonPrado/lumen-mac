@@ -895,6 +895,16 @@ struct SelectionTests {
         #expect(alone.videos.map(\.title) == ["V1"])
     }
 
+    @Test("⇧-clique: o mesmo vídeo em duas filas não arrasta as filas pelo meio")
+    func rangeAcrossShelves() {
+        let list = [video(1), video(2), video(3), video(4), video(1), video(5), video(6)]
+        var s = VideoSelection()
+        s.toggle(list[4]); s.extend(to: list[6], in: list)
+        #expect(s.videos.map(\.title) == ["V1", "V5", "V6"])
+        s.remove(["video-00005"])
+        #expect(s.videos.map(\.title) == ["V1", "V6"])
+    }
+
     @Test("Playlists de vários vídeos: junta as respostas de cada um")
     func merge() {
         func o(_ id: String, _ has: Set<String>) -> AccountAPI.PlaylistOption { .init(id: id, title: id, privacy: "PRIVATE", has: has) }

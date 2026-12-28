@@ -19,6 +19,7 @@ extension Browser {
             }
             if await AccountAPI.sendFeedback(token, store: store) {
                 withAnimation(.smooth(duration: 0.25)) { pages.videos.removeAll { $0.id == v.id } }
+                selection?.remove([v.id])
                 pages.invalidate(.list(title: L("Histórico"), path: "/feed/history"))
                 pages.invalidate(.library)
                 showToast(L("Removido do histórico"))

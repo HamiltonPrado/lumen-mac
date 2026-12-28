@@ -76,7 +76,7 @@ extension Browser {
         BackgroundLaunch.shared?.show()
         TestMode.log("LINK \(url.absoluteString) → \(action)")
         switch action {
-        case .search(let q): search(q)
+        case .search(let q): query = q; search(q)   // a caixa mostra o que se pesquisou pela Siri ou pelos Atalhos
         case .go(let d): d == .home ? showHome() : go(d)
         case .watch(let id, let list): openWatch(id: id, playlistId: list)
         case .resume:

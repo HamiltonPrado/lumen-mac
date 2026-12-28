@@ -223,6 +223,14 @@ extension Browser {
             }
             showProfiles = true
         }
+        if env["TL_TEST_PROFILEKEYS"] == "1", i >= 3, i <= 6, let w = webView.window {
+            // com PROFILES: → tem de mudar de perfil sem mexer nos cartões por trás
+            if i < 6, let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                        windowNumber: w.windowNumber, context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: 124) {
+                NSApp.postEvent(e, atStart: false)
+            }
+            print("PROFILEKEYS cartão por trás=\(keySelection ?? "-") perfis à vista=\(showProfiles)"); fflush(stdout)
+        }
         if env["TL_TEST_DESTS"] == "1" {
             // percorre todos os destinos da barra/menus e diz o que apareceu
             let all = Destination.allCases
@@ -369,7 +377,10 @@ extension Browser {
                         print("SELECT playlists=\(o?.count ?? -1) para \(ids.count) vídeos em \(String(format: "%.1f", Date().timeIntervalSince(t0))) s"); fflush(stdout)
                     }
                 }
-            case 4: startSelecting(list[0]); startSelecting(list[1]); startSelecting(list[2]); queueSelection(); say("tocar três")
+            case 4:
+                queue = [list[5], list[6]]; mixCursor = list[5].id   // lista de um vídeo já fechado
+                startSelecting(list[0]); startSelecting(list[1]); startSelecting(list[2]); queueSelection(); say("tocar três")
+                print("SELECT lista antiga esquecida=\(queue.isEmpty) · a seguir é o 2.º=\(nextVideo?.id == list[1].id)")
             case 6: userQueue = []; showHome(); startSelecting(); say("no Início")
             case 7: show(.library); say("mudou de página")
             default: break

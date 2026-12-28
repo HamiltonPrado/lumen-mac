@@ -95,9 +95,12 @@ extension Browser {
         Task {
             if await AccountAPI.setInPlaylist(false, playlistId: list, videoId: v.id, store: store) {
                 // (pode-se ter mudado de página enquanto se esperava)
-                if nativePage == page { withAnimation(.smooth(duration: 0.25)) { pages.videos.removeAll { $0.id == v.id } } }
-                pages.invalidate(page)
-                if list == "WL" { library.setWatchLater(v, false); watchLaterVersion += 1 }
+                if nativePage == page {
+                    withAnimation(.smooth(duration: 0.25)) { pages.videos.removeAll { $0.id == v.id } }
+                    selection?.remove([v.id])
+                }
+                if list == "WL" { library.setWatchLater(v, false) }
+                playlistsChanged(list)
                 showToast(L("Removido da playlist"))
             } else {
                 showToast(L("Não foi possível tirar o vídeo (a playlist é tua?)"))

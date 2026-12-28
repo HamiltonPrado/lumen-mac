@@ -34,7 +34,8 @@ struct SelectionBar: View {
                     button(L("Playlist…"), "folder.badge.plus", labels, help: L("Guardar em playlist…")) { browser.saveSelectionToPlaylist() }
                     if browser.selectionInWatchLater {
                         button(L("Tirar de Ver mais tarde"), "clock.badge.xmark", labels) { browser.removeSelection(from: "WL") }
-                    } else if let id = browser.nativePage?.playlistId {
+                    }
+                    if let id = browser.nativePage?.playlistId, id != "WL" {
                         button(L("Tirar desta playlist"), "minus.circle", labels) { browser.removeSelection(from: id) }
                     }
                 }

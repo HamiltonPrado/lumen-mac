@@ -16,6 +16,7 @@ extension Browser {
         home.applyBlocklist()
         pages.applyBlocklist(page: nativePage)
         userQueue.removeAll { ChannelBlocklist.shared.isBlocked($0) }
+        if let s = selection { selection?.remove(Set(s.videos.filter { ChannelBlocklist.shared.isBlocked($0) }.map(\.id))) }
         showToast(name.isEmpty ? L("Canal escondido") : L("Não vais ver mais vídeos de %@", name))
     }
 }
