@@ -32,6 +32,7 @@ struct NativePageView: View {
                             .font(.system(size: 34, weight: .bold))
                             .tracking(-0.7)
                             .lineLimit(1)
+                            .accessibilityAddTraits(.isHeader)
                         Spacer(minLength: 0)
                         if page.hasListLayout, browser.home.loggedIn { SelectButton(); LayoutPicker() }
                     }
@@ -255,6 +256,7 @@ struct NativePageView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Do teu histórico")
                             .font(.system(size: 17, weight: .semibold))
+                            .accessibilityAddTraits(.isHeader)
                             .padding(.horizontal, 40)
                         // do tamanho dos resultados por baixo: parece uma só grelha
                         ArrowScrollRow(count: l.mine.count, spacing: 24, verticalPadding: 8, arrowBottomPadding: 60, selected: row == mineRow ? col : nil) { i in
@@ -267,7 +269,7 @@ struct NativePageView: View {
                 if !l.shorts.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack(alignment: .firstTextBaseline) {
-                            Text("Shorts").font(.system(size: 17, weight: .semibold))
+                            Text("Shorts").font(.system(size: 17, weight: .semibold)).accessibilityAddTraits(.isHeader)
                             Spacer()
                             Button("Ver tudo") { browser.setSearchFilter(SearchFilter(kind: .shorts)) }
                                 .buttonStyle(.borderless)
@@ -281,7 +283,7 @@ struct NativePageView: View {
                     .id("search-shorts")
                 }
                 if !l.top.isEmpty, !l.grid.isEmpty {
-                    Text("Mais resultados").font(.system(size: 17, weight: .semibold)).padding(.horizontal, 40).padding(.bottom, -12)
+                    Text("Mais resultados").font(.system(size: 17, weight: .semibold)).accessibilityAddTraits(.isHeader).padding(.horizontal, 40).padding(.bottom, -12)
                 }
                 LazyVGrid(columns: columns, alignment: .leading, spacing: 32) { videoCards(l.grid) }
                     .padding(.horizontal, 40)
@@ -306,7 +308,7 @@ struct NativePageView: View {
         case .subscriptions: return L("Sem vídeos novos")
         case .library: return L("A tua biblioteca está vazia")
         case .stats: return ""
-        case .list(let t, _): return L("%@ está vazio", String(describing: t))
+        case .list(let t, _): return L("Ainda não há nada em “%@”", String(describing: t))
         case .channel: return L("Este canal ainda não tem vídeos")
         }
     }

@@ -35,9 +35,11 @@ struct ChannelHeader: View {
             .clipped()
             .overlay {
                 LinearGradient(stops: [
-                    .init(color: .clear, location: 0.35),
-                    .init(color: Color.appBackground.opacity(0.55), location: 0.75),
-                    .init(color: Color.appBackground, location: 1),
+                    // o nome começa a ~80 % da altura: aí a capa já quase não se vê (as letras da capa misturavam-se com ele)
+                    .init(color: .clear, location: 0.3),
+                    .init(color: Color.appBackground.opacity(0.6), location: 0.62),
+                    .init(color: Color.appBackground.opacity(0.94), location: 0.78),
+                    .init(color: Color.appBackground, location: 0.92),
                 ], startPoint: .top, endPoint: .bottom)
             }
             .clipShape(.rect(cornerRadius: 20))
@@ -62,6 +64,7 @@ struct ChannelHeader: View {
                             .font(.system(size: 32, weight: .bold))
                             .tracking(-0.8)
                             .lineLimit(1)
+                            .accessibilityAddTraits(.isHeader)
                     }
                     if loading {   // a linha dos subscritores e a da descrição
                         RoundedRectangle(cornerRadius: 4).fill(.primary.opacity(0.07)).frame(width: 220, height: 13).padding(.vertical, 2).shimmer()
@@ -99,6 +102,7 @@ struct ChannelHeader: View {
                 Text("Vídeos")
                     .font(.system(size: 22, weight: .bold))
                     .tracking(-0.4)
+                    .accessibilityAddTraits(.isHeader)
                     .padding(.horizontal, 40)
                     .padding(.top, 24)
             }

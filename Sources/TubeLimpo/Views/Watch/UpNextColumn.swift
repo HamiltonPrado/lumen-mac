@@ -18,6 +18,7 @@ struct UpNextColumn: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.system(size: 17, weight: .semibold))
+                        .accessibilityAddTraits(.isHeader)
                         .lineLimit(1)
                     if !subtitle.isEmpty {
                         Text(subtitle).font(.system(size: 12)).foregroundStyle(.secondary)
@@ -31,6 +32,7 @@ struct UpNextColumn: View {
                     }
                     .buttonStyle(.borderless)
                     .help("Baralhar as músicas que faltam")
+                    .accessibilityLabel("Baralhar as músicas que faltam")
                 } else {
                     Toggle(isOn: $autoplay) {
                         Text("Automático").font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)

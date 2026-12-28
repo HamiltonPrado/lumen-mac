@@ -3,9 +3,13 @@ import SwiftUI
 import WebKit
 
 struct ContentView: View {
-    static let pageTransition = AnyTransition.asymmetric(
-        insertion: .opacity.combined(with: .offset(y: 10)).combined(with: .scale(scale: 0.995, anchor: .top)),
-        removal: .opacity)
+    /// Com "Reduzir movimento" ligado no Mac, as páginas só aparecem, sem deslizar
+    static var pageTransition: AnyTransition {
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { return .opacity }
+        return .asymmetric(
+            insertion: .opacity.combined(with: .offset(y: 10)).combined(with: .scale(scale: 0.995, anchor: .top)),
+            removal: .opacity)
+    }
 
     @EnvironmentObject var browser: Browser
     @ObservedObject private var whatsNew = WhatsNew.shared
@@ -76,6 +80,7 @@ struct ContentView: View {
                                                  showUpNextRow: layout.showUpNextRow, sideColumnShown: layout.wide, theater: theater)
                                     .frame(width: layout.playerWidth, alignment: .leading)
                                     .padding(.bottom, 40)
+                                    .frame(maxWidth: .infinity, alignment: .leading)   // alinhado com o vídeo (ficava 8 pt para a direita)
                             }
                             .onChange(of: browser.testScrollTarget) {
                                 if let t = browser.testScrollTarget { proxy.scrollTo(t, anchor: .top) }
@@ -83,6 +88,7 @@ struct ContentView: View {
                             }
                             .scrollIndicators(.automatic)
                             .frame(width: layout.playerWidth + 16)
+                            .padding(.trailing, -16)   // a barra de deslizar fica no intervalo, sem empurrar a coluna do lado
                             .transition(.opacity)
                         }
                     }

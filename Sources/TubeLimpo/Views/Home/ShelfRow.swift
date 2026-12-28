@@ -16,6 +16,7 @@ struct ShelfRow: View {
                 Text(shelf.title)
                     .font(.system(size: 22, weight: .bold))
                     .tracking(-0.4)
+                    .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button("Ver tudo") { browser.openPath(shelf.seeAllPath) }
                     .buttonStyle(.plain)

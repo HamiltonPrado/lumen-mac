@@ -7,6 +7,7 @@ struct ChannelResultsRow: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Canais")
                 .font(.system(size: 17, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, 40)
             // são três: basta uma faixa (a ArrowScrollRow dava o último, meio cortado, por visível e não punha seta)
             ArrowStrip(height: AvatarSize.tile + 32, spacing: 12) {
@@ -28,11 +29,16 @@ struct ChannelResultCard: View {
                 ChannelAvatar(url: channel.avatar, name: channel.name, size: AvatarSize.tile)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(channel.name).font(.system(size: 15, weight: .semibold)).lineLimit(1)
-                    Text([channel.handle, channel.subscribers].filter { !$0.isEmpty }.joined(separator: " · "))
+                    // sem espaço para os dois sai o @nome: os subscritores é que ficavam cortados
+                    ViewThatFits(in: .horizontal) {
+                        Text([channel.handle, channel.subscribers].filter { !$0.isEmpty }.joined(separator: " · "))
+                        Text(channel.subscribers.isEmpty ? channel.handle : channel.subscribers)
+                    }
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
+                Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(.secondary)

@@ -75,6 +75,7 @@ struct ChannelTabBar: View {
                 } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
                     .buttonStyle(.plain)
                     .help("Fechar a pesquisa")
+                    .accessibilityLabel("Fechar a pesquisa")
             }
             .font(.system(size: 13))
             .padding(.horizontal, 10).padding(.vertical, 6)
@@ -241,6 +242,7 @@ private struct ChannelShelf: View {
                     .font(.system(size: 22, weight: .bold))
                     .tracking(-0.4)
                     .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
                     .padding(.horizontal, 40)
             }
             ArrowScrollRow(count: section.videos.count, arrowBottomPadding: section.shorts ? 50 : ownChannel == nil ? 64 : 48, selected: selectedCol) { i in

@@ -81,6 +81,7 @@ struct MixListSection: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(browser.queueTitle.isEmpty ? "Mix" : browser.queueTitle)
                         .font(.system(size: 17, weight: .semibold))
+                        .accessibilityAddTraits(.isHeader)
                         .lineLimit(1)
                     Text(browser.mixSubtitle).font(.system(size: 12)).foregroundStyle(.secondary)
                 }
@@ -90,6 +91,7 @@ struct MixListSection: View {
                 }
                 .buttonStyle(.borderless)
                 .help("Baralhar as músicas que faltam")
+                .accessibilityLabel("Baralhar as músicas que faltam")
             }
             .padding(.horizontal, 8)
             LazyVStack(alignment: .leading, spacing: 4) {
@@ -118,6 +120,7 @@ struct UpNextStack: View {
         VStack(alignment: .leading, spacing: 10) {
             Text("A seguir")
                 .font(.system(size: 17, weight: .semibold))
+                .accessibilityAddTraits(.isHeader)
                 .padding(.horizontal, 8)
             LazyVStack(alignment: .leading, spacing: 4) {
                 if !queued.isEmpty {

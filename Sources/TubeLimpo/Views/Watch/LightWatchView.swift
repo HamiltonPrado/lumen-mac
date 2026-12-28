@@ -58,6 +58,7 @@ struct LightInfo: View {
                 .lineLimit(2)
                 .redacted(reason: video.title.isEmpty ? .placeholder : [])
                 .textSelection(.enabled)
+                .accessibilityAddTraits(.isHeader)
 
             HStack(spacing: 12) {
                 ChannelChip(video: video)
@@ -76,7 +77,7 @@ struct LightInfo: View {
 
             if showUpNextRow && !upNext.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("A seguir").font(.system(size: 17, weight: .semibold))
+                    Text("A seguir").font(.system(size: 17, weight: .semibold)).accessibilityAddTraits(.isHeader)
                     ArrowScrollRow(count: upNext.count, spacing: 16, horizontalPadding: 0, verticalPadding: 8, arrowBottomPadding: 60) { i in
                         VideoCard(video: upNext[i], width: 220)
                     }

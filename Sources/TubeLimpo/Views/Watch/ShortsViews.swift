@@ -55,6 +55,8 @@ struct ShortsOverlay: View {
     @AppStorage(Pref.shortsLoop, store: TestMode.defaults) private var loops = false
     @StateObject private var hover = HoverState()
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     /// O vídeo ainda não tem imagem: mostra a capa em vez de um retângulo preto
     private var waitingForPicture: Bool { player.time < 0.05 }
 
@@ -66,7 +68,7 @@ struct ShortsOverlay: View {
                         RemoteImage(urls: v.thumbnailURLs, maxPixel: 900)
                             .background(.black)
                             .id(v.id)
-                            .transition(.asymmetric(insertion: .move(edge: shorts.forward ? .bottom : .top), removal: .opacity))
+                            .transition(reduceMotion ? .opacity : .asymmetric(insertion: .move(edge: shorts.forward ? .bottom : .top), removal: .opacity))
                     }
                 }
                 .clipped()

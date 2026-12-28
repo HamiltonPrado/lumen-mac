@@ -59,6 +59,7 @@ struct CommentsSection: View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text("Comentários")
                 .font(.system(size: 20, weight: .bold))
+                .accessibilityAddTraits(.isHeader)
                 .tracking(-0.3)
             if !model.count.isEmpty {
                 Text(model.count)
