@@ -330,6 +330,52 @@ extension Browser {
             }
             fflush(stdout)
         }
+        if let what = env["TL_TEST_SELECT"] {
+            // escolher vários vídeos: 1 = o percurso todo (nada se envia à conta); "ver" = deixa três marcados, para a captura
+            // (com sessão a fingir, para se verem os botões todos)
+            func say(_ n: String) { print("SELECT \(n): marcados=\(selection.map { "\($0.videos.count)" } ?? "-") fila=\(userQueue.count) a tocar=\(lightVideo != nil)"); fflush(stdout) }
+            let list = navigationRows().flatMap { $0 }.filter(VideoSelection.accepts)
+            if i == 3 { print("SELECT à vista=\(list.count)") }
+            if what == "mini" {   // com o mini-leitor em baixo a barra tem de ficar ao lado dele
+                if i >= 2 { home.loggedIn = true }
+                if lightVideo == nil, let f = list.first { open(f); return }
+                if lightVideo != nil, !nativeVisible { show(.search("synthwave")); return }
+                if selection == nil, !list.isEmpty { list.prefix(2).forEach { startSelecting($0) }; say("mini") }
+                return
+            }
+            guard list.count > 5 || i > 4 else { return }
+            if what == "ver" {
+                if i >= 2 { home.loggedIn = true }
+                if i == 3 { for n in [0, 1, 3] { startSelecting(list[n]) }; say("ver") }
+                if i == 4, TestMode.flag("SHEET") { saveSelectionToPlaylist() }
+                return
+            }
+            switch i {
+            case 3:
+                userQueue = []
+                startSelecting(); say("começar")
+                cardClicked(list[1]) { print("SELECT ERRO abriu") }; cardClicked(list[0]) { print("SELECT ERRO abriu") }; say("dois")
+                cardClicked(list[1]) {}; say("tirar um")
+                selection?.extend(to: list[4], in: list); say("até ao 5.º")
+                let a = Self.removeSelectionAlert(count: 5, title: "X")
+                print("SELECT aviso: \(a.messageText) | \(a.informativeText) return=\(a.buttons.map(\.keyEquivalent))")
+                home.loggedIn = true; addSelectionToWatchLater(); say("ver mais tarde (simulado)")
+                endSelecting(); say("sair")
+                cardClicked(list[0]) { print("SELECT clique normal abre") }
+                if TestMode.flag("PERSIST") {   // só leitura: em que playlists estão 12 vídeos
+                    let ids = list.prefix(12).map(\.id), t0 = Date(), store = webView.configuration.websiteDataStore
+                    Task { @MainActor in
+                        let o = await AccountAPI.playlists(for: ids, store: store)
+                        print("SELECT playlists=\(o?.count ?? -1) para \(ids.count) vídeos em \(String(format: "%.1f", Date().timeIntervalSince(t0))) s"); fflush(stdout)
+                    }
+                }
+            case 4: startSelecting(list[0]); startSelecting(list[1]); startSelecting(list[2]); queueSelection(); say("tocar três")
+            case 6: userQueue = []; showHome(); startSelecting(); say("no Início")
+            case 7: show(.library); say("mudou de página")
+            default: break
+            }
+            return
+        }
         if env["TL_TEST_KEYNAV"] == "1" {
             func key(_ code: UInt16) {
                 if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0,

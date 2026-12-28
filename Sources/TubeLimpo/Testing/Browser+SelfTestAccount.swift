@@ -178,7 +178,7 @@ extension Browser {
                 if let v = home.hero.first {
                     Task { @MainActor in
                         let o = await AccountAPI.playlists(for: v.id, store: self.webView.configuration.websiteDataStore) ?? []
-                        print("NEW playlists=\(o.count): " + o.prefix(5).map { "\($0.title)\($0.contains ? "✓" : "")" }.joined(separator: ", ")); fflush(stdout)
+                        print("NEW playlists=\(o.count): " + o.prefix(5).map { "\($0.title)\(!$0.has.isEmpty ? "✓" : "")" }.joined(separator: ", ")); fflush(stdout)
                     }
                 }
             default: break

@@ -18,7 +18,7 @@ extension Browser {
                 r.videos("Início", home.videos, personal: true, needsChannel: true)
             } else { r.fail("Início", "não carregou") }
 
-            if let s = try? await HomeFeed.fetch(path: SearchFilter().resultsPath("iphone"), cookie: cookie) {
+            if let s = await HealthReport.gather(atLeast: 10, fetch: { try await HomeFeed.fetch(path: SearchFilter().resultsPath($0), cookie: cookie) }) {
                 r.videos("Pesquisa", s, personal: false, needsChannel: true)
             } else { r.fail("Pesquisa", "não carregou") }
 
@@ -34,7 +34,7 @@ extension Browser {
                         "\(found.count) canais · '\(c.subscribers)'")
             } else { r.fail("Pesquisa de canais", "sem resultados") }
 
-            if let ch = try? await HomeFeed.fetchChannel(path: "/@MKBHD", cookie: cookie), let info = ch.info {
+            if let ch = await HealthReport.again({ try await HomeFeed.fetchChannel(path: "/@MKBHD", cookie: cookie) }, until: { $0.info != nil }), let info = ch.info {
                 r.check("Canal: cabeçalho", !info.title.isEmpty && info.avatar != nil && HealthReport.readableStat(info.subtitle),
                         "'\(info.subtitle)'")
                 r.check("Canal: separadores", ch.tabs.count >= 3, "\(ch.tabs.count) separadores")
@@ -73,6 +73,32 @@ struct HealthReport {
         checks += 1
         if !ok { failures += 1 }
         print("HEALTH \(ok ? "✓" : "✗") \(name): \(detail)")
+    }
+
+    /// A primeira página de uma pesquisa às vezes traz só 2 ou 3 vídeos, sem nada ter mudado no formato:
+    /// repete com outra palavra (a mesma traz os mesmos) até juntar os suficientes. nil se nenhuma tentativa respondeu.
+    static func gather(atLeast n: Int, words: [String] = ["synthwave", "iphone", "guitarra", "receitas", "astronomia"],
+                       pause: Duration = .seconds(1), fetch: (_ word: String) async throws -> [Video]) async -> [Video]? {
+        var all: [Video]?
+        for (i, word) in words.enumerated() {
+            if i > 0 { try? await Task.sleep(for: pause) }
+            guard let page = try? await fetch(word) else { continue }
+            // só tira os que já vieram noutra tentativa: repetidos dentro da mesma página continuam a notar-se
+            let seen = Set((all ?? []).map(\.id))
+            all = (all ?? []) + page.filter { !seen.contains($0.id) }
+            if all!.count >= n { break }
+        }
+        return all
+    }
+
+    /// O YouTube às vezes responde vazio: mais duas tentativas antes de dar erro. Devolve a última resposta.
+    static func again<T>(_ fetch: () async throws -> T, until ok: (T) -> Bool, pause: Duration = .seconds(2)) async -> T? {
+        var last: T?
+        for i in 0..<3 {
+            if i > 0 { try? await Task.sleep(for: pause) }
+            if let r = try? await fetch() { last = r; if ok(r) { break } }
+        }
+        return last
     }
 
     mutating func fail(_ name: String, _ why: String) { check(name, false, why) }

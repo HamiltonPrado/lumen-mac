@@ -33,7 +33,7 @@ struct NativePageView: View {
                             .tracking(-0.7)
                             .lineLimit(1)
                         Spacer(minLength: 0)
-                        if page.hasListLayout, browser.home.loggedIn { LayoutPicker() }
+                        if page.hasListLayout, browser.home.loggedIn { SelectButton(); LayoutPicker() }
                     }
                     .padding(.horizontal, 40)
                     if page == .library, browser.home.loggedIn { LibraryShortcuts(model: model) }
@@ -157,7 +157,7 @@ struct NativePageView: View {
                 }
             }
             .padding(.top, 16)
-            .padding(.bottom, 40)
+            .padding(.bottom, browser.selection == nil ? 40 : 100)   // a última linha não fica por baixo da barra
         }
         .remembersScroll(key: page.scrollKey(filter: model.filter), ready: model.phase == .loaded)
         // a posição também: andar entre duas cópias do mesmo vídeo não muda o vídeo escolhido

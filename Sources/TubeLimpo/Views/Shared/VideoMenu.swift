@@ -32,8 +32,14 @@ enum VideoMenu {
         if single, b.home.loggedIn {
             let later = b.isInWatchLater(v.id)
             save.append(Entry(title: later ? L("Remover de Ver mais tarde") : L("Guardar em Ver mais tarde"),
-                              symbol: later ? "clock.badge.xmark" : "clock.badge.plus") { b.toggleWatchLater(v) })
+                              symbol: later ? "clock.badge.xmark" : "clock") { b.toggleWatchLater(v) })
             save.append(Entry(title: L("Guardar em playlist…"), symbol: "folder.badge.plus") { b.saveToPlaylist(v) })
+        }
+
+        var pick: [Entry] = []
+        if b.canSelectVideos, !queued, VideoSelection.accepts(v) {
+            let on = b.selection?.contains(v.id) == true
+            pick.append(Entry(title: on ? L("Tirar da seleção") : L("Selecionar"), symbol: on ? "circle" : "checkmark.circle") { b.startSelecting(v) })
         }
 
         var share: [Entry] = [Entry(title: L("Copiar link"), symbol: "link") {
@@ -65,7 +71,7 @@ enum VideoMenu {
         if !v.channel.isEmpty, !isCurrent {
             hide.append(Entry(title: L("Não mostrar este canal"), symbol: "hand.raised", destructive: true) { b.blockChannel(of: v) })
         }
-        return [play, save, share, hide].filter { !$0.isEmpty }
+        return [play, save, pick, share, hide].filter { !$0.isEmpty }
     }
 
     /// Menu nativo (para o botão ⋮), aberto onde está o rato

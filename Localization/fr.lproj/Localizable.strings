@@ -747,3 +747,31 @@
 "Grelha" = "Grille";
 "Lista" = "Liste";
 "Ver em grelha ou em lista" = "Afficher en grille ou en liste";
+
+/* Escolher vários vídeos */
+"Selecionar" = "Sélectionner";
+"Tirar da seleção" = "Retirer de la sélection";
+"Vídeos selecionados" = "Vidéos sélectionnées";
+"Escolhe os vídeos" = "Choisissez des vidéos";
+"1 selecionado" = "1 sélectionnée";
+"%@ selecionados" = "%@ sélectionnées";
+"Playlist…" = "Playlist…";
+"Tirar de Ver mais tarde" = "Retirer de À regarder plus tard";
+"Deixar de selecionar" = "Arrêter la sélection";
+"Deixar de selecionar (Esc)" = "Arrêter la sélection (Échap)";
+"Escolher vários vídeos de uma vez (ou ⌘-clique num vídeo)" = "Choisir plusieurs vidéos à la fois (ou ⌘-clic sur une vidéo)";
+"⌘ clique  ·  ⇧ clique" = "⌘ clic  ·  ⇧ clic";
+"Selecionar vários vídeos (⇧: todos até ali)" = "Sélectionner plusieurs vidéos (⇧ : toutes jusque-là)";
+"%@ vídeos adicionados à fila" = "%@ vidéos ajoutées à la file d’attente";
+"%@ vídeos guardados em Ver mais tarde" = "%@ vidéos enregistrées dans À regarder plus tard";
+"%@ vídeos tirados de «%@»" = "%@ vidéos retirées de « %@ »";
+"Tirar 1 vídeo de «%@»?" = "Retirer 1 vidéo de « %@ » ?";
+"Tirar %@ vídeos de «%@»?" = "Retirer %@ vidéos de « %@ » ?";
+"Saem da tua conta do YouTube, em todos os aparelhos, e não dá para desfazer." = "Elles sont retirées de votre compte YouTube, sur tous les appareils, et c’est irréversible.";
+"Não foi possível mudar a playlist. Tenta outra vez." = "Impossible de modifier la playlist. Réessayez.";
+"Só foram mudados %@ de %@. Tenta outra vez." = "Seulement %@ sur %@ ont été modifiées. Réessayez.";
+"Criada «%@» com %@ vídeos" = "« %@ » créée avec %@ vidéos";
+"Já tem alguns destes vídeos" = "Contient déjà certaines de ces vidéos";
+"Já tem estes vídeos" = "Contient déjà ces vidéos";
+"Não tem estes vídeos" = "Ne contient pas ces vidéos";
+"%@ vídeos" = "%@ vidéos";

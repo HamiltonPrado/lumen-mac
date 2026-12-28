@@ -163,7 +163,17 @@ struct ContentView: View {
                     .animation(.smooth(duration: 0.25), value: browser.url)
             }
             .overlay(alignment: .bottom) {
-                if let tv = browser.castingTo, !light {
+                if browser.selection != nil, browser.nativeVisible {
+                    // com o mini-leitor em baixo, a barra fica no espaço ao lado dele
+                    let mini = browser.miniPlayer && browser.lightVideo != nil && browser.miniCorner.vertical == .bottom
+                    let left = browser.miniCorner.horizontal == .leading
+                    SelectionBar()
+                        .frame(maxWidth: .infinity)
+                        .padding(mini && left ? .leading : .trailing, mini ? miniW + 24 : 0)
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 24)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                } else if let tv = browser.castingTo, !light {
                     CastBar(tv: tv, width: geo.size.width)
                         .padding(.bottom, 24)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -310,8 +320,8 @@ struct ContentView: View {
             guard let id = activity.userInfo?[CSSearchableItemActivityIdentifier] as? String else { return }
             if let e = browser.library.entries[id] { browser.open(e.video) } else { browser.openWatch(id: id, playlistId: nil) }
         }
-        .sheet(item: $browser.saveTarget) { v in
-            SaveToPlaylistView(video: v).environmentObject(browser)
+        .sheet(item: $browser.saveTarget) { t in
+            SaveToPlaylistView(videos: t.videos).environmentObject(browser)
         }
         .onChange(of: browser.query) { suggest.update(browser.query, library: browser.library) }
         .onChange(of: browser.focusSearch) { if browser.focusSearch { suggest.update(browser.query, library: browser.library) } }

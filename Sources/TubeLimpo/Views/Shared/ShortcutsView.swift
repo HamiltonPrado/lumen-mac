@@ -41,6 +41,7 @@ struct ShortcutsView: View {
         ("Nas listas de vídeos", [
             ("←  →  ↑  ↓", "Andar pelos vídeos"),
             ("↩", "Abrir o vídeo escolhido"),
+            ("⌘ clique  ·  ⇧ clique", "Selecionar vários vídeos (⇧: todos até ali)"),
             ("Esc", "Deixar de escolher"),
         ]),
         ("Rato e trackpad", [

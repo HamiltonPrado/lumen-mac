@@ -867,6 +867,58 @@ struct ReviewTests {
     }
 }
 
+@Suite("Escolher vários vídeos e verificação do YouTube")
+struct SelectionTests {
+    private func video(_ n: Int, playlist: String? = nil, badge: String? = "1:00") -> Video {
+        Video(id: "video-0000\(n)", playlistId: playlist, title: "V\(n)", channel: "", meta: "", badge: badge, thumbnail: nil, avatar: nil, progress: nil)
+    }
+
+    @Test("Marca pela ordem dos cliques e desmarca")
+    func toggle() {
+        var s = VideoSelection()
+        s.toggle(video(3)); s.toggle(video(1)); s.toggle(video(2)); s.toggle(video(1))
+        #expect(s.videos.map(\.title) == ["V3", "V2"])
+        s.toggle(video(5, playlist: "PL1")); s.toggle(video(6, badge: "Short"))
+        #expect(s.videos.count == 2)
+    }
+
+    @Test("⇧-clique marca até ali, nos dois sentidos, sem repetir nem apanhar playlists")
+    func range() {
+        let list = [video(0), video(1), video(2, playlist: "PL1"), video(3), video(4)]
+        var s = VideoSelection()
+        s.toggle(list[3]); s.extend(to: list[0], in: list)
+        #expect(s.videos.map(\.title) == ["V3", "V0", "V1"])
+        s.extend(to: list[4], in: list)
+        #expect(s.videos.map(\.title) == ["V3", "V0", "V1", "V4"])
+        var alone = VideoSelection()
+        alone.extend(to: list[1], in: list)   // sem um primeiro clique marca só esse
+        #expect(alone.videos.map(\.title) == ["V1"])
+    }
+
+    @Test("Playlists de vários vídeos: junta as respostas de cada um")
+    func merge() {
+        func o(_ id: String, _ has: Set<String>) -> AccountAPI.PlaylistOption { .init(id: id, title: id, privacy: "PRIVATE", has: has) }
+        let all = AccountAPI.merge(AccountAPI.merge([], [o("WL", ["a"]), o("P", [])]), [o("WL", ["b"]), o("P", ["b"])])
+        #expect(all == [o("WL", ["a", "b"]), o("P", ["b"])])
+    }
+
+    @Test("Verificação: junta várias respostas curtas antes de dar erro")
+    func gather() async {
+        struct Down: Error {}
+        var calls = 0
+        let ok = await HealthReport.gather(atLeast: 5, pause: .zero) { (_: String) async throws -> [Video] in
+            calls += 1
+            if calls == 1 { throw Down() }
+            return [self.video(0), self.video(calls), self.video(calls + 4)]
+        }
+        #expect(calls == 3 && ok?.count == 5)
+        calls = 0
+        let few = await HealthReport.gather(atLeast: 5, words: ["a", "b", "c", "d"], pause: .zero) { (_: String) async throws -> [Video] in calls += 1; return [self.video(1)] }
+        #expect(calls == 4 && few?.count == 1)   // sempre os mesmos: continua a dar erro
+        #expect(await HealthReport.gather(atLeast: 1, words: ["a", "b"], pause: .zero) { (_: String) async throws -> [Video] in throw Down() } == nil)
+    }
+}
+
 @Suite("Tempo visto e fila guardada")
 struct StatsTests {
     private var cal: Calendar { var c = Calendar(identifier: .gregorian); c.timeZone = TimeZone(identifier: "Europe/Lisbon")!; return c }

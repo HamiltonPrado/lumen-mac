@@ -28,8 +28,11 @@ struct VideoListRow: View {
     /// Como nos cartões: os já vistos ficam apagados nas páginas de novidades
     private var faded: Bool { dimWatched && video.playlistId == nil && video.watched && !hover.on && !selected }
 
+    private var picking: Bool { browser.selection != nil && browser.canSelectVideos }
+    private var picked: Bool { picking && browser.selection?.contains(video.id) == true }
+
     var body: some View {
-        Button { browser.open(video) } label: {
+        Button { browser.cardClicked(video) { browser.open(video) } } label: {
             HStack(spacing: 16) {
                 Color.clear
                     .frame(width: 144, height: 81)
@@ -39,6 +42,7 @@ struct VideoListRow: View {
                     .overlay(alignment: .bottom) { ThumbProgress(video: video, small: true) }
                     .opacity(faded ? 0.5 : 1)
                     .overlay(alignment: .topLeading) { if faded { ThumbBadge(text: L("Visto"), small: true, icon: "checkmark") } }
+                    .overlay(alignment: .topTrailing) { if picking, VideoSelection.accepts(video) { SelectionMark(on: picked, padding: 5) } }
                     .clipShape(.rect(cornerRadius: 8))
                 VStack(alignment: .leading, spacing: 6) {
                     Text(video.title)
@@ -64,16 +68,19 @@ struct VideoListRow: View {
                 }
                 .opacity(faded ? 0.55 : 1)
                 Spacer(minLength: 8)
-                if removesFromHistory, hover.on || TestMode.flag("SHOWREMOVE") { RemoveFromHistoryButton(video: video) }
+                if removesFromHistory, !picking, hover.on || TestMode.flag("SHOWREMOVE") { RemoveFromHistoryButton(video: video) }
                 VideoMoreButton(video: video, visible: hover.on)
+                    .opacity(picking ? 0 : 1).allowsHitTesting(!picking)
             }
             .padding(.vertical, 8)
             .padding(.horizontal, 12)
-            .background(.primary.opacity(hover.on ? 0.06 : 0), in: .rect(cornerRadius: 12))
+            .background(picked ? Color.accentColor.opacity(0.16) : .primary.opacity(hover.on ? 0.06 : 0), in: .rect(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.accentColor, lineWidth: selected ? 3 : 0))
             .contentShape(Rectangle())
+            .opacity(picking && !VideoSelection.accepts(video) ? 0.35 : 1)
         }
         .buttonStyle(CardPressStyle())
+        .accessibilityAddTraits(picked ? .isSelected : [])
         .onHover { h in withAnimation(.smooth(duration: 0.15)) { hover.on = h } }
         .contextMenu { VideoMenuItems(video: video) }
         .help(video.title)

@@ -747,3 +747,31 @@
 "Grelha" = "Cuadrícula";
 "Lista" = "Lista";
 "Ver em grelha ou em lista" = "Ver en cuadrícula o en lista";
+
+/* Escolher vários vídeos */
+"Selecionar" = "Seleccionar";
+"Tirar da seleção" = "Quitar de la selección";
+"Vídeos selecionados" = "Vídeos seleccionados";
+"Escolhe os vídeos" = "Elige los vídeos";
+"1 selecionado" = "1 seleccionado";
+"%@ selecionados" = "%@ seleccionados";
+"Playlist…" = "Lista…";
+"Tirar de Ver mais tarde" = "Quitar de Ver más tarde";
+"Deixar de selecionar" = "Dejar de seleccionar";
+"Deixar de selecionar (Esc)" = "Dejar de seleccionar (Esc)";
+"Escolher vários vídeos de uma vez (ou ⌘-clique num vídeo)" = "Elegir varios vídeos a la vez (o ⌘-clic en un vídeo)";
+"⌘ clique  ·  ⇧ clique" = "⌘ clic  ·  ⇧ clic";
+"Selecionar vários vídeos (⇧: todos até ali)" = "Seleccionar varios vídeos (⇧: todos hasta ahí)";
+"%@ vídeos adicionados à fila" = "%@ vídeos añadidos a la cola";
+"%@ vídeos guardados em Ver mais tarde" = "%@ vídeos guardados en Ver más tarde";
+"%@ vídeos tirados de «%@»" = "%@ vídeos quitados de «%@»";
+"Tirar 1 vídeo de «%@»?" = "¿Quitar 1 vídeo de «%@»?";
+"Tirar %@ vídeos de «%@»?" = "¿Quitar %@ vídeos de «%@»?";
+"Saem da tua conta do YouTube, em todos os aparelhos, e não dá para desfazer." = "Se quitan de tu cuenta de YouTube, en todos los dispositivos, y no se puede deshacer.";
+"Não foi possível mudar a playlist. Tenta outra vez." = "No se pudo cambiar la lista. Inténtalo de nuevo.";
+"Só foram mudados %@ de %@. Tenta outra vez." = "Solo se cambiaron %@ de %@. Inténtalo de nuevo.";
+"Criada «%@» com %@ vídeos" = "Creada «%@» con %@ vídeos";
+"Já tem alguns destes vídeos" = "Ya tiene algunos de estos vídeos";
+"Já tem estes vídeos" = "Ya tiene estos vídeos";
+"Não tem estes vídeos" = "No tiene estos vídeos";
+"%@ vídeos" = "%@ vídeos";

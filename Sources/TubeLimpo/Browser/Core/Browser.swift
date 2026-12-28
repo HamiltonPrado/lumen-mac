@@ -65,10 +65,15 @@ final class Browser: NSObject, ObservableObject {
 
     /// Início nativo visível (a página do YouTube fica descarregada para poupar memória)
     @Published var showingHome = true {
-        didSet { home.heroVisible = showingHome }
+        didSet {
+            home.heroVisible = showingHome
+            if showingHome != oldValue { selection = nil }   // os marcados eram da página de onde se saiu
+        }
     }
     /// Página nativa visível (Subscrições, Biblioteca, listas, pesquisa)
-    @Published var nativePage: NativePage?
+    @Published var nativePage: NativePage? {
+        didSet { if nativePage != oldValue { selection = nil } }
+    }
     /// Página nativa de onde se saiu (para o "Voltar" regressar a ela)
     var origin: NativePage?
     /// Histórico de Voltar / Avançar (Browser+BackForward)
@@ -225,7 +230,11 @@ final class Browser: NSObject, ObservableObject {
     /// Histórico do YouTube pausado? (nil = ainda não se sabe)
     @Published var historyPaused: Bool?
     /// Vídeo para a janela "Guardar em…" (playlists)
-    @Published var saveTarget: Video?
+    @Published var saveTarget: SaveTarget?
+    /// Vários vídeos a ser escolhidos (nil = não se está a escolher)
+    @Published var selection: VideoSelection?
+    /// A enviar ao YouTube a mudança dos vídeos escolhidos
+    @Published var selectionBusy = false
     /// Sobe quando a lista "Ver mais tarde" muda (para os botões se atualizarem)
     @Published var watchLaterVersion = 0
     @Published var removingWatched = false
@@ -387,6 +396,7 @@ final class Browser: NSObject, ObservableObject {
     func switchAccount(to id: String) {
         guard id != Accounts.activeId || TestMode.isOn else { return }
         // pára o que estiver a tocar e esquece o que era da outra conta
+        selection = nil; saveTarget = nil
         lightVideo = nil; miniPlayer = false; queue = []; endCast(); castOnline = [:]
         webView.load(URLRequest(url: URL(string: "about:blank")!))
         Accounts.setActive(id)

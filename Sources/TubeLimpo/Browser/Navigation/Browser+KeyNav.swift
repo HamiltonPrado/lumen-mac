@@ -44,6 +44,7 @@ extension Browser {
         let rows = navigationRows()
         guard let p = currentKeyPosition(in: rows) else { return }
         let row = rows[p.row], v = row[p.col]
+        if selection != nil { startSelecting(v); return }   // a escolher vários: marca ou desmarca
         keySelection = nil
         // um Short abre no ecrã dos Shorts, com os vizinhos nas setas ↑ ↓ (como ao clicar)
         guard v.isShort else {
@@ -79,6 +80,7 @@ extension Browser {
         case 125: moveSelection(dx: 0, dy: 1)
         case 126: moveSelection(dx: 0, dy: -1)
         case 36, 76: guard keySelection != nil else { return false }; openSelection()
+        case 53 where selection != nil: endSelecting()
         case 53: guard keySelection != nil else { return false }; keySelection = nil
         default: return false
         }

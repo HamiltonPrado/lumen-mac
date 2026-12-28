@@ -12,13 +12,15 @@ struct LiveTests {
 
     @Test("Pesquisa")
     func search() async throws {
-        let videos = try await HomeFeed.fetch(path: "/results?search_query=synthwave", cookie: cookie)
+        let videos = try #require(await HealthReport.gather(atLeast: 10) {
+            try await HomeFeed.fetch(path: "/results?search_query=\($0)", cookie: cookie)
+        }, "a pesquisa não respondeu")
         expectUsable(videos, atLeast: 10, "pesquisa ao vivo")
     }
 
     @Test("Canal")
     func channel() async throws {
-        let load = try await HomeFeed.fetchChannel(path: "/@RickAstleyYT", cookie: cookie)
+        let load = try #require(await HealthReport.again({ try await HomeFeed.fetchChannel(path: "/@RickAstleyYT", cookie: cookie) }, until: { $0.info != nil }), "o canal não respondeu")
         let (info, videos) = (load.info, load.videos)
         let i = try #require(info, "canal sem cabeçalho")
         #expect(load.tabs.contains { $0.name == "videos" }, "sem o separador Vídeos")
@@ -31,7 +33,7 @@ struct LiveTests {
 
     @Test("Página do vídeo")
     func watch() async throws {
-        let (panel, info) = try await CommentsAPI.watchPage(videoId: "dQw4w9WgXcQ")
+        let (panel, info) = try #require(await HealthReport.again({ try await CommentsAPI.watchPage(videoId: "dQw4w9WgXcQ") }, until: { !$0.info.title.isEmpty }), "a página do vídeo não respondeu")
         #expect(info.ownerName == "Rick Astley")
         #expect(!info.description.isEmpty)
         expectReadableStat(info.views, "visualizações do vídeo")
@@ -43,7 +45,7 @@ struct LiveTests {
 
     @Test("Pesquisa de Shorts")
     func shortsSearch() async throws {
-        let page = try await HomeFeed.fetchList(path: SearchFilter(kind: .shorts).resultsPath("iphone"), cookie: cookie)
+        let page = try #require(await HealthReport.again({ try await HomeFeed.fetchList(path: SearchFilter(kind: .shorts).resultsPath("iphone"), cookie: cookie) }, until: { $0.shorts.count >= 10 }), "a pesquisa não respondeu")
         #expect(page.shorts.count >= 10, "só \(page.shorts.count) Shorts")
         #expect(page.shorts.allSatisfy { !$0.title.isEmpty && $0.thumbnail != nil })
         for s in page.shorts { expectReadableStat(s.meta, "visualizações do Short") }
@@ -66,7 +68,7 @@ struct LiveTests {
 
     @Test("Playlist: cabeçalho, vídeos e página seguinte")
     func playlist() async throws {
-        let page = try await HomeFeed.fetchList(path: "/playlist?list=PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI", cookie: cookie)
+        let page = try #require(await HealthReport.again({ try await HomeFeed.fetchList(path: "/playlist?list=PLFgquLnL59alCl_2TQvOiD5Vgm1hCaGSI", cookie: cookie) }, until: { $0.playlist != nil && $0.videos.count >= 50 }), "a playlist não respondeu")
         expectUsable(page.videos, atLeast: 50, "playlist ao vivo")
         #expect(page.next != nil, "sem página seguinte (a playlist tem mais de 100 vídeos)")
         let info = try #require(page.playlist, "playlist sem cabeçalho")
@@ -75,7 +77,7 @@ struct LiveTests {
 
     @Test("Página dos Shorts")
     func shorts() async throws {
-        let root = try await HomeFeed.fetchRoot(path: "/shorts/", cookie: cookie)
+        let root = await HealthReport.again({ try await HomeFeed.fetchRoot(path: "/shorts/", cookie: cookie) }, until: { $0 != nil }) ?? nil
         #expect(root != nil, "página dos Shorts sem dados")
     }
 }

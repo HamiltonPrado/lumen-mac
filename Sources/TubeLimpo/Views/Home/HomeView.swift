@@ -58,7 +58,7 @@ struct HomeView: View {
                     }
                 }
             }
-            .padding(.bottom, 40)
+            .padding(.bottom, browser.selection == nil ? 40 : 100)
         }
         .remembersScroll(key: "home", ready: home.phase == .loaded)
         .scrollIndicators(.automatic)

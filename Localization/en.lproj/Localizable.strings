@@ -747,3 +747,31 @@
 "Grelha" = "Grid";
 "Lista" = "List";
 "Ver em grelha ou em lista" = "View as grid or list";
+
+/* Escolher vários vídeos */
+"Selecionar" = "Select";
+"Tirar da seleção" = "Deselect";
+"Vídeos selecionados" = "Selected videos";
+"Escolhe os vídeos" = "Choose videos";
+"1 selecionado" = "1 selected";
+"%@ selecionados" = "%@ selected";
+"Playlist…" = "Playlist…";
+"Tirar de Ver mais tarde" = "Remove from Watch later";
+"Deixar de selecionar" = "Stop selecting";
+"Deixar de selecionar (Esc)" = "Stop selecting (Esc)";
+"Escolher vários vídeos de uma vez (ou ⌘-clique num vídeo)" = "Choose several videos at once (or ⌘-click a video)";
+"⌘ clique  ·  ⇧ clique" = "⌘ click  ·  ⇧ click";
+"Selecionar vários vídeos (⇧: todos até ali)" = "Select several videos (⇧: everything up to there)";
+"%@ vídeos adicionados à fila" = "%@ videos added to the queue";
+"%@ vídeos guardados em Ver mais tarde" = "%@ videos saved to Watch later";
+"%@ vídeos tirados de «%@»" = "%@ videos removed from “%@”";
+"Tirar 1 vídeo de «%@»?" = "Remove 1 video from “%@”?";
+"Tirar %@ vídeos de «%@»?" = "Remove %@ videos from “%@”?";
+"Saem da tua conta do YouTube, em todos os aparelhos, e não dá para desfazer." = "They are removed from your YouTube account, on all devices, and this can’t be undone.";
+"Não foi possível mudar a playlist. Tenta outra vez." = "Couldn’t change the playlist. Try again.";
+"Só foram mudados %@ de %@. Tenta outra vez." = "Only %@ of %@ were changed. Try again.";
+"Criada «%@» com %@ vídeos" = "Created “%@” with %@ videos";
+"Já tem alguns destes vídeos" = "Already has some of these videos";
+"Já tem estes vídeos" = "Already has these videos";
+"Não tem estes vídeos" = "Doesn’t have these videos";
+"%@ vídeos" = "%@ videos";

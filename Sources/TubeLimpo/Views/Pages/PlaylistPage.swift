@@ -98,13 +98,21 @@ struct PlaylistRow: View {
     let play: () -> Void
     @StateObject private var hover = HoverState()
     private var selected: Bool { browser.keySelection == video.id }
+    private var picking: Bool { browser.selection != nil && browser.canSelectVideos }
+    private var picked: Bool { picking && browser.selection?.contains(video.id) == true }
 
     var body: some View {
-        Button(action: play) {
+        Button { browser.cardClicked(video, open: play) } label: {
             HStack(spacing: 16) {
                 ZStack {
-                    Text("\(number)").monospacedDigit().opacity(hover.on ? 0 : 1)
-                    Image(systemName: "play.fill").opacity(hover.on ? 1 : 0)
+                    if picking {   // o número dá lugar à marca
+                        Image(systemName: picked ? "checkmark.circle.fill" : "circle")
+                            .font(.system(size: 18, weight: .medium))
+                            .foregroundStyle(picked ? Color.accentColor : .secondary)
+                    } else {
+                        Text("\(number)").monospacedDigit().opacity(hover.on ? 0 : 1)
+                        Image(systemName: "play.fill").opacity(hover.on ? 1 : 0)
+                    }
                 }
                 .font(.system(size: 13, weight: .medium))
                 .foregroundStyle(hover.on ? .primary : .secondary)
@@ -134,14 +142,16 @@ struct PlaylistRow: View {
                 }
                 Spacer(minLength: 8)
                 VideoMoreButton(video: video, visible: hover.on)
+                    .opacity(picking ? 0 : 1).allowsHitTesting(!picking)
             }
             .padding(.vertical, 8)
             .padding(.trailing, 12)
-            .background(.primary.opacity(hover.on ? 0.06 : 0), in: .rect(cornerRadius: 12))
+            .background(picked ? Color.accentColor.opacity(0.16) : .primary.opacity(hover.on ? 0.06 : 0), in: .rect(cornerRadius: 12))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.accentColor, lineWidth: selected ? 3 : 0))
             .contentShape(Rectangle())
         }
         .buttonStyle(CardPressStyle())
+        .accessibilityAddTraits(picked ? .isSelected : [])
         .onHover { h in withAnimation(.smooth(duration: 0.15)) { hover.on = h } }
         .contextMenu { VideoMenuItems(video: video) }
         .help(video.title)
@@ -181,6 +191,7 @@ struct PlaylistFilterBar: View {
 
     var body: some View {
         ArrowStrip {
+                SelectButton()
                 menu(filter.order == .list ? L("Ordenar") : filter.order.title, symbol: "arrow.up.arrow.down", on: filter.order != .list) {
                     ForEach(PlaylistFilter.Order.allCases, id: \.self) { o in item(o.title, on: filter.order == o) { set { $0.order = o } } }
                 }

@@ -78,14 +78,12 @@ extension Browser {
 extension Browser {
     func saveToPlaylist(_ v: Video) {
         guard home.loggedIn else { showToast(L("Inicia sessão no YouTube para guardar vídeos")); return }
-        saveTarget = v
+        saveTarget = SaveTarget(videos: [v])
     }
 
     /// Depois de mudar uma playlist: Ver mais tarde e a lista de playlists voltam a ser lidas
     func playlistsChanged(_ id: String?) {
-        if id == "WL", let v = saveTarget {
-            library.setWatchLater(v, !library.isInWatchLater(v.id)); watchLaterVersion += 1
-        }
+        if id == "WL" { watchLaterVersion += 1 }
         pages.invalidate(.list(title: L("Playlists"), path: "/feed/playlists"))
         pages.invalidate(.library)
         pages.invalidate(.list(title: L("Ver mais tarde"), path: "/playlist?list=WL"))

@@ -20,8 +20,12 @@ struct VideoCard: View {
     /// Já visto, numa página de novidades: mais apagado (volta ao normal com o rato por cima)
     private var faded: Bool { dimWatched && video.playlistId == nil && video.watched && !hover.on && !keySelected }
 
+    /// A escolher vários vídeos, e este está marcado
+    private var picking: Bool { browser.selection != nil && browser.canSelectVideos }
+    private var picked: Bool { picking && browser.selection?.contains(video.id) == true }
+
     var body: some View {
-        Button { browser.open(video) } label: {
+        Button { browser.cardClicked(video) { browser.open(video) } } label: {
             VStack(alignment: .leading, spacing: 12) {
                 thumbnail
                 HStack(alignment: .top, spacing: 8) {
@@ -64,13 +68,16 @@ struct VideoCard: View {
                     Spacer(minLength: 0)
                     VideoMoreButton(video: video, visible: hover.on)
                         .padding(.top, -4)
+                        .opacity(picking ? 0 : 1).allowsHitTesting(!picking)
                 }
             }
             .frame(width: width, alignment: .leading)
             .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
             .contentShape(Rectangle())
+            .opacity(picking && !VideoSelection.accepts(video) ? 0.35 : 1)   // Mixes e playlists não se escolhem
         }
         .buttonStyle(CardPressStyle())
+        .accessibilityAddTraits(picked ? .isSelected : [])
         .onHover { h in withAnimation(.smooth(duration: 0.3)) { hover.on = h } }
         .contextMenu { VideoMenuItems(video: video) }
         .help(video.title)
@@ -98,11 +105,13 @@ struct VideoCard: View {
                 if faded { ThumbBadge(text: L("Visto"), icon: "checkmark") }
             }
             .overlay(alignment: .topTrailing) {
-                if removesFromHistory, hover.on || TestMode.flag("SHOWREMOVE") { RemoveFromHistoryButton(video: video).transition(.opacity) }
+                if picking {
+                    if VideoSelection.accepts(video) { SelectionMark(on: picked) }
+                } else if removesFromHistory, hover.on || TestMode.flag("SHOWREMOVE") { RemoveFromHistoryButton(video: video).transition(.opacity) }
             }
             .animation(.smooth(duration: 0.15), value: faded)
             .clipShape(.rect(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.accentColor, lineWidth: keySelected ? 3 : 0))
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.accentColor, lineWidth: keySelected || picked ? 3 : 0))
             .background(alignment: .top) { if isPlaylist { stack } }
             .shadow(color: .black.opacity(hover.on || keySelected ? 0.55 : 0), radius: 20, y: 12)
             .scaleEffect(hover.on || keySelected ? 1.04 : 1, anchor: .center)
@@ -165,7 +174,9 @@ struct OpensChannel: ViewModifier {
                     peek.label($0, path: path, name: video.channel, store: browser.webView.configuration.websiteDataStore)
                 }
                 .pointerStyle(.link)
-                .highPriorityGesture(TapGesture().onEnded { peek.close(); browser.openChannel(path, name: video.channel) })
+                .highPriorityGesture(TapGesture().onEnded { peek.close()
+                    browser.cardClicked(video) { browser.openChannel(path, name: video.channel) }
+                })
                 .popover(isPresented: $peek.open, arrowEdge: .bottom) {
                     ChannelPeekCard(name: video.channel, avatar: video.avatar, path: path, data: peek.data, failed: peek.failed) {
                         peek.close(); browser.openChannel(path, name: video.channel)
