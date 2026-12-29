@@ -50,7 +50,7 @@ extension AdBlock {
             buf: b.length ? Math.round(b.end(b.length - 1)) : 0,
             paused: v.paused, ended: v.ended, vol: vol, muted: muted,
             rate: v.playbackRate, waiting: !v.paused && v.readyState < 3,
-            live: v.duration === Infinity, // NaN = ainda a carregar, não é direto
+            live: v.duration === Infinity || !!ds.tlLive, dvr: ds.tlLive || '', // NaN = ainda a carregar, não é direto
             ad: !!document.querySelector('.ad-showing'),
             air: !!v.webkitCurrentPlaybackTargetIsWireless, airAvail: !!window.__tlAirAvail,
           };
@@ -84,6 +84,7 @@ extension AdBlock {
           /* (com z-index próprio: ao subir, o transform punha-as por trás do vídeo) */
           .ytp-caption-window-container { z-index: 50 !important; transition: transform .25s cubic-bezier(.25,.1,.25,1); }
           .tl-controls .ytp-caption-window-container { transform: translateY(-108px); }
+          .tl-tray .ytp-caption-window-container { transform: translateY(-330px); }
         `;
         (document.head || document.documentElement).appendChild(hideUI);
 

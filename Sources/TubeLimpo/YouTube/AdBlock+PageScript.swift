@@ -120,6 +120,20 @@ extension AdBlock {
           const el = document.documentElement;
           el.dataset.tlVol = String(p.getVolume());
           el.dataset.tlMuted = typeof p.isMuted === 'function' && p.isMuted() ? '1' : '0';
+          // direto: "quanto se pode recuar, atraso em relação à emissão, no momento atual" (segundos)
+          let lv2 = '';
+          try {
+            const d = p.getVideoData();
+            if (d && d.isLive) {
+              const s = p.getProgressState(), dvr = s.allowSeeking !== false && d.allowLiveDvr !== false;
+              const span = Math.max(0, s.seekableEnd - s.seekableStart);
+              // enquanto não começa, a posição é 0 e a conta dava meses de atraso
+              const behind = s.current > 0 ? Math.min(span, Math.max(0, s.seekableEnd - s.current)) : 0;
+              lv2 = [dvr ? Math.round(span) : 0, Math.round(behind * 10) / 10,
+                     s.isAtLiveHead ? 1 : 0].join(',');
+            }
+          } catch (_) {}
+          el.dataset.tlLive = lv2;
         }, 250);
         const emitQuality = () => {
           const p = P();
@@ -163,7 +177,8 @@ extension AdBlock {
               if (has('setPlaybackQualityRange')) p.setPlaybackQualityRange(d.v, d.v);
               setTimeout(emitQuality, 1200); break;
             case 'quality?': emitQuality(); emitCaptions(); break;
-            case 'ui': document.documentElement.classList.toggle('tl-controls', !!d.v); break; // barra da app visível
+            case 'ui': document.documentElement.classList.toggle('tl-controls', !!d.v);   // barra da app visível: as legendas sobem
+              document.documentElement.classList.toggle('tl-tray', d.v === 2); break;
             case 'captions':
               try {
                 if (!d.v) { p.setOption('captions', 'track', {}); if (has('unloadModule')) p.unloadModule('captions'); }
@@ -172,6 +187,9 @@ extension AdBlock {
               setTimeout(() => styleCaptions(capCode), 400);
               setTimeout(emitCaptions, 700); break;
             case 'capstyle': capCode = String(d.v); styleCaptions(capCode); break;
+            case 'behind':   // direto: d.v segundos atrás da emissão (o tempo do <video> não serve: é outra contagem)
+              try { const s = p.getProgressState(); p.seekTo(Math.max(s.seekableStart, s.seekableEnd - d.v), true); } catch (_) {}
+              break;
             case 'live':
               try { has('seekTo') && p.seekTo(has('getDuration') ? p.getDuration() : 1e9, true); }
               catch (_) { if (v && v.seekable.length) v.currentTime = v.seekable.end(v.seekable.length - 1); }
@@ -181,7 +199,7 @@ extension AdBlock {
         // "A tocar" do sistema (criado pelo WebKit): ±10 s e "seguinte" vão para a lista "A seguir" da app.
         // Volta a aplicar quando o vídeo começa, porque o leitor do YouTube pode substituir as ações.
         const setupSession = () => {
-          if (!('mediaSession' in navigator)) return;
+          if (window.__tlPreview || !('mediaSession' in navigator)) return;
           const ms = navigator.mediaSession;
           const act = (a, h) => { try { ms.setActionHandler(a, h); } catch (_) {} };
           act('seekbackward', (d) => { const x = V(); if (x) x.currentTime = Math.max(0, x.currentTime - ((d && d.seekOffset) || 10)); });
@@ -195,6 +213,8 @@ extension AdBlock {
 
         setTimeout(() => { emitQuality(); emitCaptions(); }, 2500);
         setTimeout(() => { emitQuality(); emitCaptions(); }, 6000);
+        // com um arranque lento, aos 6 s ainda não havia lista de qualidades: pede-se outra vez quando começa mesmo
+        document.addEventListener('playing', () => setTimeout(() => { emitQuality(); emitCaptions(); }, 800), { capture: true, once: true });
       }
 
       const origParse = JSON.parse;

@@ -33,6 +33,7 @@ struct ContentView: View {
             let fs = light && browser.playerFullscreen
             let theater = (theaterOn || TestMode.flag("THEATER")) && !browser.shortsMode
             let layout = LightLayout(size: geo.size, fullscreen: fs, theater: theater)
+            let chatWidth = min(LightLayout.sideWidth, geo.size.width * 0.4)   // em ecrã inteiro, por cima do vídeo
             let shortsUI = light && !fs && browser.shortsMode
             let shortSize = ShortsLayout.playerSize(in: geo.size)
             let miniMax = max(MiniPlayerOverlay.minWidth, min(720, geo.size.width * 0.55, (geo.size.height - 120) * 16 / 9))
@@ -42,7 +43,7 @@ struct ContentView: View {
             ZStack(alignment: .top) {
                 // Uma só WebView, sempre no mesmo sítio da hierarquia: no ecrã de vídeo encolhe para
                 // o tamanho do leitor (com os controlos da app por cima); nas páginas do YouTube ocupa tudo.
-                HStack(alignment: .top, spacing: 24) {
+                HStack(alignment: .top, spacing: fs ? 0 : 24) {
                     VStack(alignment: .leading, spacing: 0) {
                         WebView(webView: browser.webView)
                             .id(browser.webGeneration) // troca de WKWebView quando a memória é libertada
@@ -54,7 +55,7 @@ struct ContentView: View {
                             .allowsHitTesting(!browser.nativeVisible && !light && !mini) // leitor: os cliques são da app
                             .overlay {
                                 if shortsUI { ShortsOverlay(player: browser.player, shorts: browser.shorts) }
-                                else if light { PlayerOverlay(player: browser.player) }
+                                else if light { PlayerOverlay(player: browser.player, chatInset: fs && browser.liveChatShown ? chatWidth : 0) }
                                 else if mini { MiniPlayerOverlay(player: browser.player, maxWidth: miniMax) }
                             }
                             .background(.black)
@@ -95,9 +96,12 @@ struct ContentView: View {
                     if shortsUI, let v = browser.lightVideo {
                         ShortsSidePanel(shorts: browser.shorts, video: v, height: shortSize.height, width: ShortsLayout.panelWidth(in: geo.size))
                             .transition(.opacity)
-                    } else if light && layout.wide && !fs && browser.isLiveNow && browser.showLiveChat, let v = browser.lightVideo {
-                        LiveChatColumn(videoId: v.id)
-                            .padding(.top, 16)
+                    } else if light && (layout.wide || fs) && browser.liveChatShown, let v = browser.lightVideo {
+                        // o mesmo sítio na janela e em ecrã inteiro: o chat não recarrega ao mudar (só no tema claro)
+                        LiveChatColumn(videoId: v.id, replay: browser.isLiveNow ? nil : browser.chatReplay, width: fs ? chatWidth : LightLayout.sideWidth,
+                                       height: fs ? geo.size.height * 0.7 : nil, fullscreen: fs)
+                            .padding(.top, fs ? 0 : 16)
+                            .padding(.leading, fs ? -chatWidth : 0)   // não ocupa espaço: flutua sobre o vídeo
                             .transition(.opacity)
                     } else if light && layout.wide && !fs && browser.inMix {
                         // Mix: todas as músicas, a atual destacada
@@ -108,8 +112,8 @@ struct ContentView: View {
                             .transition(.opacity)
                     } else if light && layout.wide && !fs && !next.isEmpty {
                         VStack(alignment: .leading, spacing: 8) {
-                            if browser.isLiveNow {   // chat escondido: botão para o voltar a mostrar
-                                Button("Mostrar chat em direto", systemImage: "bubble.left.and.bubble.right") { browser.setLiveChatVisible(true) }
+                            if browser.hasChat {   // chat escondido: botão para o voltar a mostrar
+                                Button(browser.isLiveNow ? L("Mostrar chat em direto") : L("Mostrar o chat"), systemImage: "bubble.left.and.bubble.right") { browser.setLiveChatVisible(true) }
                                     .buttonStyle(.bordered)
                                     .padding(.horizontal, 8)
                             }
@@ -341,6 +345,7 @@ struct ContentView: View {
         .sheet(item: $browser.saveTarget) { t in
             SaveToPlaylistView(videos: t.videos).environmentObject(browser)
         }
+        .onChange(of: browser.musicShown) { browser.pictureHiddenChanged() }
         .onChange(of: browser.query) { suggest.update(browser.query, library: browser.library) }
         .onChange(of: browser.focusSearch) { if browser.focusSearch { suggest.update(browser.query, library: browser.library) } }
         .onSubmit(of: .search) { suggest.clear(); browser.search(browser.query) }

@@ -22,6 +22,7 @@ extension Browser {
         // (e o aspeto das legendas, para não mudarem de tamanho a meio)
         captionStyleSent = CaptionStyle.code
         playerSerial += 1
+        startedHidden = pictureHidden
         let options = "tl;q=\(startQuality ?? "");c=\(captionStyleSent);n=\(playerSerial)"
         let html = """
         <!doctype html><html><head><meta charset="utf-8">
@@ -38,7 +39,7 @@ extension Browser {
 
     /// A qualidade com que o vídeo deve começar (nil = automática)
     var startQuality: String? {
-        if audioOnly { return "tiny" }   // só áudio: a imagem mais leve possível
+        if pictureHidden { return "tiny" }   // só áudio ou modo música: a imagem mais leve possível
         let pref = UserDefaults.standard.string(forKey: Pref.preferredQuality) ?? "auto"
         // Baixo consumo: no máximo 720p (menos descodificação e menos rede)
         if ProcessInfo.processInfo.isLowPowerModeEnabled, !["tiny", "small", "medium", "large", "hd720"].contains(pref) { return "hd720" }
@@ -176,11 +177,20 @@ extension Browser: WKScriptMessageHandler {
             }
             if isCastingYouTube, !player.paused { playerCommand("pause") }   // a ver na TV: o Mac fica calado
             if player.live, let id = lightVideo?.id, liveVideoId != id { liveVideoId = id }
+            if player.live, let id = lightVideo?.id, pendingResume != nil || ResumeStore.has(id) {
+                // antes de se saber que era um direto, guardava-se uma posição, e da vez seguinte abria horas atrás
+                ResumeStore.forget(id)
+                pendingResume = nil
+            }
+            // abriu numa posição antiga: vai para o direto, e repete até lá chegar (logo ao abrir, o leitor ignora o pedido)
+            if player.live, startedAtResume, player.liveWindow > 0, Date() >= player.liveHeldUntil {
+                if player.atLive { startedAtResume = false } else { goLive() }
+            }
             repeatSectionIfNeeded()
             skipSegmentIfNeeded()
             checkSleepTimer()
             applyChannelRateIfNeeded()
-            if let v = lightVideo, !player.live, player.duration > 0, !isCastingYouTube {
+            if let v = lightVideo, !player.live, liveVideoId != v.id, player.duration > 0, !isCastingYouTube {
                 if pendingResume == nil, let f = pendingResumeFraction {   // progresso do YouTube → segundos
                     pendingResumeFraction = nil
                     let t = f * player.duration
@@ -233,10 +243,12 @@ extension Browser: WKScriptMessageHandler {
             let first = player.qualities.isEmpty
             player.applyQuality(q)
             // já devia ter começado na qualidade certa: só se pede outra vez se não for a que está
-            if first, let want = startQuality, !player.qualities.isEmpty {
+            if first, startedHidden, !pictureHidden, !player.qualities.isEmpty {
+                restorePicture()   // destapou-se antes de haver lista de qualidades
+            } else if first, let want = startQuality, !player.qualities.isEmpty {
                 let order = Self.qualityOrder, cap = order.firstIndex(of: want) ?? order.count
                 // a melhor disponível que não passe da preferida
-                let pick = player.qualities.first { (order.firstIndex(of: $0) ?? 0) <= cap } ?? (audioOnly ? lowestQuality : nil)
+                let pick = player.qualities.first { (order.firstIndex(of: $0) ?? 0) <= cap } ?? (pictureHidden ? lowestQuality : nil)
                 TestMode.log("QUALIDADE pedida=\(want) escolhida=\(pick ?? "-") atual=\(player.quality)")
                 if let pick, pick != player.quality { setQuality(pick) }
             }

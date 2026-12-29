@@ -30,11 +30,11 @@ struct WatchBelowPlayer: View {
                           showUpNextRow: showUpNextRow && !side && !mixInline, showDescription: !split)
                 if mixInline { MixListSection() }
                 // sem coluna ao lado: o chat do direto fica aqui, antes dos comentários
-                if !sideColumnShown && browser.isLiveNow {
-                    if browser.showLiveChat {
-                        LiveChatColumn(videoId: video.id, width: nil, height: 440)
+                if !sideColumnShown && browser.hasChat {
+                    if browser.liveChatShown {
+                        LiveChatColumn(videoId: video.id, replay: browser.isLiveNow ? nil : browser.chatReplay, width: nil, height: 440)
                     } else {
-                        Button("Mostrar chat em direto", systemImage: "bubble.left.and.bubble.right") { browser.setLiveChatVisible(true) }
+                        Button(browser.isLiveNow ? L("Mostrar chat em direto") : L("Mostrar o chat"), systemImage: "bubble.left.and.bubble.right") { browser.setLiveChatVisible(true) }
                             .buttonStyle(.bordered)
                     }
                 }

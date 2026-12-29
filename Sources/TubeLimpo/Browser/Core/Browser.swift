@@ -137,10 +137,16 @@ final class Browser: NSObject, ObservableObject {
     /// Ecrã dos Shorts: leitor vertical ao centro, ↑ ↓ mudam de Short (Playback/Browser+Shorts.swift)
     @Published var shortsMode = false
     /// Leitor em ecrã inteiro (janela em full screen, só o vídeo)
-    @Published var playerFullscreen = false
+    @Published var playerFullscreen = false { didSet { if !playerFullscreen, trayChoice != nil { trayChoice = nil } } }
+    /// Fila "A seguir" aberta em ecrã inteiro: o vídeo escolhido (nil = fechada)
+    @Published var trayChoice: Int?
     /// Vídeo que já se viu estar em direto (o estado do leitor oscila; isto não)
     @Published var liveVideoId: String?
     /// Chat dos diretos visível na coluna da direita (guardado nas definições)
+    @Published var fullscreenChat = TestMode.defaults.object(forKey: Pref.fullscreenChat) as? Bool
+    /// Chat gravado do vídeo aberto (uma repetição de um direto), e se se quer vê-lo
+    @Published var chatReplay: String?
+    @Published var showReplayChat = TestMode.defaults.object(forKey: Pref.replayChat) as? Bool ?? true
     @Published var showLiveChat = UserDefaults.standard.object(forKey: Pref.showLiveChat) as? Bool ?? true
     /// Só áudio: esconde a imagem e pede a qualidade mais baixa (música e podcasts). Vale para a sessão.
     @Published var audioOnly = false
@@ -151,6 +157,10 @@ final class Browser: NSObject, ObservableObject {
     @Published var couchFocus = CouchFocus()
     var couchOwnsFullscreen = false
     var qualityBeforeAudio: String?
+    /// A qualidade foi baixada porque a imagem está tapada
+    var pictureSaving = false
+    /// Este vídeo começou com a imagem tapada (e por isso na qualidade mais baixa)
+    var startedHidden = false
     /// Partes do SponsorBlock já saltadas neste vídeo (cada uma só uma vez: voltar atrás deixa ver)
     var skippedSegments = Set<String>()
     // temporizador para dormir e velocidade por canal
@@ -268,6 +278,8 @@ final class Browser: NSObject, ObservableObject {
     @Published var resumedFrom: Double?
     /// O vídeo aberto não se pode ver (motivo do YouTube); mostra um aviso por cima do leitor
     @Published var unplayable: String?
+    /// Ainda não começou: a hora marcada
+    @Published var startsAt: Date?
     /// Sobe a cada atalho de teclado no leitor: os controlos aparecem por um instante
     @Published var controlsPing = 0
     /// Próximo vídeo mostrado no cartão final, e a contagem (nil = sem contagem: escolhe-se)
@@ -320,6 +332,7 @@ final class Browser: NSObject, ObservableObject {
         attach(webView)
         installPlayerKeys()
         if !TestMode.isOn || TestMode.flag("NOTIFY") { NewVideoNotifier.shared.start(self) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { Reminders.shared.refresh() }
         comments.$info
             .receive(on: RunLoop.main)
             .sink { [weak self] info in self?.enrich(with: info) }
@@ -342,7 +355,7 @@ final class Browser: NSObject, ObservableObject {
             forIdentifier: "tubelimpo-rules", encodedContentRuleList: AdBlock.networkRules
         ) { [weak self] list, error in
             guard let self else { return }
-            if let list, !TestMode.flag("NORULES") { self.ruleList = list; self.config.userContentController.add(list) }
+            if let list, !TestMode.flag("NORULES") { self.ruleList = list; HoverPlayer.shared.rules = list; self.config.userContentController.add(list) }
             if let error { NSLog("Lumen: regras falharam: \(error)") }
             #if LUMEN_TESTS
             if let test = TestMode.value("URL") { self.startSelfTest(test); return }

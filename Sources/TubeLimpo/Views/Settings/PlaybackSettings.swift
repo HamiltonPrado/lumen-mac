@@ -9,6 +9,7 @@ struct PlaybackSettings: View {
     @AppStorage(Pref.captionBackground, store: TestMode.defaults) private var captionBackground = "youtube"
     @AppStorage(Pref.miniPlayer) private var miniPlayer = true
     @AppStorage(Pref.videoTint, store: TestMode.defaults) private var videoTint = true
+    @AppStorage(Pref.hoverVideo, store: TestMode.defaults) private var hoverVideo = true
 
     var body: some View {
         Form {
@@ -21,6 +22,7 @@ struct PlaybackSettings: View {
                     Text("Cor do vídeo no fundo")
                     Text("A página do vídeo ganha um tom suave da miniatura.")
                 }
+                Toggle("Pré-visualizar vídeos ao parar o rato", isOn: $hoverVideo)
             } header: {
                 SettingsHeader(title: "Leitor", symbol: "play.rectangle.fill", color: .green)
             }

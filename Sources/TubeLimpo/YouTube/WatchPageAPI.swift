@@ -40,6 +40,10 @@ struct WatchInfo: Sendable {
     var storyboard: Storyboard?
     /// O YouTube não deixa ver este vídeo (só para apoiantes, privado, bloqueado no país…): o motivo
     var unplayableReason: String?
+    /// Estreia ou direto marcado: a hora a que começa (só enquanto não começou)
+    var startsAt: Date?
+    /// Direto que já acabou e tem o chat gravado: o código para o abrir
+    var chatReplay: String?
 
     /// Descrição com links: sites abrem no navegador; tempos saltam no vídeo; canais abrem a página nativa.
     var attributedDescription: AttributedString {
@@ -85,6 +89,7 @@ enum CommentsAPI {
         var info = parseInfo(root, videoId: videoId)
         info.storyboard = Storyboard.from(html: html)
         info.unplayableReason = unplayableReason(html)
+        info.startsAt = startsAt(html)
         let version = html.range(of: #""INNERTUBE_CONTEXT_CLIENT_VERSION":"([^"]+)""#, options: .regularExpression)
             .map { String(html[$0]).components(separatedBy: "\"")[3] } ?? "2.20261125.00.00"
         // painel "Comentários": contagem e opções de ordenação (cada uma com o seu token)
@@ -122,9 +127,20 @@ enum CommentsAPI {
         return L("O YouTube não deixa ver este vídeo aqui.")
     }
 
+    /// "liveBroadcastDetails": {"isLiveNow":false,"startTimestamp":"2027-01-07T01:00:00+00:00"}, só em vídeos por começar
+    static func startsAt(_ html: String) -> Date? {
+        guard html.contains(#""isUpcoming":true"#),
+              let m = html.firstMatch(of: #/"liveBroadcastDetails":\{[^}]*"startTimestamp":"([^"]+)"/#) else { return nil }
+        return ISO8601DateFormatter().date(from: String(m.1))
+    }
+
     private static func parseInfo(_ root: Any, videoId: String) -> WatchInfo {
         var w = WatchInfo()
         w.videoId = videoId
+        if let bar = J.first("conversationBar", in: root), let chat = J.first("liveChatRenderer", in: bar) as? [String: Any],
+           chat["isReplay"] as? Bool == true {
+            w.chatReplay = J.first("continuation", in: chat["continuations"] ?? [:]) as? String
+        }
         // dono do vídeo (nome, avatar, subscritores, link)
         if let o = J.first("videoOwnerRenderer", in: root) as? [String: Any] {
             w.ownerName = J.runs(o["title"])

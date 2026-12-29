@@ -141,7 +141,8 @@ extension Browser {
         if let startAt { pendingResume = startAt; pendingResumeFraction = nil }
         lastSavedTime = 0
         resumedFrom = nil
-        unplayable = nil
+        if trayChoice != nil { trayChoice = nil }
+        unplayable = nil; startsAt = nil; chatReplay = nil
         comments.load(videoId: v.id, playlistId: queueListId)
         actions.load(videoId: v.id, store: webView.configuration.websiteDataStore)
         loadSegments(for: v.id)
@@ -160,7 +161,8 @@ extension Browser {
     func markUnplayable(_ reason: String, id: String) {
         withAnimation(.smooth(duration: 0.2)) { unplayable = reason }
         TestMode.log("UNPLAYABLE \(id): \(reason.prefix(60))")
-        guard shortsMode || inMix || !userQueue.isEmpty else { return }
+        // (uma estreia fica à vista mesmo com fila: é ali que se marca o lembrete)
+        guard shortsMode || inMix || !userQueue.isEmpty && startsAt == nil else { return }
         showToast(L("Vídeo indisponível: a passar ao seguinte"))
         DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
             guard let self, self.lightVideo?.id == id, self.unplayable != nil, self.player.duration == 0 else { return }
@@ -171,6 +173,8 @@ extension Browser {
     /// Quando a página do vídeo chega: título e dono reais (com link para o canal) e, num Mix, as músicas.
     func enrich(with info: WatchInfo) {
         guard let cur = lightVideo, cur.id == info.videoId else { return }
+        startsAt = info.startsAt
+        if chatReplay != info.chatReplay { withAnimation(.smooth(duration: 0.25)) { chatReplay = info.chatReplay } }
         if let reason = info.unplayableReason, player.duration == 0 { markUnplayable(reason, id: cur.id) }
         if queueListId != nil, queue.isEmpty, !info.playlist.isEmpty {
             withAnimation(.smooth(duration: 0.25)) { queue = info.playlist; queueTitle = info.playlistTitle }

@@ -32,6 +32,17 @@ final class PlayerState: ObservableObject {
     @Published var quality = ""
     /// Emissão em direto (sem duração fixa)
     @Published var live = false
+    /// Direto: segundos que se pode recuar (0 = o canal não deixa) e atraso em relação à emissão
+    @Published var liveWindow = 0.0
+    @Published var liveBehind = 0.0
+    @Published private var atLiveHead = true
+    private var rewound = false   // foi a pessoa que recuou
+    /// Uma emissão em direto anda sempre atrasada (às vezes 20 ou 30 s, quando carrega): só conta como atraso
+    /// se for grande, ou se foi pedido
+    var atLive: Bool { atLiveHead || liveBehind < (rewound ? 12 : 45) }
+    var canRewindLive: Bool { live && liveWindow >= 30 }
+    /// Até quando ignorar o atraso que vem da página (acabou de se saltar)
+    var liveHeldUntil = Date.distantPast
     private var liveFromVideo = false   // duração infinita no <video>
     private var liveFromAPI = false     // o leitor do YouTube diz que é direto
     /// Legendas disponíveis (código, nome) e a ativa ("" = desligadas)
@@ -65,7 +76,7 @@ final class PlayerState: ObservableObject {
 
     func reset() {
         time = 0; duration = 0; buffered = 0; paused = true; ended = false; waiting = false
-        qualities = []; quality = ""; live = false; liveFromVideo = false; liveFromAPI = false; captionTracks = []; caption = ""; segments = []; storyboard = nil
+        qualities = []; quality = ""; live = false; liveFromVideo = false; liveFromAPI = false; liveWindow = 0; liveBehind = 0; atLiveHead = true; rewound = false; captionTracks = []; caption = ""; segments = []; storyboard = nil
         loopStart = nil; loopEnd = nil
     }
 
@@ -85,8 +96,25 @@ final class PlayerState: ObservableObject {
         // o tempo andou um pouco (um salto não conta: a imagem desse ponto ainda não chegou)
         if !started, !paused, !waiting, time > before, time - before < 2 { started = true; starting = false; TestMode.log("COMEÇOU t=\(time)") }
         if let v = d["live"] as? Bool { liveFromVideo = v; live = liveFromVideo || liveFromAPI }
+        if let v = d["dvr"] as? String { applyLive(v) }
         if let v = d["air"] as? Bool, v != airplayActive { airplayActive = v }
         if let v = d["airAvail"] as? Bool, v != airplayAvailable { airplayAvailable = v }
+    }
+
+    /// "43186,12.4,0": janela, atraso, está no momento atual
+    func applyLive(_ s: String) {
+        let p = s.split(separator: ",").compactMap { Double($0) }.filter(\.isFinite)
+        guard p.count == 3 else { return }
+        if liveWindow != p[0] { liveWindow = max(0, p[0]) }
+        guard !scrubbing, Date() >= liveHeldUntil else { return }
+        if liveBehind != p[1] { liveBehind = max(0, p[1]) }
+        if atLiveHead != (p[2] == 1) { atLiveHead = p[2] == 1 }
+    }
+
+    /// Resposta imediata a um salto num direto
+    func holdLive(behind: Double) {
+        liveBehind = behind; atLiveHead = behind < 1; rewound = behind >= 1
+        liveHeldUntil = Date().addingTimeInterval(1.5)
     }
 
     func applyCaptions(_ json: String) {

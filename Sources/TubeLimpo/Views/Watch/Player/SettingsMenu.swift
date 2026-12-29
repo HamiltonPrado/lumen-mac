@@ -56,6 +56,13 @@ struct SettingsMenu: View {
             sub.addItem(submenuItem(L("Fundo"), symbol: "rectangle.fill", detail: L(CaptionStyle.background.title), back))
             menu.addItem(submenuItem(L("Legendas"), symbol: "captions.bubble", detail: p.captionTracks.first { $0.code == p.caption }?.name ?? "Desligadas", sub))
         }
+        if b.hasChat {
+            let sub = NSMenu()
+            for s in ChatTextSize.allCases {
+                sub.addItem(ClosureItem(L(s.title), checked: ChatTextSize.current == s) { TestMode.defaults.set(s.rawValue, forKey: Pref.chatTextSize) })
+            }
+            menu.addItem(submenuItem(L("Letras do chat"), symbol: "textformat.size", detail: L(ChatTextSize.current.title), sub))
+        }
         if !p.live {
             let sub = NSMenu()
             for r in Browser.rates {

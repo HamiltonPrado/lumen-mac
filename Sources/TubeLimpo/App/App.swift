@@ -24,6 +24,7 @@ struct TubeLimpoApp: App {
                 // links lumen:// vão para a janela que já existe (sem isto o SwiftUI abre outra)
                 .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
                 .frame(minWidth: 760, minHeight: 480)
+                .appAccent()
                 .onAppear { Appearance.apply() }
         }
         .defaultSize(width: 1380, height: 880)
@@ -87,7 +88,7 @@ struct TubeLimpoApp: App {
 
         // controlo na barra de menus, só com um vídeo aberto
         MenuBarExtra(isInserted: Binding(get: { menuBarPlayer && browser.lightVideo != nil }, set: { _ in })) {
-            MenuBarPlayer(player: browser.player).environmentObject(browser)
+            MenuBarPlayer(player: browser.player).environmentObject(browser).appAccent()
         } label: {
             MenuBarIcon(player: browser.player)
         }
@@ -97,6 +98,7 @@ struct TubeLimpoApp: App {
             SettingsView()
                 .environmentObject(browser)
                 .environmentObject(background)
+                .appAccent()
                 .onAppear { Appearance.apply() }
         }
     }

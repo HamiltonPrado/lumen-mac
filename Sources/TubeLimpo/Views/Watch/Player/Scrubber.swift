@@ -149,6 +149,74 @@ extension Scrubber {
     }
 }
 
+/// Barra de tempo de um direto: a ponta direita é o momento atual da emissão, a esquerda o mais longe que se pode recuar.
+struct LiveScrubber: View {
+    @ObservedObject var player: PlayerState
+    @ObservedObject var ui: OverlayUI
+    /// Segundos atrás da emissão
+    let onSeek: (Double) -> Void
+    @StateObject private var drag = DragState()
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = max(1, geo.size.width)
+            let window = max(player.liveWindow, 1)
+            let progress = drag.value ?? (player.atLive ? 1 : 1 - min(1, player.liveBehind / window))
+            let active = drag.value != nil || ui.scrubHover != nil
+            let barH: CGFloat = active ? 6 : 4
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.25)).frame(height: barH)
+                Capsule().fill(player.atLive && drag.value == nil ? Color.red : .white).frame(width: w * progress, height: barH)
+            }
+            .frame(width: w, height: barH, alignment: .leading)
+            .overlay(alignment: .leading) {
+                Circle().fill(.white).frame(width: 14, height: 14)
+                    .offset(x: min(w - 14, max(0, w * progress - 7)))
+                    .opacity(active ? 1 : 0)
+                    .allowsHitTesting(false)
+            }
+            .overlay(alignment: .leading) {
+                if let h = drag.value ?? ui.scrubHover {
+                    let behind = (1 - h) * window
+                    Text(behind < 15 ? L("Direto") : "−" + PlayerState.clock(behind))
+                        .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(.black.opacity(0.55), in: Capsule())
+                        .background(.ultraThinMaterial, in: Capsule())
+                        .foregroundStyle(.white)
+                        .fixedSize()
+                        .offset(x: min(max(0, w * h - 24), max(0, w - 64)), y: -20)
+                }
+            }
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .onContinuousHover { phase in
+                if case .active(let p) = phase { ui.scrubHover = min(1, max(0, p.x / w)) } else { ui.scrubHover = nil }
+            }
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { g in player.scrubbing = true; drag.value = min(1, max(0, g.location.x / w)) }
+                .onEnded { g in
+                    player.scrubbing = false
+                    drag.value = nil
+                    onSeek((1 - min(1, max(0, g.location.x / w))) * window)
+                })
+            .animation(.smooth(duration: 0.15), value: active)
+        }
+        .frame(height: 16)
+        .help("Arrasta para recuar no direto")
+        .accessibilityElement()
+        .accessibilityLabel("Posição no direto")
+        .accessibilityValue(player.atLive ? L("No momento atual") : L("%@ atrás do direto", PlayerState.spoken(player.liveBehind)))
+        .accessibilityAdjustableAction { dir in
+            switch dir {
+            case .increment: onSeek(player.liveBehind - 10)
+            case .decrement: onSeek(player.liveBehind + 10)
+            @unknown default: break
+            }
+        }
+    }
+}
+
 final class DragState: ObservableObject { @Published var value: Double? }
 
 /// Um fotograma da folha de miniaturas: a folha inteira, deslocada e recortada no fotograma certo.

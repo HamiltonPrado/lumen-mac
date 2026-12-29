@@ -22,6 +22,11 @@ struct Video: Identifiable, Hashable, Sendable {
     var day: String? = nil
     var removeToken: String? = nil
 
+    /// Estreia ou direto marcado, ainda por começar (a etiqueta vem na língua pedida ao YouTube)
+    var isUpcoming: Bool {
+        badge.map { ["brevemente", "em breve", "upcoming", "próximamente", "à venir"].contains($0.lowercased()) } ?? false
+    }
+
     var watchURL: URL {
         var s = "https://www.youtube.com/watch?v=\(id)"
         if let playlistId { s += "&list=\(playlistId)" }

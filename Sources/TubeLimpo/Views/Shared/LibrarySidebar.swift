@@ -113,7 +113,7 @@ struct LibrarySidebar: View {
             Text(c.name)
             Spacer(minLength: 4)
             if c.hasNew {
-                Circle().fill(Color.blue).frame(width: 6, height: 6)
+                Circle().fill(Color.accentColor).frame(width: 6, height: 6)
                     .accessibilityLabel("Vídeos novos")
             }
         }

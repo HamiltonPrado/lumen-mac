@@ -18,7 +18,19 @@ extension Browser {
     }
 
     func setCaptions(_ code: String) { player.caption = code; playerCommand("captions", nil, code) }
-    func goLive() { playerCommand("live") }
+    func goLive() {
+        player.holdLive(behind: 0)
+        playerCommand("live")
+        if player.paused { playerCommand("play") }
+    }
+    /// Direto: vai para `s` segundos atrás da emissão (só se o canal deixar recuar)
+    func seekLive(behind s: Double) {
+        guard player.canRewindLive else { return }
+        let b = min(max(0, s), player.liveWindow - 5)   // o início da janela está sempre a fugir
+        if b < 5 { goLive(); return }
+        player.holdLive(behind: b)
+        playerCommand("behind", b)
+    }
 
     /// "Recomeçar" no aviso de retoma
     func restartFromBeginning() {
@@ -52,6 +64,7 @@ extension Browser {
         player.paused.toggle() // resposta imediata; o estado real chega a seguir
     }
     func seek(to t: Double) {
+        guard !player.live else { return }   // nos diretos o tempo do vídeo não é o da emissão: ver seekLive
         let v = max(0, min(t, player.duration > 0 ? player.duration - 0.5 : t))
         player.time = v
         if player.paused, player.duration > 0 { player.started = true }   // em pausa: mostra a imagem do ponto escolhido
@@ -60,6 +73,7 @@ extension Browser {
     }
     func seek(by d: Double) {
         if isCastingYouTube { castSeek(by: d); return }
+        if player.live { seekLive(behind: player.liveBehind - d); return }
         seek(to: player.time + d)
     }
     /// Um passo de volume (setas ↑ ↓), no Mac ou na TV
@@ -111,7 +125,8 @@ extension Browser {
         }
     }
 
-    func showUpcoming(countdown counting: Bool) {
+    func showUpcoming(countdown automatic: Bool) {
+        let counting = automatic && trayChoice == nil   // com a fila "A seguir" aberta, espera-se pela escolha
         guard let next = nextVideo else { return }
         withAnimation(.smooth(duration: 0.3)) { upcoming = next; countdown = counting ? 5 : nil }
         AccessibilityNotification.Announcement(counting ? L("A seguir em 5 segundos: %@", next.title) : L("A seguir: %@", next.title)).post()
@@ -144,7 +159,7 @@ extension Browser {
     /// (ou, num Mix, à música anterior).
     func playPrevious() {
         if isCastingYouTube, castTime > 5 || lightVideo == nil || !hasPrevious { castSeek(to: 0); return }
-        if player.time > 5 || (playedStack.isEmpty && previousInMix == nil) { seek(to: 0); return }
+        if player.time > 5 && !player.live || (playedStack.isEmpty && previousInMix == nil) { seek(to: 0); return }
         if let prev = previousInMix ?? playedStack.popLast() {
             if previousInMix?.id == prev.id, playedStack.last?.id == prev.id { playedStack.removeLast() }
             goingBack = true

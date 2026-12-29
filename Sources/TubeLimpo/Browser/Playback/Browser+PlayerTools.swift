@@ -10,6 +10,7 @@ extension Browser {
 
     /// 0–9: salta para 0 %, 10 % … 90 % do vídeo
     func seek(tenths n: Int) {
+        if player.live, !isCastingYouTube, (0...9).contains(n) { seekLive(behind: player.liveWindow * (1 - Double(n) / 10)); return }
         let duration = isCastingYouTube ? castState.duration : player.duration
         guard !player.live, duration > 0, (0...9).contains(n) else { return }
         let t = duration * Double(n) / 10
@@ -18,7 +19,7 @@ extension Browser {
 
     /// Salta para um momento, no Mac ou na TV (capítulos, tempos na descrição e nos comentários)
     func jump(to t: Double) {
-        if isCastingYouTube { castSeek(to: t) } else { seek(to: t); playerCommand("play") }
+        if isCastingYouTube { castSeek(to: t) } else if !player.live { seek(to: t); playerCommand("play") }
     }
 
     /// < e >: velocidade anterior / seguinte

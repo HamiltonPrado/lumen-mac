@@ -39,9 +39,9 @@ struct MenuBarPlayer: View {
 
                 HStack(spacing: 4) {
                     control("backward.end.fill", "Anterior", enabled: browser.hasPrevious || player.time > 5) { browser.playPrevious() }
-                    control("gobackward.10", "Recuar 10 segundos", enabled: !player.live) { browser.seek(by: -10) }
+                    control("gobackward.10", "Recuar 10 segundos", enabled: !player.live || player.canRewindLive) { browser.seek(by: -10) }
                     control(player.paused ? "play.fill" : "pause.fill", player.paused ? "Reproduzir" : "Pausar", big: true) { browser.togglePlay() }
-                    control("goforward.10", "Avançar 10 segundos", enabled: !player.live) { browser.seek(by: 10) }
+                    control("goforward.10", "Avançar 10 segundos", enabled: !player.live || !player.atLive && player.canRewindLive) { browser.seek(by: 10) }
                     control("forward.end.fill", "Seguinte", enabled: browser.nextVideo != nil) { browser.playNext() }
                 }
                 .frame(maxWidth: .infinity)

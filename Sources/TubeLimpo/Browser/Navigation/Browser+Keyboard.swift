@@ -8,8 +8,8 @@ extension Browser {
     /// Sem isto, depois de pesquisar e abrir um vídeo, o espaço ia para a pesquisa e não pausava.
     func releaseTextFocus() {
         if focusSearch { focusSearch = false }
-        guard let w = webView.window, w.firstResponder is NSTextView else { return }
-        w.makeFirstResponder(nil)
+        guard let w = webView.window, w.firstResponder is NSTextView || w.firstResponder is LiveChatWeb else { return }
+        if let chat = w.firstResponder as? LiveChatWeb { chat.stopTyping() } else { w.makeFirstResponder(nil) }
     }
 
     /// Atalhos de teclado do leitor (só no ecrã de vídeo e fora do campo de pesquisa).
@@ -21,6 +21,11 @@ extension Browser {
             if let self, let main = self.webView.window {
                 if let w = e.window ?? NSApp.keyWindow, w !== main { return e }
                 if main.attachedSheet != nil { return e }
+                // a escrever no chat do direto: as letras são do chat (um "f" saía do ecrã inteiro); Esc devolve o teclado ao leitor
+                if let chat = main.firstResponder as? LiveChatWeb, chat.typing {
+                    if e.keyCode == 53 { chat.stopTyping(); return nil }
+                    return e
+                }
             }
             if let self, e.modifierFlags.intersection([.command, .control, .option, .shift]).isEmpty,
                !(NSApp.keyWindow?.firstResponder is NSTextView), self.handleCouchKey(e.keyCode) { return nil }
@@ -49,6 +54,7 @@ extension Browser {
                 default: break
                 }
             }
+            if !e.modifierFlags.contains(.shift), self.handleTrayKey(e.keyCode) { return nil }
             self.controlsPing += 1
             switch e.keyCode {
             case 49: self.togglePlay()                                   // espaço
@@ -71,6 +77,7 @@ extension Browser {
                 case "t" where !self.playerFullscreen && !self.shortsMode && !self.miniPlayer:   // modo cinema
                     let d = TestMode.defaults
                     withAnimation(.smooth(duration: 0.3)) { d.set(!d.bool(forKey: Pref.theater), forKey: Pref.theater) }
+                case "n" where self.trayChoice != nil || self.trayAvailable: self.toggleTray()   // "A seguir" em ecrã inteiro
                 case "c": self.setCaptions(self.player.caption.isEmpty ? (self.player.captionTracks.first?.code ?? "") : "")
                 case "v" where self.musicAvailable: self.setMusicMode(!self.musicMode)   // modo música
                 case "a": self.toggleAudioOnly()                          // só áudio

@@ -7,10 +7,12 @@ import SwiftUI
 struct PlayerOverlay: View {
     @EnvironmentObject var browser: Browser
     @ObservedObject var player: PlayerState
+    /// Espaço à direita para o chat do direto em ecrã inteiro (a barra não fica por baixo dele)
+    var chatInset: CGFloat = 0
     @StateObject private var ui = OverlayUI()
 
     private var showControls: Bool {
-        ui.visible || player.paused || player.ended || NSWorkspace.shared.isVoiceOverEnabled
+        ui.visible || browser.trayChoice != nil || player.paused || player.ended || NSWorkspace.shared.isVoiceOverEnabled
     }
 
     var body: some View {
@@ -24,14 +26,20 @@ struct PlayerOverlay: View {
             Color.black.opacity(0.001)
                 .contentShape(Rectangle())
                 .gesture(TapGesture(count: 2).onEnded { browser.toggleFullscreen() }
-                    .exclusively(before: TapGesture(count: 1).onEnded { browser.releaseTextFocus(); browser.togglePlay(); ui.poke() }))
+                    .exclusively(before: TapGesture(count: 1).onEnded {
+                        if browser.trayChoice != nil { browser.toggleTray(); return }   // fora da fila: fecha-a
+                        browser.releaseTextFocus(); browser.togglePlay(); ui.poke()
+                    }))
                 .accessibilityElement()
                 .accessibilityLabel("Vídeo")
                 .accessibilityHint("Clica para reproduzir ou pausar")
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { browser.togglePlay() }
 
-            if let reason = browser.unplayable, player.duration == 0 {
+            if let start = browser.startsAt, let v = browser.lightVideo, browser.unplayable != nil, player.duration == 0 {
+                UpcomingCard(video: v, start: start)
+                    .transition(.opacity)
+            } else if let reason = browser.unplayable, player.duration == 0 {
                 UnplayableCard(reason: reason)
                     .transition(.opacity)
             } else if let next = browser.upcoming {
@@ -79,11 +87,23 @@ struct PlayerOverlay: View {
                 CastCover(video: v, tvName: browser.castingTo?.name ?? "", airplay: !browser.isCastingYouTube)
                     .transition(.opacity)
             }
-            VStack {
-                Spacer()
+            if browser.trayChoice != nil {   // escurece só em baixo, para os títulos se lerem
+                LinearGradient(colors: [.clear, .black.opacity(0.6), .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 440)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            }
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                if browser.trayChoice != nil {
+                    UpNextTray()
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
                 ControlBar(player: player, ui: ui)
                     .padding(16)
             }
+            .padding(.trailing, chatInset)
             .opacity(showControls && !browser.isCastingYouTube ? 1 : 0)
             .allowsHitTesting(!browser.isCastingYouTube)
             .offset(y: showControls ? 0 : 8)
@@ -99,9 +119,10 @@ struct PlayerOverlay: View {
         }
         .onChange(of: player.paused) { if !player.paused { ui.hideSoon() } }
         .onChange(of: browser.controlsPing) { ui.poke() }
+        .onChange(of: browser.trayChoice == nil) { ui.menuOpen = browser.trayChoice != nil; ui.poke() }
         .onChange(of: browser.showCastPanel) { ui.menuOpen = browser.showCastPanel; if !browser.showCastPanel { ui.poke() } }
         .onChange(of: browser.testScrubHover) { ui.scrubHover = browser.testScrubHover; ui.menuOpen = browser.testScrubHover != nil } // atalhos de teclado: mostra a barra por um instante
-        .onChange(of: showControls, initial: true) { browser.playerCommand("ui", showControls ? 1 : 0) }
+        .onChange(of: browser.trayChoice != nil ? 2.0 : showControls ? 1 : 0, initial: true) { _, v in browser.playerCommand("ui", v) }
     }
 }
 
@@ -190,6 +211,41 @@ struct AudioOnlyCover: View {
     }
 }
 
+
+/// Estreia ou direto marcado: quando começa e o lembrete
+private struct UpcomingCard: View {
+    @EnvironmentObject var browser: Browser
+    @ObservedObject private var reminders = Reminders.shared
+    let video: Video
+    let start: Date
+
+    var body: some View {
+        let on = reminders.has(video.id)
+        ZStack {
+            Color.black.opacity(0.75)
+            VStack(spacing: 8) {
+                Text(start > Date() ? L("Começa") : L("Está quase a começar"))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white.opacity(0.7))
+                Text(Reminders.text(start))
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                if start > Date() || on {
+                    Button(on ? L("Cancelar o lembrete") : L("Lembrar-me"), systemImage: on ? "bell.slash" : "bell") {
+                        reminders.toggle(video, start: start, browser: browser)
+                    }
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
+                    .padding(.top, 8)
+                }
+            }
+            .padding(24)
+        }
+        .environment(\.colorScheme, .dark)
+        .accessibilityElement(children: .contain)
+    }
+}
 
 /// O YouTube não deixa ver este vídeo aqui: o motivo e o que se pode fazer
 private struct UnplayableCard: View {

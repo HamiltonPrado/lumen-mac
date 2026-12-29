@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import WebKit
 
@@ -6,69 +7,183 @@ import WebKit
 struct LiveChatColumn: View {
     @EnvironmentObject var browser: Browser
     let videoId: String
+    /// Repetição: o código do chat gravado, que anda com o tempo do vídeo
+    var replay: String?
     /// Largura (coluna lateral) ou nil para ocupar a largura do leitor (janelas estreitas)
     var width: CGFloat? = LightLayout.sideWidth
     var height: CGFloat? = nil
-    @Environment(\.colorScheme) private var scheme
+    /// Por cima do vídeo em ecrã inteiro: só as mensagens, sem caixa nem título (esconde-se na barra do leitor)
+    var fullscreen = false
+    @Environment(\.colorScheme) private var systemScheme
+    @AppStorage(Pref.chatTextSize, store: TestMode.defaults) private var textSize = ChatTextSize.normal
+    private var scheme: ColorScheme { fullscreen ? .dark : systemScheme }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Label("Chat em direto", systemImage: "bubble.left.and.bubble.right")
-                    .font(.system(size: 17, weight: .semibold))
-                Spacer()
-                Button { browser.setLiveChatVisible(false) } label: { Image(systemName: "xmark") }
-                    .buttonStyle(.borderless)
-                    .help("Esconder o chat (mostra «A seguir»)")
-                    .accessibilityLabel("Esconder o chat")
+            if !fullscreen {
+                HStack {
+                    Label(replay == nil ? L("Chat em direto") : L("Repetição do chat"), systemImage: "bubble.left.and.bubble.right")
+                        .font(.system(size: 17, weight: .semibold))
+                    Spacer()
+                    Button { browser.setLiveChatVisible(false) } label: { Image(systemName: "xmark") }
+                        .buttonStyle(.borderless)
+                        .help("Esconder o chat (mostra «A seguir»)")
+                        .accessibilityLabel("Esconder o chat")
+                }
+                .padding(.horizontal, 8)
             }
-            .padding(.horizontal, 8)
-            LiveChatWebView(videoId: videoId, dark: scheme == .dark,
+            LiveChatWebView(videoId: videoId, replay: replay, time: browser.player.$time.eraseToAnyPublisher(), dark: scheme == .dark, floating: fullscreen, zoom: textSize.zoom,
                             store: browser.webView.configuration.websiteDataStore)
-                .id(videoId + (scheme == .dark ? "-d" : "-l"))
-                .clipShape(.rect(cornerRadius: 12))
+                .id(videoId + (replay == nil ? "" : "-r") + (scheme == .dark ? "-d" : "-l"))   // o YouTube fixa as cores ao carregar: outro tema = outra página
+                .clipShape(.rect(cornerRadius: fullscreen ? 0 : 12))
                 .frame(height: height)
-                .padding(.bottom, height == nil ? 24 : 0)
+                .padding(.bottom, height == nil ? 24 : (fullscreen ? 16 : 0))
+                .accessibilityLabel(replay == nil ? L("Chat em direto") : L("Repetição do chat"))
         }
         .frame(width: width)
+        .frame(maxHeight: fullscreen ? .infinity : nil, alignment: .bottom)
+        .background(alignment: .trailing) {
+            if fullscreen {   // escurece só a margem direita, para as letras se lerem numa imagem clara
+                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.5), location: 0.45),
+                                       .init(color: .black.opacity(0.7), location: 1)], startPoint: .leading, endPoint: .trailing)
+                    .frame(width: (width ?? 0) * 1.4)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+}
+
+/// Sabe se se está a escrever no chat: aí as teclas são do chat, não atalhos do leitor
+final class LiveChatWeb: WKWebView {
+    var typing = false
+
+    /// Tira também o cursor da caixa: só mudar o foco da janela deixava-o lá, e o teclado podia voltar ao chat
+    func stopTyping() {
+        typing = false
+        evaluateJavaScript("document.activeElement && document.activeElement.blur(); 0")
+        window?.makeFirstResponder(nil)
     }
 }
 
 private struct LiveChatWebView: NSViewRepresentable {
     let videoId: String
+    let replay: String?
+    let time: AnyPublisher<Double, Never>
     let dark: Bool
+    let floating: Bool
+    let zoom: Double
     let store: WKWebsiteDataStore
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    func makeNSView(context: Context) -> WKWebView {
+    func makeNSView(context: Context) -> LiveChatWeb {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = store
         // sem a barra de título do popout (o título já está na coluna) e com o fundo da app
         config.userContentController.addUserScript(WKUserScript(source: """
           const s = document.createElement('style');
-          s.textContent = 'yt-live-chat-header-renderer #overflow, #picker-buttons yt-live-chat-icon-toggle-button-renderer[hidden] { display: none !important; }';
+          s.textContent = 'yt-live-chat-app { min-width: 0 !important; } yt-live-chat-header-renderer #close-button, yt-live-chat-header-renderer #overflow, #picker-buttons yt-live-chat-icon-toggle-button-renderer[hidden] { display: none !important; }';
           document.documentElement.appendChild(s);
         """, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
-        let wv = WKWebView(frame: .zero, configuration: config)
+        config.userContentController.addUserScript(WKUserScript(source: """
+          const tell = on => window.webkit.messageHandlers.typing.postMessage(on);
+          document.addEventListener('focusin', e => {
+            const t = e.composedPath()[0];
+            tell(!!(t && (t.isContentEditable || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')));
+          }, true);
+          document.addEventListener('focusout', () => tell(false), true);
+        """, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .defaultClient))
+        if dark {   // sem isto ficava branco até o chat aparecer
+            config.userContentController.addUserScript(WKUserScript(source: "document.documentElement.style.background = '#0f0f0f'",
+                                                                    injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        config.userContentController.addUserScript(WKUserScript(source: Self.floatingStyle + Self.setFloating(floating),
+                                                                injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        config.userContentController.add(context.coordinator, contentWorld: .defaultClient, name: "typing")
+        let wv = LiveChatWeb(frame: .zero, configuration: config)
         wv.customUserAgent = Browser.safariUA
         wv.navigationDelegate = context.coordinator
         wv.underPageBackgroundColor = .tlBackground
-        var c = URLComponents(string: "https://www.youtube.com/live_chat")!
-        c.queryItems = [URLQueryItem(name: "v", value: videoId), URLQueryItem(name: "is_popout", value: "1")]
+        wv.setValue(false, forKey: "drawsBackground")   // o fundo é o da página: transparente por cima do vídeo
+        context.coordinator.floating = floating
+        wv.pageZoom = zoom
+        var c = URLComponents(string: "https://www.youtube.com/live_chat" + (replay == nil ? "" : "_replay"))!
+        c.queryItems = [replay.map { URLQueryItem(name: "continuation", value: $0.removingPercentEncoding ?? $0) } ?? URLQueryItem(name: "v", value: videoId),
+                        URLQueryItem(name: "is_popout", value: "1")]
         if dark { c.queryItems?.append(URLQueryItem(name: "dark_theme", value: "1")) }
         if let u = c.url { wv.load(URLRequest(url: u)) }
+        if replay != nil {   // como a página do YouTube: diz ao chat em que segundo vai o vídeo
+            context.coordinator.clock = time.throttle(for: .seconds(1), scheduler: DispatchQueue.main, latest: true).sink { [weak wv] t in
+                wv?.evaluateJavaScript("window.postMessage({ 'yt-player-video-progress': \(t) }, '*'); 0")
+            }
+        }
         return wv
     }
 
-    func updateNSView(_ nsView: WKWebView, context: Context) {}
+    func updateNSView(_ nsView: LiveChatWeb, context: Context) {
+        if nsView.pageZoom != zoom { nsView.pageZoom = zoom; nsView.evaluateJavaScript(Self.toBottom) }
+        guard context.coordinator.floating != floating else { return }
+        context.coordinator.floating = floating
+        nsView.evaluateJavaScript(Self.setFloating(floating) + Self.toBottom)
+    }
 
-    static func dismantleNSView(_ nsView: WKWebView, coordinator: Coordinator) {
+    /// Mudou de altura ou de letra: sem isto o chat parava numa mensagem antiga
+    private static let toBottom = "setTimeout(() => { const s = document.querySelector('#item-scroller'); if (s) s.scrollTop = s.scrollHeight }, 400); 0;"
+
+    private static func setFloating(_ on: Bool) -> String { "document.documentElement.toggleAttribute('tl-floating', \(on)); 0;" }
+
+    /// Por cima do vídeo: sem fundos, cabeçalho nem avisos; as mais antigas desvanecem no topo.
+    /// A mensagem fixada fica numa linha discreta por baixo das outras, e um Super Chat é uma mensagem normal
+    /// com o valor na cor dele e um traço ao lado (os cartões coloridos do YouTube tapavam o vídeo)
+    private static let floatingStyle = """
+      (() => { const s = document.createElement('style'); s.textContent = `
+        html[tl-floating] { background: transparent !important; --yt-live-chat-background-color: transparent !important;
+          --yt-live-chat-header-background-color: transparent !important; --yt-live-chat-action-panel-background-color: transparent !important; }
+        html[tl-floating] :is(body, yt-live-chat-app, yt-live-chat-renderer, #contents, #chat-messages, #chat, yt-live-chat-item-list-renderer,
+          #item-list, #item-scroller, #input-panel, #action-panel, #panel-pages, yt-live-chat-message-input-renderer, yt-live-chat-message-renderer) { background: transparent !important; border: 0 !important; }
+        html[tl-floating] :is(yt-live-chat-header-renderer, yt-live-chat-viewer-engagement-message-renderer,
+          yt-live-chat-ticker-renderer, yt-live-chat-message-subtext-renderer, #separator) { display: none !important; }
+        html[tl-floating] yt-live-chat-banner-renderer:not(:has(yt-live-chat-text-message-renderer)) { display: none !important; }
+        html[tl-floating] yt-live-chat-banner-renderer { margin: 4px 8px !important; background: transparent !important; }
+        html[tl-floating] yt-live-chat-banner-renderer :is(#banner-container, #contents, #header, yt-live-chat-text-message-renderer) { background: transparent !important; border: 0 !important; }
+        html[tl-floating] yt-live-chat-banner-renderer #banner-container { background: rgba(255,255,255,.14) !important; border-radius: 10px !important; }
+        html[tl-floating] yt-live-chat-banner-renderer #header { display: none !important; }
+        html[tl-floating] yt-live-chat-banner-renderer #message-container { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+        html[tl-floating] yt-live-chat-banner-renderer #message, html[tl-floating] yt-live-chat-banner-renderer #message * { white-space: normal !important; overflow-wrap: anywhere !important; }
+        html[tl-floating] yt-live-chat-banner-renderer #author-name { text-shadow: none !important; }
+        html[tl-floating] :is(yt-live-chat-paid-message-renderer, yt-live-chat-paid-sticker-renderer, yt-live-chat-membership-item-renderer) {
+          --tl-cor: var(--yt-live-chat-paid-message-primary-color, var(--yt-live-chat-paid-sticker-chip-background-color, #2ba640)); padding: 4px 16px !important; }
+        html[tl-floating] :is(yt-live-chat-paid-message-renderer, yt-live-chat-paid-sticker-renderer, yt-live-chat-membership-item-renderer) #card {
+          background: transparent !important; box-shadow: none !important; border-radius: 0 !important; border-left: 3px solid var(--tl-cor) !important; }
+        html[tl-floating] :is(yt-live-chat-paid-message-renderer, yt-live-chat-membership-item-renderer) :is(#header, #content) {
+          background: transparent !important; padding: 2px 8px !important; min-height: 0 !important; }
+        html[tl-floating] :is(yt-live-chat-paid-message-renderer, yt-live-chat-membership-item-renderer) #card * { color: #fff !important; text-shadow: 0 1px 3px rgba(0,0,0,.85); }
+        html[tl-floating] #card :is(#purchase-amount, #purchase-amount-chip) { background: var(--tl-cor) !important; color: var(--yt-live-chat-paid-message-header-color, #fff) !important;
+          text-shadow: none !important; border-radius: 9px; padding: 0 8px !important; font-weight: 700; }
+        html[tl-floating] :is(yt-live-chat-paid-message-renderer, yt-live-chat-paid-sticker-renderer) :is(#action-buttons, #menu, #gradient-container, #creator-heart-button) { display: none !important; }
+        html[tl-floating] #item-list { -webkit-mask-image: linear-gradient(transparent, #000 30%); }
+        html[tl-floating] :is(yt-live-chat-text-message-renderer, #input-panel) { text-shadow: 0 1px 3px rgba(0,0,0,.85); }
+        html[tl-floating] #author-name:not(.moderator, .member, .owner) { color: rgba(255,255,255,.8) !important; }
+        html[tl-floating] #item-scroller { scrollbar-width: none; }
+      `; document.documentElement.appendChild(s); })();
+    """
+
+    static func dismantleNSView(_ nsView: LiveChatWeb, coordinator: Coordinator) {
+        nsView.configuration.userContentController.removeAllScriptMessageHandlers()
+        coordinator.clock = nil
         nsView.stopLoading()
         nsView.navigationDelegate = nil
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate {
+    final class Coordinator: NSObject, WKNavigationDelegate, WKScriptMessageHandler {
+        var floating = false
+        var clock: AnyCancellable?
+
+        func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+            (message.webView as? LiveChatWeb)?.typing = message.body as? Bool ?? false
+        }
+
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             Task { @MainActor in TestMode.log("CHAT carregado \(webView.url?.path() ?? "-") título='\(webView.title ?? "")'") }
         }

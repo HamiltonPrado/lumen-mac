@@ -29,6 +29,10 @@ enum VideoMenu {
         }
 
         var save: [Entry] = []
+        if v.isUpcoming || Reminders.shared.has(v.id) {
+            let on = Reminders.shared.has(v.id)
+            save.append(Entry(title: on ? L("Cancelar o lembrete") : L("Lembrar-me"), symbol: on ? "bell.slash" : "bell") { Reminders.shared.toggle(v, browser: b) })
+        }
         if single, b.home.loggedIn {
             let later = b.isInWatchLater(v.id)
             save.append(Entry(title: later ? L("Remover de Ver mais tarde") : L("Guardar em Ver mais tarde"),

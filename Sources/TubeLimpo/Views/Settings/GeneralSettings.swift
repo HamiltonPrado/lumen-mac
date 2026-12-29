@@ -14,6 +14,7 @@ struct GeneralSettings: View {
         Form {
             Section {
                 ThemePicker(selection: $appearance)
+                AccentPicker()
                 Picker("Tamanho dos cartões", selection: $cardSize) {
                     ForEach(CardSize.allCases) { Text($0.title).tag($0) }
                 }
@@ -76,6 +77,44 @@ struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// Cor da app: a do macOS, algumas prontas, ou outra qualquer.
+private struct AccentPicker: View {
+    @AppStorage(Pref.accent, store: TestMode.defaults) private var hex = ""
+    private var custom: Bool { !hex.isEmpty && !AccentChoice.presets.contains { $0.hex == hex } }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text("Cor da app")
+            Spacer()
+            swatch(L("Cor do macOS"), "", Color(nsColor: .controlAccentColor))
+            Divider().frame(height: 16)
+            ForEach(AccentChoice.presets, id: \.hex) { p in swatch(L(p.name), p.hex, AccentChoice.color(p.hex) ?? .gray) }
+            ColorPicker("Outra cor", selection: Binding(
+                get: { AccentChoice.rgb(hex).map { Color(.sRGB, red: $0.0, green: $0.1, blue: $0.2) } ?? Color(nsColor: .controlAccentColor) },
+                set: { if let h = AccentChoice.hex($0) { hex = h } }), supportsOpacity: false)
+                .labelsHidden()
+                .help("Outra cor")
+                .padding(3)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.primary, lineWidth: 2).opacity(custom ? 1 : 0))
+        }
+    }
+
+    private func swatch(_ name: String, _ value: String, _ color: Color) -> some View {
+        let on = hex == value
+        return Button { hex = value } label: {
+            Circle().fill(color)
+                .frame(width: 20, height: 20)
+                .overlay { if on { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)).foregroundStyle(.white) } }
+                .frame(width: 24, height: 24)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .help(name)
+        .accessibilityLabel(name)
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 

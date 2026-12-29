@@ -23,10 +23,15 @@ enum Pref {
     static let cardSize = "cardSize"                 // tamanho dos cartões: small, medium, large (CardSize)
     static let listLayout = "listLayout"             // Subscrições e Histórico em lista em vez de grelha
     static let heroStyle = "heroStyle"               // destaque do Início: large, compact, off (HeroStyle)
+    static let accent = "accent"                     // cor da app: "" = a do macOS, ou RRGGBB (AccentChoice)
+    static let hoverVideo = "hoverVideo"             // o vídeo começa a dar, sem som, com o rato parado no cartão
     static let videoTint = "videoTint"               // cor da miniatura no fundo da página do vídeo
     static let hideWatched = "hideWatched"           // Subscrições e canais: esconder os vídeos já vistos
     static let subGroups = "subGroups"               // grupos de canais desta pessoa (só neste Mac)
     static let homeShelves = "homeShelves"           // filas do Início por ordem; "-" à frente = escondida
+    static let chatTextSize = "chatTextSize"         // letras do chat (ChatTextSize)
+    static let fullscreenChat = "fullscreenChat"     // chat ao lado do vídeo em ecrã inteiro (sem valor: como na janela)
+    static let replayChat = "replayChat"             // chat gravado nas repetições dos diretos
     static let showLiveChat = "showLiveChat"         // chat na coluna da direita durante os diretos
     static let watchStats = "watchStats"           // contar o tempo visto (Estatísticas)
     static let notifyNewVideos = "notifyNewVideos"   // avisos de vídeos novos das subscrições

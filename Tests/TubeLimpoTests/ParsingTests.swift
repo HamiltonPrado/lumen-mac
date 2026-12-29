@@ -1041,3 +1041,89 @@ struct StatsTests {
         #expect(QueueStore.decode(try #require(QueueStore.encode([]))).isEmpty && QueueStore.decode(Data("x".utf8)).isEmpty)
     }
 }
+
+@Suite("Cor da app")
+struct AccentTests {
+    @Test("Lê RRGGBB e recusa o resto")
+    func parse() {
+        #expect(AccentChoice.rgb("FF0000").map { $0.0 == 1 && $0.1 == 0 && $0.2 == 0 } == true)
+        #expect(AccentChoice.rgb("") == nil && AccentChoice.rgb("azul00") == nil && AccentChoice.rgb("+12345") == nil && AccentChoice.rgb("FFF") == nil)
+    }
+
+    @Test("Qualquer cor fica legível com branco por cima e sobre preto; as amostras não mudam")
+    func contrast() throws {
+        for hex in ["FFFFFF", "000000", "FFFF00", "00FF00", "000080", "123456"] + AccentChoice.presets.map(\.hex) {
+            let l = AccentChoice.luminance(AccentChoice.readable(try #require(AccentChoice.rgb(hex))))
+            #expect(1.05 / (l + 0.05) >= 3 && (l + 0.05) / 0.05 >= 3, "\(hex)")
+        }
+        for p in AccentChoice.presets {
+            let c = try #require(AccentChoice.rgb(p.hex))
+            #expect(AccentChoice.readable(c) == c, "\(p.name)")
+        }
+    }
+}
+
+@Test("Tamanho das letras do chat: um valor desconhecido conta como normal")
+func chatTextSize() {
+    #expect(ChatTextSize.allCases.map(\.zoom) == ChatTextSize.allCases.map(\.zoom).sorted())
+    #expect(ChatTextSize(rawValue: "enorme") == nil && ChatTextSize.normal.zoom == 1)
+}
+
+@Suite("Diretos e vídeos marcados")
+struct LiveAndUpcomingTests {
+    @Test("Recuar num direto: a janela, o atraso e quando conta como agora")
+    @MainActor func liveState() {
+        let p = PlayerState()
+        p.apply(["live": true, "dvr": "43186,3.2,1"])
+        #expect(p.canRewindLive && p.atLive)
+        p.apply(["dvr": "43186,28,0"])
+        #expect(p.atLive)   // atraso normal da emissão
+        p.holdLive(behind: 18)   // recuou 10 s de propósito
+        #expect(!p.atLive)
+        p.liveHeldUntil = .distantPast
+        p.apply(["dvr": "43186,620.5,0"])
+        #expect(!p.atLive && p.liveBehind == 620.5)
+        p.holdLive(behind: 0)   // carregou em "Ir para o direto": o atraso antigo que ainda chega não conta
+        p.apply(["dvr": "43186,620.5,0"])
+        #expect(p.atLive)
+        p.reset()
+        #expect(!p.canRewindLive && p.liveBehind == 0)
+        p.apply(["live": true, "dvr": "0,2.0,1"])   // o canal não deixa recuar
+        #expect(!p.canRewindLive)
+        p.apply(["dvr": "nan,1,0"]); p.apply(["dvr": ""])
+        #expect(p.liveWindow == 0)
+    }
+
+    @Test("A hora de um vídeo marcado vem da página; num que já começou, não há")
+    func startsAt() {
+        let page = #"..."isUpcoming":true,..."liveBroadcastDetails":{"isLiveNow":false,"startTimestamp":"2027-01-07T01:00:00+00:00"}..."#
+        #expect(CommentsAPI.startsAt(page) == Date(timeIntervalSince1970: 1_799_283_600))
+        #expect(CommentsAPI.startsAt(page.replacingOccurrences(of: #""isUpcoming":true,"#, with: "")) == nil)
+    }
+
+    @Test("O aviso fica marcado para o instante certo, seja qual for o fuso do Mac")
+    func trigger() {
+        let date = Date(timeIntervalSince1970: (Date().timeIntervalSince1970 + 86_400 * 9).rounded())
+        #expect(Reminders.trigger(date).nextTriggerDate() == date)
+    }
+
+    @Test("«Agendado para…» não é o nome do canal, nas quatro línguas")
+    func schedule() {
+        for s in ["Agendado para 06/01/27, 17:00", "Scheduled for 1/6/27, 5:00 PM", "Programado para el 6/1/27, 17:00", "Planifié pour le 06/01/2027 17:00"] {
+            #expect(HomeFeed.isSchedule(s), "\(s)")
+        }
+        for s in ["Estreia Filmes", "Programados", "Première", "CNET", "Agendados Podcast"] { #expect(!HomeFeed.isSchedule(s), "\(s)") }
+        for b in ["Brevemente", "Upcoming", "Próximamente", "À venir"] {
+            #expect(Video(id: "x", playlistId: nil, title: "", channel: "", meta: "", badge: b, thumbnail: nil, avatar: nil, progress: nil).isUpcoming)
+        }
+    }
+
+    @Test("Só as repetições com o chat gravado trazem o código do chat")
+    func chatReplay() {
+        func page(_ replay: String) -> String {
+            #"<script>var ytInitialData = {"contents":{"twoColumnWatchNextResults":{"conversationBar":{"liveChatRenderer":{"continuations":[{"reloadContinuationData":{"continuation":"op2w0w"}}]"# + replay + #"}}}}};</script>"#
+        }
+        #expect(CommentsAPI.parseWatchPage(page(#","isReplay":true"#), videoId: "x").info.chatReplay == "op2w0w")
+        #expect(CommentsAPI.parseWatchPage(page(""), videoId: "x").info.chatReplay == nil)
+    }
+}

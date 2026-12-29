@@ -422,7 +422,7 @@ struct SubscriptionChannelsRow: View {
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 5)
                                 .frame(minWidth: 18, minHeight: 18)
-                                .background(Color.blue, in: Capsule())
+                                .background(Color.accentColor, in: Capsule())
                                 .padding(2)
                                 .background(Color.appBackground, in: Capsule())   // recorte à volta, para se separar da foto
                                 .offset(x: 5, y: -4)

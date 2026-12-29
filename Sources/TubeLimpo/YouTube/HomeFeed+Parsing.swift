@@ -209,6 +209,7 @@ extension HomeFeed {
         if badge.isEmpty, watchingNow(meta) || all(key: "style", in: r["badges"] ?? []).contains(where: {
             ($0 as? String) == "BADGE_STYLE_TYPE_LIVE_NOW"
         }) { badge = "EM DIRETO" }
+        if badge.isEmpty, r["upcomingEventData"] != nil { badge = L("Brevemente") }
         let pct = (first(key: "thumbnailOverlayResumePlaybackRenderer", in: r) as? [String: Any])?["percentDurationWatched"] as? Double
         let thumbs = ((r["thumbnail"] as? [String: Any])?["thumbnails"] as? [[String: Any]]) ?? []
         // foto do canal: o formato antigo (channelThumbnailWithLinkRenderer) ou o novo ("avatar" →
@@ -251,6 +252,11 @@ extension HomeFeed {
                 options: [.regularExpression, .caseInsensitive]) != nil
     }
 
+    /// "Agendado para 06/01/27, 17:00", "Estreia a …": nunca é o nome do canal, e a hora vem noutro fuso (não se mostra)
+    static func isSchedule(_ s: String) -> Bool {
+        s.range(of: #"^(Agendad|Estreia|Scheduled for|Premieres|Programad|Se estrena|Estreno|Planifié|Première).*\d"#, options: .regularExpression) != nil
+    }
+
     /// "e mais 2", "and 2 more", "y 2 más", "et 2 autres": vários canais no mesmo vídeo
     private static func isMoreChannels(_ s: String) -> Bool {
         s.range(of: #"^(e mais|and \d+ more|y \d+ más|et \d+ autres?)"#, options: .regularExpression) != nil
@@ -270,7 +276,7 @@ extension HomeFeed {
     }
 
     private static func lockupChannel(_ parts: [String]) -> String {
-        localizedMore(parts.first { !isStat($0) && !isMoreChannels($0) && $0.count <= 60 } ?? "")
+        localizedMore(parts.first { !isStat($0) && !isSchedule($0) && !isMoreChannels($0) && $0.count <= 60 } ?? "")
     }
 
     /// Mixes: o YouTube manda "Ruck P and more" em inglês seja qual for a língua

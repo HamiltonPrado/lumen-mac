@@ -13,22 +13,24 @@ struct ControlBar: View {
         GlassEffectContainer(spacing: 12) {
             VStack(spacing: 8) {
                 if player.live {
-                    LiveRow(player: player)
+                    if player.canRewindLive { LiveScrubber(player: player, ui: ui) { browser.seekLive(behind: $0) } }
                 } else {
                     Scrubber(player: player, ui: ui) { browser.seek(to: $0) }
                 }
 
                 HStack(spacing: 4) {
-                    IconButton(symbol: "backward.end.fill", label: player.time > 5 || !browser.hasPrevious ? L("Recomeçar") : L("Vídeo anterior"),
-                               shortcut: "⇧P") { browser.playPrevious() }
-                    if !player.live {
+                    if !player.live || browser.hasPrevious {   // um direto não recomeça
+                        IconButton(symbol: "backward.end.fill", label: !player.live && (player.time > 5 || !browser.hasPrevious) ? L("Recomeçar") : L("Vídeo anterior"),
+                                   shortcut: "⇧P") { browser.playPrevious() }
+                    }
+                    if !player.live || player.canRewindLive {
                         IconButton(symbol: "gobackward.10", label: "Recuar 10 segundos", shortcut: "J") { browser.seek(by: -10) }
                     }
                     IconButton(symbol: player.paused ? "play.fill" : "pause.fill", size: 18,
                                label: player.paused ? "Reproduzir" : "Pausa", shortcut: "espaço", prominent: true) { browser.togglePlay() }
                         .padding(.horizontal, 2)
                         .contentTransition(.symbolEffect(.replace))
-                    if !player.live {
+                    if !player.live || player.canRewindLive && !player.atLive {
                         IconButton(symbol: "goforward.10", label: "Avançar 10 segundos", shortcut: "L") { browser.seek(by: 10) }
                     }
                     if let next = browser.nextVideo {
@@ -68,6 +70,8 @@ struct ControlBar: View {
                         }
                     }
 
+                    if player.live, browser.startsAt == nil { LiveTag(player: player).padding(.leading, 8).layoutPriority(1) }
+
                     Spacer(minLength: 8)
 
                     VolumeControl(player: player)
@@ -88,6 +92,16 @@ struct ControlBar: View {
                         }
                     if browser.musicAvailable {
                         IconButton(symbol: "music.note", label: "Modo música", shortcut: "V") { browser.setMusicMode(true) }
+                    }
+                    if browser.trayAvailable {
+                        IconButton(symbol: "list.and.film", label: "A seguir", shortcut: "N") { browser.toggleTray() }
+                            .background(.white.opacity(browser.trayChoice == nil ? 0 : 0.18), in: Capsule())
+                    }
+                    if browser.playerFullscreen && browser.hasChat && !browser.couchMode {
+                        IconButton(symbol: browser.liveChatShown ? "bubble.left.and.bubble.right.fill" : "bubble.left.and.bubble.right",
+                                   label: browser.liveChatShown ? L("Esconder o chat") : L("Mostrar o chat"), shortcut: nil) {
+                            browser.setLiveChatVisible(!browser.liveChatShown)
+                        }
                     }
                     if !browser.playerFullscreen && !browser.shortsMode {
                         IconButton(symbol: theaterOn ? "rectangle.inset.filled" : "rectangle",
@@ -114,27 +128,47 @@ struct ControlBar: View {
     }
 }
 
-/// Direto: etiqueta vermelha e botão para voltar ao momento atual da emissão.
-struct LiveRow: View {
+/// Direto: etiqueta vermelha no momento atual; atrasado, quanto se está atrás e o botão para voltar à emissão.
+struct LiveTag: View {
     @EnvironmentObject var browser: Browser
     @ObservedObject var player: PlayerState
 
     var body: some View {
-        HStack(spacing: 12) {
+        if player.atLive {
             Text("EM DIRETO")
                 .font(.system(size: 11, weight: .bold))
                 .tracking(0.6)
-                .foregroundStyle(.white)
                 .padding(.horizontal, 8).padding(.vertical, 4)
                 .background(Color.red, in: Capsule())
-            Button("Ir para o direto", systemImage: "forward.end.fill") { browser.goLive() }
-                .buttonStyle(.plain)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(.white.opacity(0.9))
-                .help("Saltar para o momento atual da emissão")
-            Spacer()
+                .fixedSize()
+        } else {
+            ViewThatFits(in: .horizontal) {   // em janelas estreitas o texto comprido empurrava a barra para fora
+                behind(L("Ir para o direto"))
+                behind(L("Direto"))
+            }
         }
-        .frame(height: 24)
+    }
+
+    private func behind(_ label: String) -> some View {
+        HStack(spacing: 8) {
+            Text("−" + PlayerState.clock(player.liveBehind))
+                .font(.system(size: 13, weight: .medium).monospacedDigit())
+                .foregroundStyle(.white.opacity(0.85))
+                .accessibilityLabel(L("%@ atrás do direto", PlayerState.spoken(player.liveBehind)))
+            Button { browser.goLive() } label: {
+                HStack(spacing: 5) {
+                    Circle().fill(.red).frame(width: 7, height: 7)
+                    Text(label)
+                }
+                .font(.system(size: 12, weight: .semibold))
+                .padding(.horizontal, 10).padding(.vertical, 4)
+                .background(.white.opacity(0.16), in: Capsule())
+            }
+            .buttonStyle(PressScale())
+            .help("Saltar para o momento atual da emissão")
+            .accessibilityLabel("Ir para o direto")
+        }
+        .fixedSize()
     }
 }
 

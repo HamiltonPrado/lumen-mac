@@ -51,6 +51,8 @@ enum ResumeStore {
         defaults.set(cache, forKey: key)
     }
 
+    static func has(_ id: String) -> Bool { cache[id] != nil }
+
     static func forget(_ id: String) {
         cache[id] = nil
         defaults.set(cache, forKey: key)
