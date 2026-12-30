@@ -70,12 +70,15 @@ echo "Pronto: $APP"
 # fundo com seta (tools/dmg-background.swift), Lumen à esquerda e Aplicações à direita, ícone próprio.
 if [ "$1" = "--dmg" ] || [ "$2" = "--dmg" ]; then
   DMG="build.noindex/Lumen-$VERSION.dmg"
-  TMP=build.noindex/dmg-rw.dmg
-  STAGE=build.noindex/dmg-stage
+  # prepara-se fora do projeto: na pasta Documentos o iCloud volta a pôr marcas nos ficheiros
+  WORK=$(mktemp -d "${TMPDIR:-/tmp}/lumen-dmg.XXXXXX")
+  TMP="$WORK/dmg-rw.dmg"
+  STAGE="$WORK/stage"
   VOL="Lumen $VERSION"
-  rm -rf "$STAGE" "$DMG" "$TMP"
+  rm -f "$DMG"
   mkdir -p "$STAGE/.background"
-  cp -R "$APP" "$STAGE/"
+  ditto --noextattr --norsrc --noqtn "$APP" "$STAGE/$(basename "$APP")"
+  codesign --verify --deep --strict "$STAGE/$(basename "$APP")"
   ln -s /Applications "$STAGE/Aplicações"
   swift tools/dmg-background.swift "$STAGE/.background/bg1.png" 1
   swift tools/dmg-background.swift "$STAGE/.background/bg2.png" 2
@@ -90,6 +93,8 @@ if [ "$1" = "--dmg" ] || [ "$2" = "--dmg" ]; then
   SetFile -a C "/Volumes/$VOL" 2>/dev/null || true          # usar o .VolumeIcon.icns
   # o Finder às vezes ainda não "vê" o disco: tenta até 3 vezes
   arrange() { osascript <<APPLESCRIPT
+-- pelo caminho completo: o Finder nem sempre encontra a pasta escondida pelo nome
+set bg to (POSIX file "/Volumes/$VOL/.background/fundo.tiff") as alias
 tell application "Finder"
   tell disk "$VOL"
     open
@@ -102,22 +107,7 @@ tell application "Finder"
     set arrangement of opts to not arranged
     set icon size of opts to 112
     set text size of opts to 13
-    -- a pasta escondida do fundo às vezes demora a aparecer ao Finder: tenta durante uns segundos
-    set done to false
-    repeat with k from 1 to 20
-      try
-        set background picture of opts to file ".background:fundo.tiff"
-        set done to true
-      on error
-        try
-          set background picture of opts to (file "fundo.tiff" of folder ".background" of disk "$VOL")
-          set done to true
-        end try
-      end try
-      if done then exit repeat
-      delay 1
-    end repeat
-    if not done then error "fundo do instalador não encontrado"
+    set background picture of opts to bg
     set position of item "Lumen.app" of container window to {165, 180}
     set position of item "Aplicações" of container window to {495, 180}
     update without registering applications
@@ -127,10 +117,12 @@ tell application "Finder"
 end tell
 APPLESCRIPT
   }
-  for i in 1 2 3; do arrange && break; echo "  (o Finder não respondeu, nova tentativa $i)"; sleep 3; done
+  ARRANGED=
+  for i in 1 2 3; do arrange && ARRANGED=1 && break; echo "  (o Finder não respondeu, nova tentativa $i)"; sleep 3; done
   sync
   hdiutil detach "/Volumes/$VOL" >/dev/null
   hdiutil convert "$TMP" -format UDZO -imagekey zlib-level=9 -o "$DMG" >/dev/null
-  rm -rf "$STAGE" "$TMP"
+  rm -rf "$WORK"
   echo "DMG: $DMG"
+  [ -n "$ARRANGED" ] || echo "AVISO: a janela do instalador ficou sem o fundo. Não publicar este DMG." >&2
 fi
