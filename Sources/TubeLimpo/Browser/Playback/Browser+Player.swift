@@ -96,6 +96,15 @@ extension Browser {
         player.muted.toggle()
     }
     func setRate(_ r: Double) { player.rate = r; playerCommand("rate", r); rememberRate(r) }
+    /// Segurar o botão do rato no vídeo: 2× até largar (não fica guardado para o canal)
+    func beginBoost() {
+        guard player.canBoost, !isCastingYouTube, trayChoice == nil, unplayable == nil else { return }
+        player.startBoost()
+        playerCommand("rate", 2.0)
+    }
+    func endBoost() {
+        if let r = player.stopBoost() { playerCommand("rate", r) }
+    }
     func setQuality(_ q: String) { player.quality = q; playerCommand("quality", nil, q) }
 
     func toggleFullscreen() {

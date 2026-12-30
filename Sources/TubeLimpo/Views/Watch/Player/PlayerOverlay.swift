@@ -10,6 +10,8 @@ struct PlayerOverlay: View {
     /// Espaço à direita para o chat do direto em ecrã inteiro (a barra não fica por baixo dele)
     var chatInset: CGFloat = 0
     @StateObject private var ui = OverlayUI()
+    /// Botão do rato em baixo há um bocado (volta a falso sozinho, mesmo que o gesto seja interrompido)
+    @GestureState private var holding = false
 
     private var showControls: Bool {
         ui.visible || browser.trayChoice != nil || player.paused || player.ended || NSWorkspace.shared.isVoiceOverEnabled
@@ -27,9 +29,17 @@ struct PlayerOverlay: View {
                 .contentShape(Rectangle())
                 .gesture(TapGesture(count: 2).onEnded { browser.toggleFullscreen() }
                     .exclusively(before: TapGesture(count: 1).onEnded {
+                        if player.boosting || Date().timeIntervalSince(ui.boostEnded) < 0.3 { return }   // largar o botão não é um clique
                         if browser.trayChoice != nil { browser.toggleTray(); return }   // fora da fila: fecha-a
                         browser.releaseTextFocus(); browser.togglePlay(); ui.poke()
                     }))
+                .simultaneousGesture(LongPressGesture(minimumDuration: 0.4, maximumDistance: 10)
+                    .sequenced(before: DragGesture(minimumDistance: 0))
+                    .updating($holding) { value, on, _ in if case .second(true, _) = value { on = true } })
+                .onChange(of: holding) {
+                    if holding { browser.beginBoost() } else { if player.boosting { ui.boostEnded = Date() }; browser.endBoost() }
+                }
+                .onDisappear { browser.endBoost() }
                 .accessibilityElement()
                 .accessibilityLabel("Vídeo")
                 .accessibilityHint("Clica para reproduzir ou pausar")
@@ -61,7 +71,18 @@ struct PlayerOverlay: View {
                 .accessibilityLabel(player.ended ? "Ver outra vez" : "Reproduzir")
             }
 
-            if let r = browser.resumedFrom {
+            if player.boosting {
+                Label("2×", systemImage: "forward.fill")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16).padding(.vertical, 8)
+                    .glassEffect(.regular, in: .capsule)
+                    .environment(\.colorScheme, .dark)
+                    .padding(.top, 16)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+            } else if let r = browser.resumedFrom {
                 VStack {
                     HStack(spacing: 12) {
                         Image(systemName: "clock.arrow.circlepath")
@@ -111,6 +132,7 @@ struct PlayerOverlay: View {
         }
         .animation(.smooth(duration: 0.25), value: showControls)
         .animation(.smooth(duration: 0.2), value: player.paused)
+        .animation(.smooth(duration: 0.15), value: player.boosting)
         .onContinuousHover { phase in
             switch phase {
             case .active: ui.poke()
@@ -131,6 +153,7 @@ final class OverlayUI: ObservableObject {
     @Published var visible = true
     @Published var scrubHover: Double?   // posição (0…1) sob o rato na barra de tempo
     @Published var keepOpen = false      // rato sobre a barra
+    var boostEnded = Date.distantPast
     var menuOpen = false                 // menu ⚙︎ aberto: nunca esconder
     private var hideTask: Task<Void, Never>?
 
@@ -160,6 +183,9 @@ struct VideoPoster: View {
         ZStack {
             if !player.started, let video {
                 Color.clear   // preenche sem mudar o tamanho do leitor
+                    .overlay {   // a do cartão, enquanto a grande não chega
+                        if let f = CardFlight.shared.last, f.id == video.id { Image(nsImage: f.image).resizable().aspectRatio(contentMode: .fill) }
+                    }
                     .overlay {
                         RemoteImage(urls: video.thumbnailURLs, maxPixel: 1280)
                             .overlay(.black.opacity(0.25))   // a rodinha tem de se ver numa miniatura clara

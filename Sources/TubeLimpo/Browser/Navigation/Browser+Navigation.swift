@@ -124,7 +124,9 @@ extension Browser {
             // sem nada a tocar, a lista que cá ficou é de um vídeo já fechado: depois da fila voltava-se a ela
             queueListId = nil; queue = []; queueTitle = ""; mixCursor = nil; queueIsMix = false
         }
-        withAnimation(.easeInOut(duration: 0.2)) { lightVideo = v }
+        let flies = !stayMini && !shortsMode && !couchMode && !(musicMode && queueListId != nil)
+            && CardFlight.shared.open(v, from: from, window: webView.window?.frame.size)
+        withAnimation(flies ? nil : .easeInOut(duration: 0.2)) { lightVideo = v }
         title = v.title
         player.reset()
         if v.playlistId == nil { library.recordPlay(v) }   // num Mix, conta depois de saber a música real

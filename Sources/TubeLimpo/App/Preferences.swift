@@ -33,6 +33,8 @@ enum Pref {
     static let fullscreenChat = "fullscreenChat"     // chat ao lado do vídeo em ecrã inteiro (sem valor: como na janela)
     static let replayChat = "replayChat"             // chat gravado nas repetições dos diretos
     static let showLiveChat = "showLiveChat"         // chat na coluna da direita durante os diretos
+    static let lyrics = "lyrics"                     // letra no modo música, em vez da lista
+    static let lyricsAllowed = "lyricsAllowed"       // a pessoa aceitou enviar o nome da canção ao LRCLIB
     static let watchStats = "watchStats"           // contar o tempo visto (Estatísticas)
     static let notifyNewVideos = "notifyNewVideos"   // avisos de vídeos novos das subscrições
     static let sponsorBlock = "sponsorBlock"         // saltar partes marcadas (categorias: "skip.<categoria>")

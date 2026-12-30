@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// Tudo o que fica por baixo do leitor: título e ações, descrição, Mix, chat e comentários.
-/// - janelas muito largas: descrição e comentários lado a lado (o espaço por baixo do vídeo ficava vazio);
+/// Tudo o que fica por baixo do leitor: título e ações, descrição e comentários, Mix e chat.
 /// - modo cinema: "A seguir" (ou o Mix) numa coluna à direita, por baixo do vídeo;
 /// - janelas estreitas num Mix: a lista das músicas aqui, porque não há coluna ao lado.
 struct WatchBelowPlayer: View {
@@ -15,21 +14,19 @@ struct WatchBelowPlayer: View {
     let sideColumnShown: Bool
     let theater: Bool
 
-    static let splitMinWidth: CGFloat = 1000
     static let sideMinWidth: CGFloat = 980
 
     var body: some View {
         // modo cinema largo: coluna à direita por baixo do vídeo
         let side = theater && width >= Self.sideMinWidth
         let mainW = side ? width - 24 - LightLayout.sideWidth : width
-        let split = mainW >= Self.splitMinWidth
         let mixInline = browser.inMix && !side && !sideColumnShown
         HStack(alignment: .top, spacing: 24) {
             VStack(alignment: .leading, spacing: 32) {
                 LightInfo(video: video, upNext: upNext,
-                          showUpNextRow: showUpNextRow && !side && !mixInline, showDescription: !split)
+                          showUpNextRow: showUpNextRow && !side && !mixInline, width: mainW)
                 if mixInline { MixListSection() }
-                // sem coluna ao lado: o chat do direto fica aqui, antes dos comentários
+                // sem coluna ao lado: o chat do direto fica aqui
                 if !sideColumnShown && browser.hasChat {
                     if browser.liveChatShown {
                         LiveChatColumn(videoId: video.id, replay: browser.isLiveNow ? nil : browser.chatReplay, width: nil, height: 440)
@@ -37,17 +34,6 @@ struct WatchBelowPlayer: View {
                         Button(browser.isLiveNow ? L("Mostrar chat em direto") : L("Mostrar o chat"), systemImage: "bubble.left.and.bubble.right") { browser.setLiveChatVisible(true) }
                             .buttonStyle(.bordered)
                     }
-                }
-                if split {
-                    HStack(alignment: .top, spacing: 32) {
-                        DescriptionCard(model: browser.comments)
-                            .frame(width: (mainW - 32) * 0.42, alignment: .leading)
-                        CommentsSection(model: browser.comments)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .id("below-comments")
-                    }
-                } else {
-                    CommentsSection(model: browser.comments).id("below-comments")
                 }
             }
             .frame(width: mainW, alignment: .leading)

@@ -90,6 +90,7 @@ extension Browser {
         guard let prev = backPlaces.popLast() ?? (cur == .home ? nil : .home) else { return false }
         forwardPlaces.append(cur)
         visit(prev)
+        if case .video(let v) = cur, lightVideo == nil { CardFlight.shared.close(v, to: prev, window: webView.window?.frame.size) }
         return true
     }
 

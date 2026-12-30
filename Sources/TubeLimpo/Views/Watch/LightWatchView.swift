@@ -47,11 +47,10 @@ struct LightInfo: View {
     let video: Video
     let upNext: [Video]
     let showUpNextRow: Bool
-    /// Desligado quando a descrição fica ao lado dos comentários (janelas muito largas)
-    var showDescription = true
+    let width: CGFloat
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 12) {
             Text(video.title.isEmpty ? "A carregar o título do vídeo" : video.title)
                 .font(.system(size: 22, weight: .bold))
                 .tracking(-0.5)
@@ -63,17 +62,11 @@ struct LightInfo: View {
             HStack(spacing: 12) {
                 ChannelChip(video: video)
                 AccountButtons.Subscribe(model: browser.actions, videoId: video.id)
-                if !video.meta.isEmpty, browser.comments.info.views.isEmpty {
-                    Text(video.meta)
-                        .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
                 Spacer(minLength: 16)
                 ActionCapsule(actions: browser.actions, video: video)
             }
 
-            if showDescription { DescriptionCard(model: browser.comments) }
+            WatchCards(model: browser.comments, video: video, width: width).id("below-comments")
 
             if showUpNextRow && !upNext.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {

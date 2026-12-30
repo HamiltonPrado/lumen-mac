@@ -27,6 +27,17 @@ final class PlayerState: ObservableObject {
     @Published var volume = 1.0
     @Published var muted = false
     @Published var rate = 1.0
+    /// Com o botão do rato em baixo o vídeo vai a 2×; ao largar volta a esta velocidade
+    @Published private(set) var rateBeforeBoost: Double?
+    var boosting: Bool { rateBeforeBoost != nil }
+    /// Num direto não há para onde acelerar, e a 2× ou mais já não se ganha nada
+    var canBoost: Bool { !boosting && !paused && !ended && !live && duration > 0 && rate < 2 }
+    func startBoost() { rateBeforeBoost = rate; rate = 2 }
+    func stopBoost() -> Double? {
+        guard let r = rateBeforeBoost else { return nil }
+        rateBeforeBoost = nil; rate = r
+        return r
+    }
     @Published var waiting = false
     @Published var qualities: [String] = []
     @Published var quality = ""
@@ -77,7 +88,7 @@ final class PlayerState: ObservableObject {
     func reset() {
         time = 0; duration = 0; buffered = 0; paused = true; ended = false; waiting = false
         qualities = []; quality = ""; live = false; liveFromVideo = false; liveFromAPI = false; liveWindow = 0; liveBehind = 0; atLiveHead = true; rewound = false; captionTracks = []; caption = ""; segments = []; storyboard = nil
-        loopStart = nil; loopEnd = nil
+        loopStart = nil; loopEnd = nil; rateBeforeBoost = nil
     }
 
     func apply(_ d: [String: Any]) {
@@ -91,7 +102,7 @@ final class PlayerState: ObservableObject {
             if let v = d["vol"] as? Double, abs(v - volume) > 0.005 { volume = v }
             if let v = d["muted"] as? Bool, v != muted { muted = v }
         }
-        if let v = d["rate"] as? Double { rate = v }
+        if let v = d["rate"] as? Double, !boosting { rate = v }
         if let v = d["waiting"] as? Bool { waiting = v }
         // o tempo andou um pouco (um salto não conta: a imagem desse ponto ainda não chegou)
         if !started, !paused, !waiting, time > before, time - before < 2 { started = true; starting = false; TestMode.log("COMEÇOU t=\(time)") }

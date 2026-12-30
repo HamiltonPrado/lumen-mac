@@ -20,6 +20,17 @@ final class ImageLoader {
         cache.object(forKey: "\(url.absoluteString)#\(maxPixel)" as NSString)
     }
 
+    /// A imagem que um cartão está a mostrar (a primeira que existir)
+    func firstCached(_ urls: [URL], maxPixel: Int) -> NSImage? {
+        let px = Self.pixels(maxPixel)
+        return urls.lazy.compactMap { self.cached($0, maxPixel: px) }.first
+    }
+
+    /// Baixo consumo: imagens com 60% da resolução (menos rede e menos memória; quase não se nota)
+    static func pixels(_ requested: Int) -> Int {
+        ProcessInfo.processInfo.isLowPowerModeEnabled ? max(64, requested * 3 / 5) : requested
+    }
+
     func image(_ url: URL, maxPixel: Int) async -> NSImage? {
         let key = "\(url.absoluteString)#\(maxPixel)" as NSString
         if let img = cache.object(forKey: key) { return img }
@@ -76,8 +87,7 @@ final class RemoteImageModel: ObservableObject {
     }
 
     func load(_ urls: [URL], maxPixel requested: Int) {
-        // Baixo consumo: imagens com 60% da resolução (menos rede e menos memória; quase não se nota)
-        let maxPixel = ProcessInfo.processInfo.isLowPowerModeEnabled ? max(64, requested * 3 / 5) : requested
+        let maxPixel = ImageLoader.pixels(requested)
         guard let first = urls.first else { clear(); return }
         // a mesma imagem: nada a fazer, a não ser que tenha falhado (volta a tentar quando a vista reaparece)
         guard current != first || failed else { return }

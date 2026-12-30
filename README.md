@@ -141,6 +141,7 @@ Sources/TubeLimpo/
 
 - A sessão do YouTube fica na app, como num navegador. O Lumen não tem servidores próprios.
 - O SponsorBlock recebe só os primeiros 4 caracteres de um código do vídeo, por isso não sabe o que estás a ver.
+- A letra das músicas vem do [LRCLIB](https://lrclib.net) e só depois de a ativares: recebe o nome da canção e do artista.
 - O que vês para as sugestões da pesquisa e para "Continuar a ver" fica guardado só neste Mac.
 
 ## Licença

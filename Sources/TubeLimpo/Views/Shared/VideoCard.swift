@@ -108,6 +108,7 @@ struct VideoCard: View {
             }
             .animation(.smooth(duration: 0.15), value: faded)
             .clipShape(.rect(cornerRadius: 12))
+            .modifier(FlightSource(id: video.id, active: hover.on || keySelected, radius: 12, pixels: pixels))
             .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.accentColor, lineWidth: keySelected || picked ? 3 : 0))
             .background(alignment: .top) { if isPlaylist { stack } }
             .shadow(color: .black.opacity(hover.on || keySelected ? 0.55 : 0), radius: 20, y: 12)

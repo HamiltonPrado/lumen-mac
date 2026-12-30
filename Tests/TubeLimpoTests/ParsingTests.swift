@@ -1127,3 +1127,66 @@ struct LiveAndUpcomingTests {
         #expect(CommentsAPI.parseWatchPage(page(""), videoId: "x").info.chatReplay == nil)
     }
 }
+
+@Suite("Letra das músicas")
+struct LyricsTests {
+    @Test("Versos com tempos: repetidos, pausas seguidas e lixo")
+    func lrc() throws {
+        let l = try #require(Lyrics(lrc: "[ar:X]\n[00:10.50] Um\n[00:20.00]\n[00:21]\n[01:05.123][00:30.00]Refrão\nsem tempo"))
+        #expect(l.lines.map(\.text) == ["Um", "♪", "Refrão", "Refrão"])
+        #expect(l.lines.map(\.time) == [10.5, 20, 30, 65.123])
+        #expect(l.current(at: 5) == nil && l.current(at: 10.5) == 0 && l.current(at: 64) == 2 && l.current(at: 900) == 3)
+        #expect(Lyrics(lrc: "[00:01.00]") == nil && Lyrics(lrc: "") == nil && Lyrics(plain: " \n") == nil)
+        #expect(Lyrics(plain: "a\n\nb")?.synced == false)
+    }
+
+    @Test("Artista e canção a partir do título do vídeo")
+    func names() {
+        func n(_ t: String, _ c: String = "Canal") -> [String]? { SongName(title: t, channel: c).map { [$0.artist, $0.track] } }
+        #expect(n("Rick Astley - Never Gonna Give You Up (Official Video) (4K Remaster)") == ["Rick Astley", "Never Gonna Give You Up"])
+        #expect(n("Self Control", "Laura Branigan - Topic") == ["Laura Branigan", "Self Control"])
+        #expect(n("Hello", "RickAstleyVEVO") == ["Rick Astley", "Hello"])
+        #expect(n("A – B ft. C [Lyrics] | Letra") == ["A", "B"])
+        #expect(n("X - Song (Acoustic)") == ["X", "Song (Acoustic)"])
+        #expect(n("Jay-Z - Numb") == ["Jay-Z", "Numb"])
+        #expect(n("(Official Video)") == nil)
+    }
+
+    @Test("Só usa tempos de uma gravação com a mesma duração, e nunca outra canção")
+    func pick() {
+        let song = SongName(artist: "Beyoncé", track: "Halo")
+        func r(_ a: String, _ t: String, _ d: Double) -> LyricsAPI.Result { .init(trackName: t, artistName: a, duration: d, plainLyrics: "texto", syncedLyrics: "[00:01.00]verso") }
+        #expect(LyricsAPI.pick([r("Beyonce", "Halo", 230), r("Beyonce", "Halo (Live)", 262)], song: song, duration: 261)?.synced == true)
+        #expect(LyricsAPI.pick([r("Beyonce", "Halo", 230)], song: song, duration: 261)?.synced == false)
+        #expect(LyricsAPI.pick([r("Outra", "Halo", 261), r("Beyonce", "Sorry", 261)], song: song, duration: 261) == nil)
+    }
+}
+
+@Suite("Segurar para acelerar")
+@MainActor
+struct BoostTests {
+    @Test("Vai a 2× e volta à velocidade de antes; nos diretos, em pausa ou já a 2× não faz nada")
+    func boost() {
+        let p = PlayerState()
+        p.apply(["paused": false, "d": 100.0, "rate": 1.25])
+        #expect(p.canBoost)
+        p.startBoost()
+        p.apply(["rate": 1.25])   // a página ainda não aplicou
+        #expect(p.rate == 2 && p.boosting && !p.canBoost)
+        #expect(p.stopBoost() == 1.25 && p.rate == 1.25 && p.stopBoost() == nil)
+        p.apply(["paused": true]); #expect(!p.canBoost)
+        p.apply(["paused": false, "rate": 2.0]); #expect(!p.canBoost)
+        p.apply(["rate": 1.0, "live": true]); #expect(!p.canBoost)
+    }
+}
+
+@Suite("Descrição numa linha")
+struct DescriptionStartTests {
+    @Test("Mostra a primeira linha com texto")
+    func start() {
+        var w = WatchInfo()
+        #expect(w.descriptionStart == "")
+        w.description = " \n\n  Olá a todos \nsegunda"
+        #expect(w.descriptionStart == "Olá a todos")
+    }
+}

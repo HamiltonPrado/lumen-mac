@@ -415,7 +415,6 @@
 "Chaves de segurança e passkeys não funcionam no Lumen" = "Security keys and passkeys don’t work in Lumen";
 "Carrega em «Tentar de outra forma» e escolhe o aviso no telemóvel, um código ou SMS. Só tens de o fazer uma vez: a sessão fica guardada." = "Click “Try another way” and choose the prompt on your phone, a code or SMS. You only need to do this once: your session is saved.";
 
-"Mostrar mais e capítulos" = "Show more and chapters";
 "Duração" = "Duration";
 
 "Mostrar barra lateral" = "Show Sidebar";
@@ -811,3 +810,16 @@
 "Está quase a começar" = "Starting soon";
 "Letras do chat" = "Chat text size";
 "Em ecrã inteiro: a seguir (setas, Enter e Esc)" = "In full screen: up next (arrows, Return and Esc)";
+"Ver a 2× até largar" = "Play at 2× until you let go";
+"segurar o clique no vídeo" = "hold click on the video";
+"Letra" = "Lyrics";
+"Mostrar a letra" = "Show lyrics";
+"Esconder a letra" = "Hide lyrics";
+"Mostrar a letra das músicas?" = "Show song lyrics?";
+"Mostrar" = "Show";
+"A letra vem do LRCLIB, que recebe o nome da canção e do artista." = "Lyrics come from LRCLIB, which receives the song and artist names.";
+"Sem letra para esta música" = "No lyrics for this song";
+"Não foi possível carregar a letra." = "Couldn’t load the lyrics.";
+"Descrição" = "Description";
+"Sem descrição" = "No description";
+"Ainda não há comentários" = "No comments yet";

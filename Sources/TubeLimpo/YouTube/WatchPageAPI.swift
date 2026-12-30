@@ -45,6 +45,14 @@ struct WatchInfo: Sendable {
     /// Direto que já acabou e tem o chat gravado: o código para o abrir
     var chatReplay: String?
 
+    /// "865 000 visualizações · há 20 h"
+    var stats: String { [views, relative.isEmpty ? date : relative].filter { !$0.isEmpty }.joined(separator: " · ") }
+
+    /// A primeira linha com texto (a descrição fechada só mostra isto)
+    var descriptionStart: String {
+        description.split(whereSeparator: \.isNewline).lazy.map { $0.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty }.map { String($0.prefix(200)) } ?? ""
+    }
+
     /// Descrição com links: sites abrem no navegador; tempos saltam no vídeo; canais abrem a página nativa.
     var attributedDescription: AttributedString {
         let ns = NSMutableAttributedString(string: description)

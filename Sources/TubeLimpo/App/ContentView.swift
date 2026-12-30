@@ -67,6 +67,8 @@ struct ContentView: View {
                                 }
                             }
                             .shadow(color: .black.opacity(mini ? 0.45 : (shortsUI ? 0.28 : light && !fs ? 0.6 : 0)), radius: mini ? 24 : 30, y: mini ? 10 : 16)
+                            .modifier(HiddenInFlight())
+                            .onGeometryChange(for: CGRect.self) { light && !fs && !shortsUI ? $0.frame(in: .global) : .zero } action: { CardFlight.shared.playerMoved($0) }
                             .padding(.top, light && !fs ? 16 : 0)
                             .ignoresSafeArea(.container, edges: fs ? .all : ((light || mini) ? [] : .top))
                             .opacity(browser.nativeVisible && !mini ? 0 : 1)
@@ -83,8 +85,10 @@ struct ContentView: View {
                                     .padding(.bottom, 40)
                                     .frame(maxWidth: .infinity, alignment: .leading)   // alinhado com o vídeo (ficava 8 pt para a direita)
                             }
-                            .onChange(of: browser.testScrollTarget) {
-                                if let t = browser.testScrollTarget { proxy.scrollTo(t, anchor: .top) }
+                            .onChange(of: browser.belowScrollTarget) {
+                                guard let t = browser.belowScrollTarget else { return }
+                                browser.belowScrollTarget = nil
+                                withAnimation(.smooth(duration: 0.35)) { proxy.scrollTo(t, anchor: .top) }
                             }
                             }
                             .scrollIndicators(.automatic)
@@ -121,6 +125,9 @@ struct ContentView: View {
                         }
                         .padding(.top, 16)
                         .transition(.opacity)
+                    } else if light && layout.wide && !fs {
+                        // a coluna ainda não chegou: guarda-se o lugar, senão o vídeo começava ao centro e saltava para o lado
+                        Color.clear.frame(width: LightLayout.sideWidth, height: 1)
                     }
                 }
                 .padding(.horizontal, light && !fs ? 32 : (mini ? 24 : 0))
@@ -128,7 +135,7 @@ struct ContentView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: mini ? browser.miniCorner : .top)
                 .accessibilityHidden(browser.musicShown)   // tapado pelo modo música
                 .zIndex(mini ? 2 : 0)   // o mini-leitor fica por cima do Início e das páginas
-                .animation(.smooth(duration: 0.3), value: light)
+                .animation(CardFlight.shared.flight == nil ? .smooth(duration: 0.3) : nil, value: light)   // a imagem precisa do sítio final logo
                 .animation(.smooth(duration: 0.3), value: fs)
                 .animation(.smooth(duration: 0.35), value: mini)
                 .animation(.smooth(duration: 0.3), value: shortsUI)
@@ -155,6 +162,8 @@ struct ContentView: View {
                 .animation(.smooth(duration: 0.28), value: browser.showingHome)
                 .animation(.smooth(duration: 0.28), value: browser.nativePage?.key)
                 .zIndex(1)
+
+                CardFlightLayer(origin: geo.frame(in: .global).origin).zIndex(3)
             }
             .overlay(alignment: .top) {
                 LoadingBar(progress: browser.progress, isLoading: browser.isLoading && !browser.nativeVisible && !light)

@@ -44,6 +44,7 @@ struct VideoListRow: View {
                     .overlay(alignment: .topLeading) { if faded { ThumbBadge(text: L("Visto"), small: true, icon: "checkmark") } }
                     .overlay(alignment: .topTrailing) { if picking, VideoSelection.accepts(video) { SelectionMark(on: picked, padding: 5) } }
                     .clipShape(.rect(cornerRadius: 8))
+                    .modifier(FlightSource(id: video.id, active: hover.on || selected, radius: 8, pixels: 320))
                 VStack(alignment: .leading, spacing: 6) {
                     Text(video.title)
                         .font(.system(size: 15, weight: .semibold))

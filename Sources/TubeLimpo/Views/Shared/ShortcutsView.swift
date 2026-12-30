@@ -51,6 +51,7 @@ struct ShortcutsView: View {
             ("deslizar com 3 dedos", "Voltar / avançar"),
             ("botões laterais do rato", "Voltar / avançar"),
             ("clique no vídeo", "Reproduzir / pausar (duplo clique: ecrã inteiro)"),
+            ("segurar o clique no vídeo", "Ver a 2× até largar"),
             ("clique direito ou ⋮", "Opções de um vídeo"),
             ("deslizar sobre um Short", "Short seguinte / anterior"),
             ("largar um link", "Abrir um link do YouTube"),

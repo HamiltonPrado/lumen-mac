@@ -7,16 +7,26 @@ struct MusicModeView: View {
     @ObservedObject var actions: VideoActionsModel
     let video: Video
     let size: CGSize
+    @AppStorage(Pref.lyrics, store: TestMode.defaults) private var lyricsOn = false
+    @AppStorage(Pref.lyricsAllowed, store: TestMode.defaults) private var lyricsAllowed = false
+    @StateObject private var asking = HoverState()
 
+    private var lyrics: Bool { lyricsOn && lyricsAllowed || TestMode.flag("LYRICS") }
+    /// Os versos precisam de mais largura do que a lista
+    private var side: CGFloat { lyrics ? max(LightLayout.sideWidth, min(480, size.width * 0.34)) : LightLayout.sideWidth }
     private var wide: Bool { size.width >= 900 }
 
     var body: some View {
-        let area = size.width - 64 - (wide ? LightLayout.sideWidth + 32 : 0)
+        let area = size.width - 64 - (wide ? side + 32 : 0)
         // por baixo da capa cabem sempre o título, a barra de tempo e os botões
         let cover = max(240, min(area, 860, (size.height - (wide ? 300 : 345)) * 16 / 9))
         HStack(alignment: .top, spacing: 32) {
             VStack(spacing: 0) {
                 Spacer(minLength: 16)
+                if lyrics, !wide {   // janela estreita: a letra fica no lugar da capa
+                    LyricsView(player: player, video: video)
+                        .frame(width: cover, height: cover * 9 / 16)
+                } else {
                 RemoteImage(urls: video.thumbnailURLs, maxPixel: 1280)
                     .frame(width: cover, height: cover * 9 / 16)
                     .clipShape(.rect(cornerRadius: 20))
@@ -26,6 +36,7 @@ struct MusicModeView: View {
                     .id(video.id)
                     .transition(.opacity)
                     .accessibilityHidden(true)
+                }
                 VStack(spacing: 4) {
                     Text(video.title)
                         .font(.system(size: 24, weight: .bold))
@@ -41,7 +52,7 @@ struct MusicModeView: View {
                 .padding(.top, 24)
                 if !player.live { MusicScrubber(player: player).padding(.top, 16) }
                 controls.padding(.top, 12)
-                if !wide, let next = browser.nextVideo {
+                if !wide || lyrics, let next = browser.nextVideo {
                     Text(L("A seguir: %@", next.title))
                         .font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
                         .padding(.top, 12)
@@ -50,7 +61,11 @@ struct MusicModeView: View {
             }
             .frame(width: max(cover, min(area, 480)))
             .frame(maxWidth: .infinity)
-            if wide {
+            if wide, lyrics {
+                LyricsView(player: player, video: video)
+                    .frame(width: side)
+                    .padding(.vertical, 24)
+            } else if wide {
                 UpNextColumn(videos: browser.queue, title: browser.queueTitle.isEmpty ? "Mix" : browser.queueTitle,
                              subtitle: browser.queue.isEmpty ? "" : browser.mixSubtitle,
                              currentID: video.id, queued: browser.userQueue)
@@ -60,6 +75,7 @@ struct MusicModeView: View {
         .padding(.horizontal, 32)
         .frame(width: size.width, height: size.height)
         .background { MusicBackground(video: video).ignoresSafeArea() }
+        .onAppear { if TestMode.value("LYRICS") == "pedir" { asking.on = true } }
     }
 
     private var controls: some View {
@@ -101,13 +117,26 @@ struct MusicModeView: View {
             .frame(width: 112)
         }
         .overlay(alignment: .bottom) {
-            Button { browser.setMusicMode(false) } label: { Label("Ver o vídeo", systemImage: "play.rectangle") }
-                .buttonStyle(.plain)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(.secondary)
-                .fixedSize()
-                .help("Sair do modo música (V)")
-                .offset(y: 32)
+            HStack(spacing: 24) {
+                Button { browser.setMusicMode(false) } label: { Label("Ver o vídeo", systemImage: "play.rectangle") }
+                    .help("Sair do modo música (V)")
+                Button {
+                    if lyricsAllowed { withAnimation(.smooth(duration: 0.3)) { lyricsOn.toggle() } } else { asking.on = true }
+                } label: { Label("Letra", systemImage: "quote.bubble").foregroundStyle(lyrics ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary)) }
+                    .help(lyrics ? L("Esconder a letra") : L("Mostrar a letra"))
+                    .accessibilityAddTraits(lyrics ? .isSelected : [])
+            }
+            .buttonStyle(.plain)
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(.secondary)
+            .fixedSize()
+            .offset(y: 32)
+            .alert("Mostrar a letra das músicas?", isPresented: $asking.on) {
+                Button("Mostrar") { lyricsAllowed = true; withAnimation(.smooth(duration: 0.3)) { lyricsOn = true } }
+                Button("Cancelar", role: .cancel) {}
+            } message: {
+                Text("A letra vem do LRCLIB, que recebe o nome da canção e do artista.")
+            }
         }
         .padding(.bottom, 32)
     }

@@ -1,14 +1,16 @@
 import SwiftUI
 
-/// Comentários nativos por baixo do vídeo. Escala: espaçamento 4/8/12/16/24 · tipo 12/13/14/20.
+/// Comentários por baixo do vídeo, num WatchPanel. O texto é o que se destaca;
+/// nomes, datas e botões ficam em cinzento. Escala: espaçamento 4/8/12/16/24 · tipo 12/13/14/15.
 struct CommentsSection: View {
     @EnvironmentObject var browser: Browser
     @ObservedObject var model: CommentsModel
+    let onClose: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            header
-
+        WatchPanel(title: L("Comentários"), detail: model.count, onClose: onClose) {
+            CommentSortMenu(model: model)
+        } content: {
             switch model.phase {
             case .loading, .idle:
                 ForEach(0..<3, id: \.self) { _ in CommentSkeleton() }
@@ -33,7 +35,7 @@ struct CommentsSection: View {
                         model.preparePosting(store: browser.webView.configuration.websiteDataStore)
                     }
                 }
-                LazyVStack(alignment: .leading, spacing: 20) {
+                LazyVStack(alignment: .leading, spacing: 24) {
                     ForEach(model.comments) { c in
                         CommentRow(comment: c, model: model)
                             .onAppear { if c.id == model.comments.last?.id { model.loadMore() } }
@@ -50,38 +52,33 @@ struct CommentsSection: View {
             }
         }
     }
+}
 
-    private var header: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) { title; Spacer(); sort }
-    }
+/// "Principais ⌄": a ordem dos comentários, num menu discreto
+private struct CommentSortMenu: View {
+    @ObservedObject var model: CommentsModel
 
-    private var title: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text("Comentários")
-                .font(.system(size: 20, weight: .bold))
-                .accessibilityAddTraits(.isHeader)
-                .tracking(-0.3)
-            if !model.count.isEmpty {
-                Text(model.count)
-                    .font(.system(size: 15))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .fixedSize()
-    }
-
-    @ViewBuilder private var sort: some View {
-            if model.sortTitles.count > 1 {
+    var body: some View {
+        if model.sortTitles.count > 1 {
+            Menu {
                 Picker("Ordenar", selection: Binding(get: { model.sortIndex }, set: { model.setSort($0) })) {
                     // pelos títulos (não pelos índices): ao mudar de vídeo a lista esvazia e um índice antigo fechava a app
                     ForEach(Array(model.sortTitles.enumerated()), id: \.offset) { i, t in Text(t).tag(i) }
                 }
-                .pickerStyle(.segmented)
+                .pickerStyle(.inline)
                 .labelsHidden()
-                .fixedSize()
-                .controlSize(.small)
-                .help("Ordenar comentários")
+            } label: {
+                HStack(spacing: 4) {
+                    Text(model.sortTitles.indices.contains(model.sortIndex) ? model.sortTitles[model.sortIndex] : "")
+                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                }
+                .font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
+                .contentShape(Rectangle())
             }
+            .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+            .fixedSize()
+            .help("Ordenar comentários")
+        }
     }
 }
 
@@ -96,25 +93,7 @@ struct CommentsCard: View {
                 Text("Comentários").font(.system(size: 14, weight: .semibold))
                 Text(model.count).font(.system(size: 13)).foregroundStyle(.secondary)
                 Spacer()
-                if model.sortTitles.count > 1 {
-                    Menu {
-                        Picker("Ordenar", selection: Binding(get: { model.sortIndex }, set: { model.setSort($0) })) {
-                            ForEach(Array(model.sortTitles.enumerated()), id: \.offset) { i, t in Text(t).tag(i) }
-                        }
-                        .pickerStyle(.inline)
-                        .labelsHidden()
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(model.sortTitles.indices.contains(model.sortIndex) ? model.sortTitles[model.sortIndex] : "")
-                            Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
-                        }
-                        .font(.system(size: 12, weight: .medium)).foregroundStyle(.secondary)
-                        .contentShape(Rectangle())
-                    }
-                    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
-                    .fixedSize()
-                    .help("Ordenar comentários")
-                }
+                CommentSortMenu(model: model)
             }
             .frame(height: 20)
             .padding(.horizontal, 16).padding(.top, 14).padding(.bottom, 10)
@@ -185,7 +164,7 @@ private struct CommentRow: View {
     let comment: Comment
     @ObservedObject var model: CommentsModel
     var isReply = false
-    /// Coluna dos Shorts: letra mais pequena, sem azul, e "Responder" só com o rato em cima
+    /// Coluna dos Shorts: letra mais pequena e "Responder" só com o rato em cima
     var compact = false
     @StateObject private var hover = HoverState()
     @StateObject private var replying = ExpandState()
@@ -209,7 +188,7 @@ private struct CommentRow: View {
                         .padding(.horizontal, comment.creator ? 8 : 0)
                         .padding(.vertical, comment.creator ? 2 : 0)
                         .background(comment.creator ? Color.accentColor.opacity(0.18) : .clear, in: Capsule())
-                        .foregroundStyle(comment.creator ? Color.accentColor : compact ? .secondary : .primary)
+                        .foregroundStyle(comment.creator ? Color.accentColor : .secondary)
                         .help(comment.creator ? L("Autor do vídeo") : "")
                     if comment.verified {
                         Image(systemName: "checkmark.seal.fill")
@@ -224,6 +203,7 @@ private struct CommentRow: View {
                         .layoutPriority(1)
                 }
                 ExpandableText(text: comment.text, size: compact ? 13 : 14)
+                    .frame(maxWidth: 720, alignment: .leading)   // linhas mais compridas cansam
 
                 HStack(spacing: 16) {
                     let likes = comment.likes.trimmingCharacters(in: .whitespaces)
@@ -247,7 +227,7 @@ private struct CommentRow: View {
                                     .contentTransition(.opacity)
                             }
                             .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(compact ? Color.secondary : Color.accentColor)
+                            .foregroundStyle(.secondary)
                         }
                         .buttonStyle(.plain)
                         if model.loadingReplies.contains(comment.id) { ProgressView().controlSize(.mini) }
@@ -370,7 +350,7 @@ private struct CommentComposer: View {
                 .lineLimit(1...(compact ? 5 : 8))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .background(compact ? AnyShapeStyle(.primary.opacity(0.07)) : AnyShapeStyle(Color.fieldFill), in: .rect(cornerRadius: compact ? 17 : 10))
+                .background(.primary.opacity(0.07), in: .rect(cornerRadius: 17))
                 .disabled(state.sending)
                 .onChange(of: state.text) { if !state.text.isEmpty { onStart() } }
                 .accessibilityLabel(placeholder)

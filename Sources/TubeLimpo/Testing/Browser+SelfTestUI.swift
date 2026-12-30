@@ -331,6 +331,53 @@ extension Browser {
             default: break
             }
         }
+        if env["TL_TEST_FLIGHT"] != nil, let w = webView.window {
+            // com TL_TEST_URL=page:search:… escolhe um cartão com as teclas, abre-o e volta (o valor é a duração da viagem)
+            func key(_ code: UInt16) {
+                if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber,
+                                            context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: code) { NSApp.postEvent(e, atStart: false) }
+            }
+            if i == 1 { UserDefaults.standard.setVolatileDomain([Pref.miniPlayer: false], forName: UserDefaults.argumentDomain) }   // só nesta execução: sem mini-leitor, fecha mesmo
+            if i == 4 || i == 5 { key(i == 4 ? 125 : 124) }
+            if i == 6 { print("VOO escolhido=\(keySelection ?? "-")"); key(36) }
+            if i == 9 { print("VOO antes de voltar: vídeo=\(lightVideo?.id ?? "-") leitor=\(webView.bounds.size)"); goBack() }
+            if i == 11 { print("VOO fim: vídeo=\(lightVideo?.id ?? "-") a voar=\(CardFlight.shared.flight != nil)") }
+            fflush(stdout)
+        }
+        // "cr": com as respostas do primeiro comentário; "cx": abre os comentários e fecha-os na cruz
+        if env["TL_TEST_CARDS"] == "cr", i == 7, let c = comments.comments.first(where: { $0.replyCount > 0 }) { comments.toggleReplies(c) }
+        if env["TL_TEST_CARDS"] == "cr", i == 9, let c = comments.comments.first(where: { $0.replyCount > 0 }) { belowScrollTarget = c.id }
+        if let mode = env["TL_TEST_CARDS"], i == 6 || (i == 8 && mode.hasSuffix("x")), let w = webView.window, let r = CardFlight.shared.playerRect {
+            // clique verdadeiro no cartão da descrição ("d") ou dos comentários ("c"); "dx"/"cx" fecham depois na cruz
+            NSApp.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil)
+            let at = CGPoint(x: r.minX + r.width * (mode.hasPrefix("c") ? 0.75 : 0.25), y: (w.contentView?.bounds.height ?? 0) - r.maxY - 160)
+            let close = CGPoint(x: r.maxX - 25, y: (w.contentView?.bounds.height ?? 0) - r.maxY - 46)
+            for t in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                if let e = NSEvent.mouseEvent(with: t, location: i == 8 ? close : at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber,
+                                              context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { NSApp.postEvent(e, atStart: false) }
+            }
+        }
+        if let mode = env["TL_TEST_BOOST"], let w = webView.window {
+            // cliques verdadeiros no meio do vídeo: segurar (2×), largar (volta) e um clique normal (pausa)
+            let at = webView.convert(CGPoint(x: webView.bounds.midX, y: webView.bounds.midY), to: nil)
+            func mouse(_ t: NSEvent.EventType) {
+                if let e = NSEvent.mouseEvent(with: t, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber,
+                                              context: nil, eventNumber: 0, clickCount: 1, pressure: t == .leftMouseUp ? 0 : 1) { NSApp.postEvent(e, atStart: false) }
+            }
+            let say = { (t: String) in print("BOOST \(t): vel=\(self.player.rate) a segurar=\(self.player.boosting) pausa=\(self.player.paused) t=\(self.player.time)"); fflush(stdout) }
+            switch i {   // "ver" fica a segurar, para a captura
+            case 6... where mode == "ver": say("a segurar")
+            case 4: NSApp.activate(ignoringOtherApps: true); w.makeKeyAndOrderFront(nil)   // numa janela inativa o primeiro clique só a ativa
+            case 5: say("antes, janela ativa=\(w.isKeyWindow) alvo=\(w.contentView?.hitTest(at).map { String(describing: type(of: $0)).prefix(40) } ?? "-") em \(at)"); mouse(.leftMouseDown)
+            case 6: say("em baixo")
+            case 7: say("em baixo"); mouse(.leftMouseUp)
+            case 8: say("largou"); mouse(.leftMouseDown); mouse(.leftMouseUp)
+            case 9: say("clique"); mouse(.leftMouseDown); mouse(.leftMouseUp)
+            case 10: say("outro clique"); mouse(.leftMouseDown)   // fica em baixo, para a captura
+            case 11: say("fim")
+            default: break
+            }
+        }
         if let mode = env["TL_TEST_MUSIC"] {
             // com TL_TEST_URL=watch:ID&list=RD…: "ver" pára no modo música; "1" salta para o fim e sai
             let say = { (t: String) in
@@ -338,6 +385,7 @@ extension Browser {
                 fflush(stdout)
             }
             if i == 3 { setMusicMode(true); say("ligar") }
+            if i == 7, mode == "meio" { seek(to: 100) }   // a letra tem de ir atrás
             if i >= 4, mode == "ver", let f = playerFrame {
                 say("\(i)")
                 webView.evaluateJavaScript("(document.querySelector('video') || {}).videoHeight", in: f, in: .defaultClient) { r in
