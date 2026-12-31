@@ -246,6 +246,28 @@ extension Browser {
             }
             controlsPing += 1
         }
+        if env["TL_TEST_GEAR"] != nil, i == 4 { controlsPing += 1; showVideoSettings = true }   // o valor é a página a abrir
+        if env["TL_TEST_GEAR"] == "cliques" {
+            // carrega mesmo no painel: Repetir, Velocidade, 1,5× e Mais definições (a contar do canto de cima do painel)
+            let pop = NSApp.windows.first { $0.isVisible && String(describing: type(of: $0)).contains("Popover") }
+            func click(_ x: CGFloat, _ y: CGFloat) {
+                guard let pop else { return }
+                let at = NSPoint(x: 13 + x, y: pop.frame.height - 13 - y)
+                for t in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                    if let e = NSEvent.mouseEvent(with: t, location: at, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: pop.windowNumber,
+                                                  context: nil, eventNumber: 0, clickCount: 1, pressure: 1) { NSApp.postEvent(e, atStart: false) }
+                }
+            }
+            print("GEAR passo \(i): ativa=\(NSApp.isActive) principal=\(webView.window?.isKeyWindow ?? false) aberto=\(showVideoSettings) painel=\(pop.map { "\(Int($0.frame.width))x\(Int($0.frame.height))" } ?? "-") repetir=\(player.loop) velocidade=\(player.rate) janelas=\(NSApp.windows.filter(\.isVisible).count) escuro=\(webView.window?.effectiveAppearance.name.rawValue ?? "-")"); fflush(stdout)
+            switch i {
+            case 3: NSApp.activate()   // um painel destes fecha-se quando a app não está à frente
+            case 8: click(230, 34)     // antes disto, uns segundos parado: não se pode fechar sozinho
+            case 9: click(100, 148)
+            case 10: click(100, 193)
+            case 11: click(100, (pop?.frame.height ?? 0) - 26 - 24)
+            default: break
+            }
+        }
         if env["TL_TEST_REPLAY"] == "1", let w = webView.window {
             // com o URL de uma repetição: o chat gravado tem de acompanhar o tempo, também para trás
             func find(_ v: NSView) -> LiveChatWeb? { (v as? LiveChatWeb) ?? v.subviews.lazy.compactMap(find).first }

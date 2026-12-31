@@ -142,6 +142,7 @@ struct PlayerOverlay: View {
         .onChange(of: player.paused) { if !player.paused { ui.hideSoon() } }
         .onChange(of: browser.controlsPing) { ui.poke() }
         .onChange(of: browser.trayChoice == nil) { ui.menuOpen = browser.trayChoice != nil; ui.poke() }
+        .onChange(of: browser.showVideoSettings) { ui.menuOpen = browser.showVideoSettings; if !browser.showVideoSettings { ui.poke() } }
         .onChange(of: browser.showCastPanel) { ui.menuOpen = browser.showCastPanel; if !browser.showCastPanel { ui.poke() } }
         .onChange(of: browser.testScrubHover) { ui.scrubHover = browser.testScrubHover; ui.menuOpen = browser.testScrubHover != nil } // atalhos de teclado: mostra a barra por um instante
         .onChange(of: browser.trayChoice != nil ? 2.0 : showControls ? 1 : 0, initial: true) { _, v in browser.playerCommand("ui", v) }

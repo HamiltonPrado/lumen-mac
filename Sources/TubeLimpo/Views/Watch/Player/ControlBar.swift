@@ -83,7 +83,7 @@ struct ControlBar: View {
                         }
                     }
 
-                    SettingsMenu(player: player, ui: ui)
+                    SettingsMenu(player: player)
 
                     IconButton(symbol: browser.isCastingYouTube || player.airplayActive ? "tv.fill" : "tv",
                                label: "Ver na TV", shortcut: nil) { browser.showCastPanel = true }
