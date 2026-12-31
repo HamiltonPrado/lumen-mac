@@ -251,7 +251,7 @@ extension Browser {
             func find(_ v: NSView) -> LiveChatWeb? { (v as? LiveChatWeb) ?? v.subviews.lazy.compactMap(find).first }
             let say = { (t: String) in
                 let at = Int(self.player.time)
-                w.contentView.flatMap(find)?.evaluateJavaScript("(() => { const l = [...document.querySelectorAll('yt-live-chat-text-message-renderer #timestamp')].map(e => e.textContent); return l.length + ' mensagens, de ' + l[0] + ' a ' + l[l.length - 1] })()") { r, _ in
+                w.contentView.flatMap(find)?.evaluateJavaScript("(() => { const l = [...document.querySelectorAll('yt-live-chat-text-message-renderer #timestamp')].map(e => e.textContent); return l.length + ' mensagens, de ' + l[0] + ' a ' + l[l.length - 1] + ' | lista=' + [...document.querySelectorAll('yt-live-chat-item-list-renderer #items > *')].map(e => e.tagName.toLowerCase().replace('yt-live-chat-', '')).slice(0, 4) + ' caixa=' + !!document.querySelector('#item-scroller') + ' falta para o fundo=' + (e => e ? Math.round(e.scrollHeight - e.clientHeight - e.scrollTop) + ' de ' + (e.scrollHeight - e.clientHeight) : '-')(document.querySelector('#item-scroller')) + ' erro=' + (document.querySelector('yt-live-chat-message-renderer #text')?.textContent || '-') + ' escolha=' + [...document.querySelectorAll('yt-live-chat-header-renderer tp-yt-paper-listbox > a')].map(e => e.getAttribute('aria-selected')) })()") { r, _ in
                     print("REPLAY \(t): vídeo=\(PlayerState.clock(Double(at))) \(r as? String ?? "-")"); fflush(stdout)
                 }
                 if self.chatReplay == nil { print("REPLAY \(t): sem chat"); fflush(stdout) }
