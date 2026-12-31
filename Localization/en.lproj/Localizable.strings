@@ -830,3 +830,7 @@
 "Repetir" = "Repeat";
 "Copiar imagem" = "Copy image";
 "Guardar imagem" = "Save image";
+"Apagar histórico deste Mac…" = "Delete history on this Mac…";
+"Apagar o histórico deste Mac?" = "Delete the history on this Mac?";
+"Apaga os vídeos vistos, as pesquisas recentes e onde ficaste em cada vídeo, só na conta em uso. O histórico do YouTube não muda." = "Deletes watched videos, recent searches and where you left off in each video, only for the account in use. Your YouTube history doesn’t change.";
+"Histórico apagado deste Mac" = "History deleted from this Mac";

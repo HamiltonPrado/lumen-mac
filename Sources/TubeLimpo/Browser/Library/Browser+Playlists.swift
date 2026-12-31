@@ -69,13 +69,13 @@ extension Browser {
 
     private func removeFromWatchLater(_ list: [Video]) async {
         guard !TestMode.isOn else { TestMode.log("REMOVER \(list.count) (em teste não se envia)"); return }
-        let store = webView.configuration.websiteDataStore
+        let store = webView.configuration.websiteDataStore, run = library.accountRun
         removingWatched = true
         defer { removingWatched = false }
         var removed = 0
         for part in list.chunked(50) {
             guard await AccountAPI.removeFromPlaylist("WL", videoIds: part.map(\.id), store: store) else { break }
-            part.forEach { library.setWatchLater($0, false) }
+            part.forEach { library.setWatchLater($0, false, run: run) }
             removed += part.count
         }
         watchLaterVersion += 1
@@ -91,7 +91,7 @@ extension Browser {
     /// Tira o vídeo da playlist no ecrã (só funciona nas playlists desta pessoa)
     func removeFromCurrentPlaylist(_ v: Video) {
         guard let page = nativePage, let list = page.playlistId else { return }
-        let store = webView.configuration.websiteDataStore
+        let store = webView.configuration.websiteDataStore, run = library.accountRun
         Task {
             if await AccountAPI.setInPlaylist(false, playlistId: list, videoId: v.id, store: store) {
                 // (pode-se ter mudado de página enquanto se esperava)
@@ -99,7 +99,7 @@ extension Browser {
                     withAnimation(.smooth(duration: 0.25)) { pages.videos.removeAll { $0.id == v.id } }
                     selection?.remove([v.id])
                 }
-                if list == "WL" { library.setWatchLater(v, false) }
+                if list == "WL" { library.setWatchLater(v, false, run: run) }
                 playlistsChanged(list)
                 showToast(L("Removido da playlist"))
             } else {

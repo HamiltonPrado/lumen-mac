@@ -128,7 +128,7 @@ final class NewVideoNotifier: NSObject, UNUserNotificationCenterDelegate {
 
     /// A miniatura vai num ficheiro temporário (é assim que os avisos aceitam imagens)
     private func thumbnailAttachment(_ v: Video) async -> UNNotificationAttachment? {
-        guard let u = v.thumbnail ?? Optional(Video.fallbackThumb(v.id)),
+        guard Browser.isVideoId(v.id), let u = v.thumbnail ?? Optional(Video.fallbackThumb(v.id)),   // o id dá nome ao ficheiro
               let (data, _) = try? await URLSession.shared.data(from: u) else { return nil }
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("lumen-\(v.id).jpg")
         guard (try? data.write(to: file)) != nil else { return nil }
@@ -149,7 +149,7 @@ final class NewVideoNotifier: NSObject, UNUserNotificationCenterDelegate {
             BackgroundLaunch.shared?.show()   // também quando o Lumen está escondido (aberto ao iniciar sessão)
             guard let b = self.browser else { return }
             if open == "subscriptions" { b.go(.subscriptions); return }
-            guard let id else { return }
+            guard let id, Browser.isVideoId(id) else { return }
             b.open(Video(id: id, playlistId: nil, title: title, channel: channel, meta: "", badge: nil,
                          thumbnail: thumb.flatMap(URL.init(string:)), avatar: nil, progress: nil,
                          channelPath: (path?.isEmpty ?? true) ? nil : path))

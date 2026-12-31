@@ -59,9 +59,9 @@ extension Browser {
     func addSelectionToWatchLater() {
         guard home.loggedIn else { showToast(L("Inicia sessão no YouTube para guardar vídeos")); return }
         guard let list = selection?.videos.filter({ !isInWatchLater($0.id) }), !list.isEmpty else { return }
-        let store = webView.configuration.websiteDataStore
+        let store = webView.configuration.websiteDataStore, run = library.accountRun
         runOnSelection(list) { await AccountAPI.addToPlaylist("WL", videoIds: $0, store: store) } done: { [self] saved in
-            saved.forEach { library.setWatchLater($0, true) }
+            saved.forEach { library.setWatchLater($0, true, run: run) }
             playlistsChanged("WL")
             showToast(saved.count == 1 ? L("Guardado em Ver mais tarde") : L("%@ vídeos guardados em Ver mais tarde", "\(saved.count)"))
         }
@@ -72,10 +72,10 @@ extension Browser {
         guard let list = selection?.videos, !list.isEmpty else { return }
         let title = listId == "WL" ? L("Ver mais tarde") : (pages.playlist?.title ?? nativePage?.title ?? "")
         guard Self.removeSelectionAlert(count: list.count, title: title).runModal() == .alertFirstButtonReturn else { return }
-        let page = nativePage, store = webView.configuration.websiteDataStore
+        let page = nativePage, store = webView.configuration.websiteDataStore, run = library.accountRun
         runOnSelection(list) { await AccountAPI.removeFromPlaylist(listId, videoIds: $0, store: store) } done: { [self] removed in
             let ids = Set(removed.map(\.id))
-            if listId == "WL" { removed.forEach { library.setWatchLater($0, false) } }
+            if listId == "WL" { removed.forEach { library.setWatchLater($0, false, run: run) } }
             // (pode-se ter mudado de página enquanto se esperava)
             if let page, nativePage == page, page.playlistId == listId {
                 withAnimation(.smooth(duration: 0.25)) { pages.videos.removeAll { ids.contains($0.id) } }

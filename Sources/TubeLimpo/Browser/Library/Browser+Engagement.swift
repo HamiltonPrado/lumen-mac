@@ -54,6 +54,7 @@ extension Browser {
     func toggleWatchLater(_ v: Video) {
         let on = !isInWatchLater(v.id)
         guard home.loggedIn else { showToast(L("Inicia sessão no YouTube para guardar vídeos")); return }
+        let run = library.accountRun
         library.setWatchLater(v, on)        // muda já no ecrã; volta atrás se o YouTube recusar
         watchLaterVersion += 1
         let store = webView.configuration.websiteDataStore
@@ -66,7 +67,7 @@ extension Browser {
                     selection?.remove([v.id])
                 }
             } else {
-                library.setWatchLater(v, !on)
+                library.setWatchLater(v, !on, run: run)
                 watchLaterVersion += 1
                 showToast(L("Não foi possível mudar Ver mais tarde"))
             }

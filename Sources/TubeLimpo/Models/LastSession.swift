@@ -2,6 +2,7 @@ import Foundation
 
 /// O vídeo que estava a tocar quando a app fechou (para "Continuar: título · 12:34" ao abrir).
 /// Guarda-se a cada poucos segundos enquanto o vídeo toca; apaga-se quando se sai do vídeo ou ele acaba.
+@MainActor
 enum LastSession {
     struct Saved: Codable {
         var id: String, title: String, channel: String
@@ -46,7 +47,7 @@ enum LastSession {
         var items: [Item]
     }
 
-    private static let key = "lastSession"
+    private static var key: String { Accounts.key("lastSession", Accounts.activeId) }
     private static var defaults: UserDefaults { TestMode.defaults }
 
     static func save(_ v: Video, time: Double, duration: Double, list: SavedList? = nil) {
@@ -60,8 +61,8 @@ enum LastSession {
     static func clear() { defaults.removeObject(forKey: key) }
 
     /// O que vale a pena oferecer: a meio do vídeo (não no início nem no fim)
-    static func load() -> Saved? {
-        guard let d = defaults.data(forKey: key), let s = try? JSONDecoder().decode(Saved.self, from: d),
+    static func load(account: String? = nil) -> Saved? {
+        guard let d = defaults.data(forKey: account.map { Accounts.key("lastSession", $0) } ?? key), let s = try? JSONDecoder().decode(Saved.self, from: d),
               s.time > 15, s.time < s.duration - 15 else { return nil }
         return s
     }

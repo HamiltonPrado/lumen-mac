@@ -168,10 +168,11 @@ extension Browser {
 
     /// "90", "90s", "1m30s", "1h2m3s" → segundos
     nonisolated static func seconds(_ s: String) -> Double? {
-        if let n = Double(s), n.isFinite, n >= 0 { return n }
+        if let n = Double(s) { return n >= 0 && n < PlayerState.maxTime ? n : nil }
         guard let m = s.lowercased().wholeMatch(of: #/(?:(\d{1,3})h)?(?:(\d{1,4})m)?(?:(\d{1,6})s)?/#), !s.isEmpty else { return nil }
         func n(_ x: Substring?) -> Double { x.flatMap { Double($0) } ?? 0 }
-        return n(m.1) * 3600 + n(m.2) * 60 + n(m.3)
+        let t = n(m.1) * 3600 + n(m.2) * 60 + n(m.3)
+        return t < PlayerState.maxTime ? t : nil
     }
 
     /// Abre um link largado na janela ou colado com ⌘V

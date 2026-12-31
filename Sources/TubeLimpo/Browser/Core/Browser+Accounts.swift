@@ -24,6 +24,14 @@ extension Browser {
         }
     }
 
+    /// O que o Lumen guardou desta conta neste Mac: vídeos vistos, pesquisas e onde se ficou
+    func eraseLocalHistory() {
+        library.erase(); ResumeStore.erase(); LastSession.clear()
+        continueOffer = nil
+        watchLaterVersion += 1
+        showToast(L("Histórico apagado deste Mac"))
+    }
+
     var activeAccount: YTAccount? { accounts.first { $0.id == activeAccountId } }
 
     /// Prepara a foto redonda da conta em uso para a barra (a inicial colorida enquanto não há foto)

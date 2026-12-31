@@ -140,9 +140,9 @@ struct SaveToPlaylistView: View {
 
     private func row(_ p: AccountAPI.PlaylistOption) -> some View {
         let all = p.has.isSuperset(of: ids), some = !all && !p.has.isEmpty
-        return Button { model.toggle(p, videoIds: ids, store: store) { text, on in
+        return Button { let run = browser.library.accountRun; model.toggle(p, videoIds: ids, store: store) { text, on in
             browser.showToast(text)
-            if p.id == "WL", !TestMode.isOn { videos.forEach { browser.library.setWatchLater($0, on) } }
+            if p.id == "WL", !TestMode.isOn { videos.forEach { browser.library.setWatchLater($0, on, run: run) } }
             browser.playlistsChanged(p.id)
             browser.endSelecting()
         } } label: {

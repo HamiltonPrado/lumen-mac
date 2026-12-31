@@ -64,6 +64,7 @@ extension Browser {
         player.paused.toggle() // resposta imediata; o estado real chega a seguir
     }
     func seek(to t: Double) {
+        guard t.isFinite, abs(t) < 1e9 else { return }
         guard !player.live else { return }   // nos diretos o tempo do vídeo não é o da emissão: ver seekLive
         let v = max(0, min(t, player.duration > 0 ? player.duration - 0.5 : t))
         player.time = v

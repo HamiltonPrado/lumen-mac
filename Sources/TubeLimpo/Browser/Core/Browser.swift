@@ -327,6 +327,7 @@ final class Browser: NSObject, ObservableObject {
         if accounts.count >= 2, UserDefaults.standard.bool(forKey: Pref.askProfile), !TestMode.isOn || TestMode.flag("PROFILES") {
             showProfiles = true
         }
+        SessionRequests.clearOldCache()
         installSessionKeeper()
         refreshAccountImage()
         if !TestMode.isOn { DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.refreshActiveAccountInfo() } }
@@ -423,6 +424,8 @@ final class Browser: NSObject, ObservableObject {
         userQueue = QueueStore.load(id)   // cada conta tem a sua fila e o seu tempo visto
         queueBarHidden = false
         WatchStats.shared.switchAccount(to: id)
+        ResumeStore.accountChanged(); HomeRecommender.accountChanged()
+        continueOffer = LastSession.load()
         let cfg = Self.makeConfiguration(store: Accounts.store(for: id))
         if let ruleList { cfg.userContentController.add(ruleList) }
         cfg.userContentController.add(WeakHandler(self), contentWorld: .defaultClient, name: "tubelimpo")

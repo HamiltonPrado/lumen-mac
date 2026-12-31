@@ -67,13 +67,14 @@ enum SponsorBlock {
         guard let url = c.url else { return [] }
         var req = URLRequest(url: url)
         req.timeoutInterval = 8
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+        guard let (data, resp) = try? await LimitedData.load(req, limit: 4_000_000),
               (resp as? HTTPURLResponse)?.statusCode == 200,       // 404 = nenhum vídeo com este prefixo
               let list = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]],
               let mine = list.first(where: { ($0["videoID"] as? String) == videoId }) else { return [] }
         return (mine["segments"] as? [[String: Any]] ?? []).compactMap { s in
             guard let id = s["UUID"] as? String, let cat = (s["category"] as? String).flatMap(Category.init(rawValue:)),
-                  let seg = s["segment"] as? [Double], seg.count == 2, seg[1] > seg[0] else { return nil }
+                  let seg = s["segment"] as? [Double], seg.count == 2,
+                  seg[0] >= 0, seg[1] > seg[0], seg[1] < PlayerState.maxTime else { return nil }
             return Segment(id: id, category: cat, start: seg[0], end: seg[1])
         }.sorted { $0.start < $1.start }
     }

@@ -50,8 +50,23 @@ enum TrustedSites {
 final class SessionRequests: NSObject, URLSessionTaskDelegate, Sendable {
     static let shared = SessionRequests()
 
+    /// Sem nada em disco: a cache normal guardava o pedido inteiro, com o cookie da sessão em texto simples
+    static let session: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.urlCache = nil; c.httpCookieStorage = nil; c.urlCredentialStorage = nil
+        c.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return URLSession(configuration: c)
+    }()
+
     static func data(for req: URLRequest) async throws -> (Data, URLResponse) {
-        try await URLSession.shared.data(for: req, delegate: shared)
+        try await session.data(for: req, delegate: shared)
+    }
+
+    /// Uma vez: apaga a cache das versões que guardavam lá esses pedidos (as miniaturas voltam a descarregar-se)
+    static func clearOldCache() {
+        guard !TestMode.isOn, !UserDefaults.standard.bool(forKey: "sessionCacheCleared") else { return }
+        URLCache.shared.removeAllCachedResponses()
+        UserDefaults.standard.set(true, forKey: "sessionCacheCleared")
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,

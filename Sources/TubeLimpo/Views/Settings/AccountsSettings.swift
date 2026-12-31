@@ -69,6 +69,15 @@ struct AccountsSettings: View {
         } message: {
             Text("A sessão desta conta termina no Lumen. A conta do YouTube não é apagada.")
         }
+        Section {
+            Button("Apagar histórico deste Mac…", role: .destructive) { confirm.history = true }
+                .confirmationDialog("Apagar o histórico deste Mac?", isPresented: $confirm.history) {
+                    Button("Apagar", role: .destructive) { browser.eraseLocalHistory() }
+                    Button("Cancelar", role: .cancel) {}
+                } message: {
+                    Text("Apaga os vídeos vistos, as pesquisas recentes e onde ficaste em cada vídeo, só na conta em uso. O histórico do YouTube não muda.")
+                }
+        }
         if browser.accounts.count >= 2 {
             Section {
                 Toggle(isOn: Binding(
@@ -85,4 +94,5 @@ struct AccountsSettings: View {
 @MainActor
 private final class RemoveConfirm: ObservableObject {
     @Published var account: YTAccount?
+    @Published var history = false
 }

@@ -103,8 +103,8 @@ enum LyricsAPI {
     static func fetch(_ song: SongName, duration: Double) async throws -> Lyrics? {
         for s in [song, song.swapped] {
             guard let u = url(s) else { continue }
-            let (data, resp) = try await URLSession.shared.data(for: URLRequest(url: u, timeoutInterval: 12))
-            guard (resp as? HTTPURLResponse)?.statusCode == 200, data.count < 4_000_000 else { throw URLError(.badServerResponse) }
+            let (data, resp) = try await LimitedData.load(URLRequest(url: u, timeoutInterval: 12), limit: 4_000_000)
+            guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
             if let l = pick(try JSONDecoder().decode([Result].self, from: data), song: s, duration: duration) { return l }
         }
         return nil

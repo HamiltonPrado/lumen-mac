@@ -3,11 +3,16 @@ import Foundation
 /// Posição de cada vídeo visto, para continuar onde se ficou (guardado neste Mac).
 @MainActor
 enum ResumeStore {
-    private static let key = "resumePositions"   // [videoId: [tempo, duração, quando]]
+    private static var account = Accounts.activeId
+    private static var key: String { Accounts.key("resumePositions", account) }   // [videoId: [tempo, duração, quando]]
     private static let limit = 400
     /// Em modo de teste usa um domínio à parte, para não mexer no histórico real
     private static let defaults = TestMode.defaults
-    private static var cache: [String: [Double]] = defaults.dictionary(forKey: key) as? [String: [Double]] ?? [:]
+    private static var cache = read()
+    private static func read() -> [String: [Double]] { defaults.dictionary(forKey: key) as? [String: [Double]] ?? [:] }
+
+    static func accountChanged() { account = Accounts.activeId; cache = read() }
+    static func erase() { cache = [:]; defaults.removeObject(forKey: key) }
 
     /// Vídeos a partir desta duração continuam onde se ficou (as músicas costumam ter menos)
     static let minimumDuration: Double = 4 * 60

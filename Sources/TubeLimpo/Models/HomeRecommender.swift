@@ -7,9 +7,17 @@ import Foundation
 enum HomeRecommender {
     // MARK: Memória do que apareceu no topo do Início
 
-    private static let key = "homeImpressions"   // [videoId: [vezes, última vez]]
+    private static var account = Accounts.activeId
+    private static var key: String { Accounts.key("homeImpressions", account) }   // [videoId: [vezes, última vez]]
     private static var defaults: UserDefaults { TestMode.defaults }
-    private static var impressions: [String: [Double]] = defaults.dictionary(forKey: key) as? [String: [Double]] ?? [:]
+    private static var impressions = readImpressions()
+    private static func readImpressions() -> [String: [Double]] { defaults.dictionary(forKey: key) as? [String: [Double]] ?? [:] }
+    private static func readDates(_ k: String) -> [String: Double] { defaults.dictionary(forKey: k) as? [String: Double] ?? [:] }
+
+    static func accountChanged() {
+        account = Accounts.activeId
+        impressions = readImpressions(); heroShown = readDates(heroKey); dismissed = readDates(dismissedKey)
+    }
 
     /// Regista os vídeos mostrados em destaque (topo do Início)
     static func recordShown(_ videos: [Video]) {
@@ -30,8 +38,8 @@ enum HomeRecommender {
     }
 
     /// Vídeos que estiveram no destaque e quando (o destaque é o que mais se nota: roda mais depressa)
-    private static let heroKey = "homeHeroShown"
-    private static var heroShown: [String: Double] = defaults.dictionary(forKey: heroKey) as? [String: Double] ?? [:]
+    private static var heroKey: String { Accounts.key("homeHeroShown", account) }
+    private static var heroShown = readDates(heroKey)
 
     static func recordHero(_ videos: [Video]) {
         let now = Date().timeIntervalSince1970
@@ -62,8 +70,8 @@ enum HomeRecommender {
 
     // MARK: "Não tenho interesse"
 
-    private static let dismissedKey = "homeDismissed"
-    private static var dismissed: [String: Double] = defaults.dictionary(forKey: dismissedKey) as? [String: Double] ?? [:]
+    private static var dismissedKey: String { Accounts.key("homeDismissed", account) }
+    private static var dismissed = readDates(dismissedKey)
 
     static func dismiss(_ id: String) {
         let now = Date().timeIntervalSince1970

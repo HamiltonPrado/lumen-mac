@@ -72,8 +72,6 @@ struct PlaylistFilter: Equatable {
 extension Video {
     /// Duração, lida da etiqueta ("12:34", "1:02:33"); nil nos diretos e nas playlists
     var seconds: Int? {
-        guard let parts = badge?.split(separator: ":"), (2...3).contains(parts.count) else { return nil }
-        let n = parts.compactMap { Int($0) }
-        return n.count == parts.count ? n.reduce(0) { $0 * 60 + $1 } : nil
+        badge.flatMap(PlayerState.seconds(clock:)).map { Int($0) }
     }
 }

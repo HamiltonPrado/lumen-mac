@@ -393,6 +393,60 @@ struct SecurityTests {
     }
 }
 
+@Suite("Auditoria de segurança", .serialized)
+struct AuditTests {
+    @Test("Os pedidos com sessão não ficam em disco")
+    func noCache() {
+        let c = SessionRequests.session.configuration
+        #expect(c.urlCache == nil && c.httpCookieStorage == nil)
+    }
+
+    @Test("Um tempo absurdo não fecha a app", .timeLimit(.minutes(1)))
+    @MainActor func hugeNumbers() {
+        for bad in ["1e300", "1e6", "inf", "nan", "-5", "999h9999m999999s"] { #expect(Browser.seconds(bad) == nil, "\(bad)") }
+        #expect(Browser.seconds("1h2m3s") == 3723 && Browser.seconds("90") == 90)
+        #expect(Browser.youtubeLink(in: "https://youtu.be/dQw4w9WgXcQ?t=1e300") == .video(id: "dQw4w9WgXcQ", list: nil, start: nil))
+        for s in [1e300, .infinity, .nan, -1] { #expect(PlayerState.clock(s) == "0:00") }
+        #expect(PlayerState.clock(3723) == "1:02:03")
+        #expect(PlayerState.seconds(clock: "9223372036854775807:00") == nil && PlayerState.seconds(clock: "1:02:03") == 3723)
+        let p = PlayerState()
+        p.apply(["t": 12.0, "d": 200.0]); p.apply(["t": 1e300, "d": 1e300, "buf": Double.infinity]); p.applyLive("1e300,1e300,0")
+        #expect(p.time == 12 && p.duration == 200 && p.buffered == 0 && p.liveWindow == 0)
+        // campo 1 com um tamanho negativo (varint de 10 bytes)
+        let raw = Data([0x0a] + [UInt8](repeating: 0x80, count: 9) + [0x01, 0x41])
+        #expect(AccountAPI.commentId(inReplyParams: raw.base64EncodedString()) == nil)
+        #expect(!HomeFeed.shortSequenceParams(for: String(repeating: "a", count: 400)).isEmpty)
+        let big = "9223372036854775807"
+        #expect(Storyboard.parse("https://i.ytimg.com/$L/$N|160#90#\(big)#\(big)#\(big)#1#M$M#s") == nil)
+        #expect(Storyboard.parse("https://i.ytimg.com/$L/$N|160#90#100#5#5#2000#M$M#s")?.frame(at: 1e300) == nil)
+    }
+
+    @Test("As TVs só podem dar endereços da rede local")
+    func localOnly() {
+        for ok in ["http://192.168.1.20:8060/dial", "http://10.0.0.5/", "http://172.16.0.1/", "http://172.31.2.3/", "http://169.254.1.1:80/x"] {
+            #expect(LocalDevice.isAllowed(URL(string: ok)!), "\(ok)")
+        }
+        for bad in ["http://127.0.0.1:8080/", "http://localhost/", "http://evil.com/", "https://192.168.1.20/", "file:///etc/passwd",
+                    "http://172.32.0.1/", "http://8.8.8.8/", "http://0.0.0.0/", "http://192.168.1.20.evil.com/", "http://010.0.0.1/",
+                    "http://192.168.1/", "http://[::1]/", "http://192.168.1.20@evil.com/"] {
+            #expect(!LocalDevice.isAllowed(URL(string: bad)!), "\(bad)")
+        }
+    }
+
+    @Test("Um aviso da TV que nunca acaba não enche a memória")
+    func endlessMessage() {
+        var s = LoungeStream()
+        for _ in 0...LoungeStream.maxMessage { _ = s.feed(UInt8(ascii: "[")) }
+        #expect(s.tooLong)
+    }
+
+    @Test("Cada conta tem os seus dados; a principal fica com os antigos")
+    @MainActor func perAccount() {
+        #expect(Accounts.key("personalLibrary", Accounts.defaultId) == "personalLibrary")
+        #expect(Accounts.key("personalLibrary", "A") != Accounts.key("personalLibrary", "B"))
+    }
+}
+
 @Suite("Novidades, links lumen:// e login")
 struct FeaturesTests {
     static let notes = """

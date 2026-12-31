@@ -184,10 +184,10 @@ enum DIALDiscovery {
 
     /// Descrição do aparelho → nome + endereço da app do YouTube (+ screenId, se a app estiver aberta)
     private static func describe(location: String) async -> CastScreen? {
-        guard let url = URL(string: location) else { return nil }
+        guard let url = URL(string: location), LocalDevice.isAllowed(url) else { return nil }
         var req = URLRequest(url: url, timeoutInterval: 3)
         req.setValue("Lumen/1.0", forHTTPHeaderField: "User-Agent")
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+        guard let (data, resp) = try? await LocalDevice.data(for: req),
               let http = resp as? HTTPURLResponse,
               let appBase = http.value(forHTTPHeaderField: "Application-URL") else { return nil }
         let xml = String(data: data, encoding: .utf8) ?? ""
@@ -236,7 +236,7 @@ enum DIALDiscovery {
     /// Estado da app do YouTube na TV (404 = não tem a app)
     static func youtubeApp(_ appURL: String) async -> (running: Bool, screenId: String?)? {
         guard let u = URL(string: appURL),
-              let (data, resp) = try? await URLSession.shared.data(for: appRequest(u, timeout: 3)),
+              let (data, resp) = try? await LocalDevice.data(for: appRequest(u, timeout: 3)),
               let code = (resp as? HTTPURLResponse)?.statusCode else { return nil }
         guard code == 200 else { TVLog.write("app do YouTube na TV: HTTP \(code)"); return nil }
         let xml = String(data: data, encoding: .utf8) ?? ""
@@ -250,7 +250,7 @@ enum DIALDiscovery {
         req.httpMethod = "POST"
         req.setValue("text/plain; charset=utf-8", forHTTPHeaderField: "Content-Type")
         req.httpBody = Data()
-        guard let (_, resp) = try? await URLSession.shared.data(for: req),
+        guard let (_, resp) = try? await LocalDevice.data(for: req),
               let code = (resp as? HTTPURLResponse)?.statusCode else { return false }
         return code == 201 || code == 200
     }
@@ -304,7 +304,7 @@ enum LoungeAPI {
         req.httpMethod = "POST"
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         req.httpBody = form(fields).data(using: .utf8)
-        guard let (data, _) = try? await URLSession.shared.data(for: req) else { return nil }
+        guard let (data, _) = try? await SessionRequests.data(for: req) else { return nil }
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 
@@ -400,7 +400,7 @@ actor LoungeSession {
             var req = URLRequest(url: u, timeoutInterval: 90)   // sem nada durante 90 s: volta a perguntar
             req.setValue(token, forHTTPHeaderField: "X-YouTube-LoungeId-Token")
             do {
-                let (bytes, resp) = try await URLSession.shared.bytes(for: req)
+                let (bytes, resp) = try await SessionRequests.session.bytes(for: req)
                 stream = bytes.task
                 if sid != current { bytes.task.cancel(); continue }
                 guard (resp as? HTTPURLResponse)?.statusCode == 200 else {
@@ -411,6 +411,7 @@ actor LoungeSession {
                 var stream = LoungeStream()
                 for try await b in bytes {
                     let news = stream.feed(b).filter { $0.id > lastId }
+                    if stream.tooLong { bytes.task.cancel(); throw URLError(.dataLengthExceedsMaximum) }
                     guard sid == current, let last = news.last else { continue }
                     lastId = last.id; failures = 0
                     await onMessages(news)
@@ -536,7 +537,7 @@ actor LoungeSession {
         req.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
         req.setValue(token, forHTTPHeaderField: "X-YouTube-LoungeId-Token")
         req.httpBody = LoungeAPI.form(body).data(using: .utf8)
-        guard let (data, resp) = try? await URLSession.shared.data(for: req),
+        guard let (data, resp) = try? await SessionRequests.data(for: req),
               let code = (resp as? HTTPURLResponse)?.statusCode else { TVLog.write("rede: sem resposta do YouTube"); return (0, nil) }
         guard (200..<300).contains(code) else { TVLog.write("rede: HTTP \(code)"); return (code, nil) }
         return (code, String(data: data, encoding: .utf8) ?? "")

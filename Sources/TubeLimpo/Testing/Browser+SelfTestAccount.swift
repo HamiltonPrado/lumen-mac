@@ -254,6 +254,11 @@ extension Browser {
             if i == 2 { refreshActiveAccountInfo() }
             if i == 6 { showProfiles = true }
         }
+        if env["TL_TEST_ACCDATA"] == "1" { accountDataSteps(i) }
+        if env["TL_TEST_BADLINK"] == "1" {   // um tempo absurdo num link fechava a app
+            if i == 3 { openDropped("https://youtu.be/dQw4w9WgXcQ?t=1e300") }
+            if i > 3, i % 3 == 0 { print("BADLINK aberta t=\(Int(player.time)) retoma=\(resumedFrom.map { "\($0)" } ?? "-")") }
+        }
         if env["TL_TEST_ACCOUNTS"] == "1" {
             // junta uma conta de teste (cofre vazio), muda para ela, volta à principal e apaga-a
             if i == 2 { refreshActiveAccountInfo() }
@@ -267,6 +272,32 @@ extension Browser {
                 for a in accounts where Accounts.created.contains(a.id) { Task { await Accounts.remove(a.id); print("CONTAS conta de teste apagada"); fflush(stdout) } }
             }
             fflush(stdout)
+        }
+    }
+
+    /// Duas contas criadas aqui (cofres vazios; nunca abre o da conta principal): cada uma só vê o que é dela
+    private func accountDataSteps(_ i: Int) {
+        let mine = Accounts.list.filter { Accounts.created.contains($0.id) }
+        func say(_ s: String) {
+            print("DADOS \(s): vídeos=\(library.entries.count) pesquisas=\(library.recentSearches.count) posição=\(ResumeStore.has("dQw4w9WgXcQ")) continuar=\(LastSession.load() != nil)"); fflush(stdout)
+        }
+        switch i {
+        case 3: _ = Accounts.add(); _ = Accounts.add(); accounts = Accounts.list; switchAccount(to: Accounts.list.filter { Accounts.created.contains($0.id) }[0].id); say("A nova")
+        case 4:
+            let v = Video(id: "dQw4w9WgXcQ", playlistId: nil, title: "Teste", channel: "Canal", meta: "", badge: "10:00", thumbnail: nil, avatar: nil, progress: nil)
+            library.recordPlay(v); library.remember(search: "teste"); ResumeStore.save(id: v.id, time: 100, duration: 600); LastSession.save(v, time: 100, duration: 600)
+            say("A com dados")
+        case 5: switchAccount(to: mine[1].id); say("B")
+        case 6: switchAccount(to: mine[0].id); say("A outra vez"); eraseLocalHistory(); say("A apagada")
+        case 7:
+            library.remember(search: "teste"); ResumeStore.save(id: "dQw4w9WgXcQ", time: 100, duration: 600)
+            Accounts.setActive(Accounts.defaultId)   // sem abrir o cofre da principal
+            Task {
+                for a in mine { await Accounts.remove(a.id) }
+                let left = TestMode.defaults.dictionaryRepresentation().keys.filter { k in mine.contains { k.hasSuffix($0.id) } }
+                print("DADOS depois de remover: chaves=\(left.count) contas de teste=\(Accounts.list.filter { a in mine.contains { $0.id == a.id } }.count)"); fflush(stdout)
+            }
+        default: break
         }
     }
 }

@@ -26,6 +26,9 @@ enum Accounts {
     static var activeId: String { TestMode.defaults.string(forKey: activeKey) ?? defaultId }
     static func setActive(_ id: String) { TestMode.defaults.set(id, forKey: activeKey) }
 
+    /// O que cada conta vê fica à parte. A principal usa o nome antigo: é dela o que já estava guardado
+    static func key(_ name: String, _ id: String) -> String { id == defaultId ? name : name + "." + id }
+
     static func store(for id: String) -> WKWebsiteDataStore {
         guard id != defaultId, let uuid = UUID(uuidString: id) else { return .default() }
         return WKWebsiteDataStore(forIdentifier: uuid)
@@ -55,6 +58,10 @@ enum Accounts {
         list = list.filter { $0.id != id }
         QueueStore.remove(id)
         WatchStats.remove(id)
+        for name in ["personalLibrary", "recentSearches", "resumePositions", "lastSession",
+                     "homeImpressions", "homeHeroShown", "homeDismissed"] {
+            TestMode.defaults.removeObject(forKey: key(name, id))
+        }
         guard let uuid = UUID(uuidString: id) else { return }
         // o macOS recusa apagar um cofre ainda em uso (acabou de se sair dessa conta): esvazia-o primeiro
         let store = WKWebsiteDataStore(forIdentifier: uuid)

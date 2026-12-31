@@ -26,16 +26,26 @@ final class PersonalLibrary {
 
     private(set) var entries: [String: Entry] = [:]
     private var lastRemote: Date?
-    private let key = "personalLibrary"
-    private let recentKey = "recentSearches"
+    private var account = Accounts.activeId
+    private var key: String { Accounts.key("personalLibrary", account) }
+    private var recentKey: String { Accounts.key("recentSearches", account) }
     private let defaults: UserDefaults
 
     init() {
         // em modo de teste usa um domínio à parte (não mexe no histórico real)
         defaults = TestMode.defaults
-        if let data = defaults.data(forKey: key), let e = try? JSONDecoder().decode([String: Entry].self, from: data) {
-            entries = e
-        }
+        read()
+    }
+
+    private func read() {
+        entries = defaults.data(forKey: key).flatMap { try? JSONDecoder().decode([String: Entry].self, from: $0) } ?? [:]
+    }
+
+    /// Apaga o que se guardou desta conta neste Mac (o YouTube não muda)
+    func erase() {
+        entries = [:]; defaults.removeObject(forKey: key); defaults.removeObject(forKey: recentKey)
+        accountRun += 1   // uma leitura a meio não volta a enchê-la
+        onChange?()
     }
 
     // MARK: Fontes
@@ -65,10 +75,15 @@ final class PersonalLibrary {
         }
     }
 
-    private var accountRun = 0
+    private(set) var accountRun = 0
 
-    /// Mudou de conta: volta a ler as listas já no próximo Início
-    func accountChanged() { accountRun += 1; lastRemote = nil }
+    /// Mudou de conta: passa para os vídeos dela e volta a ler as listas já no próximo Início
+    func accountChanged() {
+        accountRun += 1; lastRemote = nil
+        account = Accounts.activeId
+        read()
+        onChange?()   // o Spotlight também só mostra os desta conta
+    }
 
     func keepOnlyWatchLater(_ ids: Set<String>) {
         for id in entries.keys where !ids.contains(id) { entries[id]?.sources.remove("later") }
@@ -86,7 +101,9 @@ final class PersonalLibrary {
     func isInWatchLater(_ id: String) -> Bool { entries[id]?.sources.contains("later") == true }
 
     /// Atualiza a lista local depois de guardar/tirar de "Ver mais tarde"
-    func setWatchLater(_ v: Video, _ on: Bool) {
+    /// - Parameter run: o `accountRun` de quando se fez o pedido (se entretanto se mudou de conta, não conta)
+    func setWatchLater(_ v: Video, _ on: Bool, run: Int? = nil) {
+        guard run == nil || run == accountRun else { return }
         if on { merge(v, source: "later", when: nil) } else { entries[v.id]?.sources.remove("later") }
         save()
     }

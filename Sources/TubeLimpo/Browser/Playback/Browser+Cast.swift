@@ -339,7 +339,7 @@ extension Browser {
     }
 
     func castSeek(to t: Double) {
-        guard let s = castSession else { return }
+        guard let s = castSession, t.isFinite, abs(t) < 1e9 else { return }
         let end = castState.duration > 0 ? castState.duration - 1 : t
         let t = max(0, min(t, end))
         castState.set(position: t)

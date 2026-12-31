@@ -12,15 +12,20 @@ struct LoungeMessage {
 /// nunca acaba; contam-se os parênteses (fora de textos) em vez de confiar no tamanho, que pode vir cortado.
 struct LoungeStream {
     private var buffer: [UInt8] = []
+    /// Um aviso normal tem poucos KB: acima disto a resposta está estragada e a ligação refaz-se
+    static let maxMessage = 2_000_000
+    private(set) var tooLong = false
     private var depth = 0, inString = false, escaped = false
 
     mutating func feed(_ b: UInt8) -> [LoungeMessage] {
+        guard !tooLong else { return [] }
         if depth == 0 {
             guard b == UInt8(ascii: "[") else { return [] }   // o tamanho e as mudanças de linha
             buffer = [b]; depth = 1; inString = false; escaped = false
             return []
         }
         buffer.append(b)
+        if buffer.count > Self.maxMessage { tooLong = true; buffer = []; return [] }
         if escaped { escaped = false; return [] }
         if inString {
             if b == UInt8(ascii: "\\") { escaped = true } else if b == UInt8(ascii: "\"") { inString = false }

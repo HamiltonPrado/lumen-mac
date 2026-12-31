@@ -85,6 +85,9 @@ final class PlayerState: ObservableObject {
     /// Até quando ignorar o volume que vem da página (a pessoa acabou de mexer; o leitor ainda não aplicou)
     var volumeHeldUntil = Date.distantPast
 
+    /// Nenhum vídeo dura tanto (uns 11 dias). Um tempo absurdo, vindo de um link ou da rede, fechava a app ao passar a Int
+    nonisolated static let maxTime = 1e6
+
     func reset() {
         time = 0; duration = 0; buffered = 0; paused = true; ended = false; waiting = false
         qualities = []; quality = ""; live = false; liveFromVideo = false; liveFromAPI = false; liveWindow = 0; liveBehind = 0; atLiveHead = true; rewound = false; captionTracks = []; caption = ""; segments = []; storyboard = nil
@@ -93,9 +96,9 @@ final class PlayerState: ObservableObject {
 
     func apply(_ d: [String: Any]) {
         let before = time
-        if !scrubbing, let t = d["t"] as? Double, t.isFinite { time = t }
-        if let v = d["d"] as? Double, v.isFinite { duration = v }
-        if let v = d["buf"] as? Double { buffered = v }
+        if !scrubbing, let t = d["t"] as? Double, abs(t) < 1e9 { time = t }
+        if let v = d["d"] as? Double, abs(v) < 1e9 { duration = v }
+        if let v = d["buf"] as? Double, abs(v) < 1e9 { buffered = v }
         if let v = d["paused"] as? Bool { paused = v }
         if let v = d["ended"] as? Bool { ended = v }
         if Date() >= volumeHeldUntil {
@@ -114,7 +117,7 @@ final class PlayerState: ObservableObject {
 
     /// "43186,12.4,0": janela, atraso, está no momento atual
     func applyLive(_ s: String) {
-        let p = s.split(separator: ",").compactMap { Double($0) }.filter(\.isFinite)
+        let p = s.split(separator: ",").compactMap { Double($0) }.filter { abs($0) < 1e9 }
         guard p.count == 3 else { return }
         if liveWindow != p[0] { liveWindow = max(0, p[0]) }
         guard !scrubbing, Date() >= liveHeldUntil else { return }
@@ -185,11 +188,12 @@ final class PlayerState: ObservableObject {
     nonisolated static func seconds(clock: String) -> Double? {
         let p = clock.split(separator: ":", omittingEmptySubsequences: false).map { Int($0) }
         guard (2...3).contains(p.count), !p.contains(nil) else { return nil }
-        return Double(p.compactMap { $0 }.reduce(0) { $0 * 60 + $1 })
+        let s = p.compactMap { $0 }.reduce(0.0) { $0 * 60 + Double($1) }
+        return s < maxTime ? s : nil
     }
 
     static func clock(_ s: Double) -> String {
-        guard s.isFinite, s >= 0 else { return "0:00" }
+        guard s >= 0, s < 1e9 else { return "0:00" }
         let t = Int(s)
         let h = t / 3600, m = (t % 3600) / 60, sec = t % 60
         return h > 0 ? String(format: "%d:%02d:%02d", h, m, sec) : String(format: "%d:%02d", m, sec)

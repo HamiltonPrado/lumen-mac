@@ -21,7 +21,8 @@ struct Storyboard: Sendable, Equatable {
         for (i, lv) in parts.dropFirst().enumerated() {
             let f = lv.components(separatedBy: "#")
             guard f.count >= 8, let w = Int(f[0]), let h = Int(f[1]), let n = Int(f[2]),
-                  let c = Int(f[3]), let r = Int(f[4]), let iv = Int(f[5]), iv > 0, c > 0, r > 0, n > 0, w <= 320 else { continue }
+                  let c = Int(f[3]), let r = Int(f[4]), let iv = Int(f[5]), 
+                  (1...10_000_000).contains(iv), (1...100).contains(c), (1...100).contains(r), n > 0, w > 0, h > 0, w <= 320, h <= 10_000 else { continue }
             let sb = Storyboard(urlTemplate: parts[0], level: i, width: w, height: h, count: n, cols: c, rows: r,
                                 intervalMs: iv, name: f[6], sigh: f[7])
             if best == nil || w > best!.width { best = sb }
@@ -40,7 +41,7 @@ struct Storyboard: Sendable, Equatable {
 
     /// Folha e posição do fotograma para o tempo t (segundos)
     func frame(at t: Double) -> (url: URL, col: Int, row: Int)? {
-        guard t.isFinite, cols > 0, rows > 0, count > 0, intervalMs > 0 else { return nil }
+        guard abs(t) < 1e9, cols > 0, rows > 0, count > 0, intervalMs > 0 else { return nil }
         let index = min(count - 1, max(0, Int(t * 1000) / intervalMs))
         let perSheet = cols * rows
         let sheet = index / perSheet, inSheet = index % perSheet

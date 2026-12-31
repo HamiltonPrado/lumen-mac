@@ -10,7 +10,7 @@ enum QueueStore {
     static func load(_ account: String) -> [Video] {
         guard let d = TestMode.defaults.data(forKey: key(account)) else {
             // versões antigas: a fila só ia com o último vídeo
-            return account == Accounts.defaultId ? (LastSession.load()?.userQueue ?? []).map(\.video) : []
+            return account == Accounts.defaultId ? (LastSession.load(account: account)?.userQueue ?? []).map(\.video) : []
         }
         return decode(d)
     }

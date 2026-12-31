@@ -38,7 +38,7 @@ extension AccountAPI {
             switch tag & 7 {
             case 0: _ = varint()
             case 2:
-                guard let len = varint(), i + len <= bytes.count else { return nil }
+                guard let len = varint(), len >= 0, len <= bytes.count - i else { return nil }
                 if tag >> 3 == 4 { return String(bytes: bytes[i..<i + len], encoding: .utf8) }
                 i += len
             case 1: i += 8

@@ -32,7 +32,8 @@ extension HomeFeed {
     /// `sequenceParams` para continuar a partir de um Short qualquer (o mesmo que o YouTube põe nos
     /// Shorts do Início: protobuf com o id no campo 1 e o tipo de sequência a seguir)
     nonisolated static func shortSequenceParams(for id: String) -> String {
-        var b: [UInt8] = [0x0a, UInt8(id.utf8.count)] + Array(id.utf8)
+        let raw = Array(id.utf8.prefix(127))   // o tamanho vai num só byte
+        var b: [UInt8] = [0x0a, UInt8(raw.count)] + raw
         b += [0x2a, 0x02, 0x18, 0x05, 0x50, 0x19, 0x68, 0x00]
         return Data(b).base64EncodedString()
     }
