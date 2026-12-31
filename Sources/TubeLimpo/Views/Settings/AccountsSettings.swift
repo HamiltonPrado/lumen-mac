@@ -53,21 +53,25 @@ struct AccountsSettings: View {
                 .padding(.vertical, 3)
             }
             Button { browser.addAccount() } label: {
-                Label("Juntar outra conta…", systemImage: "plus.circle.fill")
+                Label("Juntar outra conta…", systemImage: "plus")
                     .foregroundStyle(Color.accentColor)
             }
             .buttonStyle(.borderless)
-        } header: {
-            SettingsHeader(title: "Contas do YouTube", symbol: "person.crop.circle.fill", color: .cyan)
-        } footer: {
-            Text("Cada conta tem a sua sessão: mudar de conta não termina nenhuma. Também podes mudar no menu ⋯ da barra.")
-                .font(.system(size: 12)).foregroundStyle(.secondary)
         }
         .confirmationDialog(L("Remover %@ deste Mac?", confirm.account?.name ?? ""),
                             isPresented: Binding(get: { confirm.account != nil }, set: { if !$0 { confirm.account = nil } })) {
             Button("Remover", role: .destructive) { if let a = confirm.account { browser.removeAccount(a) } }
         } message: {
             Text("A sessão desta conta termina no Lumen. A conta do YouTube não é apagada.")
+        }
+        if browser.accounts.count >= 2 {
+            Section {
+                Toggle(isOn: Binding(
+                    get: { UserDefaults.standard.bool(forKey: Pref.askProfile) },
+                    set: { UserDefaults.standard.set($0, forKey: Pref.askProfile) })) {
+                    Text("Perguntar «Quem está a ver?» ao abrir")
+                }
+            }
         }
         Section {
             Button("Apagar histórico deste Mac…", role: .destructive) { confirm.history = true }
@@ -77,16 +81,6 @@ struct AccountsSettings: View {
                 } message: {
                     Text("Apaga os vídeos vistos, as pesquisas recentes e onde ficaste em cada vídeo, só na conta em uso. O histórico do YouTube não muda.")
                 }
-        }
-        if browser.accounts.count >= 2 {
-            Section {
-                Toggle(isOn: Binding(
-                    get: { UserDefaults.standard.bool(forKey: Pref.askProfile) },
-                    set: { UserDefaults.standard.set($0, forKey: Pref.askProfile) })) {
-                    Text("Perguntar «Quem está a ver?» ao abrir")
-                    Text("Mostra os perfis cada vez que abres o Lumen.")
-                }
-            }
         }
     }
 }

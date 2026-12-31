@@ -1,42 +1,24 @@
 import SwiftUI
 
-struct FilterSettings: View {
+/// O que não aparece: nas páginas completas do YouTube e canais inteiros.
+struct HideSettings: View {
     @AppStorage(Pref.hideShorts) private var hideShorts = true
     @AppStorage(Pref.hideComments) private var hideComments = false
     @AppStorage(Pref.hideRelated) private var hideRelated = false
 
     var body: some View {
-        Form {
-            Section {
-                HStack(spacing: 12) {
-                    Image(systemName: "checkmark.seal.fill")
-                        .font(.system(size: 22)).foregroundStyle(.green)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Anúncios bloqueados").fontWeight(.semibold)
-                        Text("Sempre, em todo o lado: no Início, nos vídeos e nas páginas completas.")
-                            .font(.system(size: 12)).foregroundStyle(.secondary)
-                    }
-                }
-                .padding(.vertical, 2)
-                .accessibilityElement(children: .combine)
-            }
-            Section {
-                Toggle("Shorts", isOn: $hideShorts)
-                Toggle("Comentários", isOn: $hideComments)
-                Toggle("Sugestões ao lado do vídeo", isOn: $hideRelated)
-            } header: {
-                SettingsHeader(title: "Páginas completas", symbol: "safari.fill", color: .blue,
-                               subtitle: "Nas páginas completas do YouTube, esconder")
-            }
-            SponsorBlockSettings()
-            BlockedChannelsSettings()
+        Section("Esconder nas páginas completas do YouTube") {
+            LabeledContent("Anúncios") { Text("Sempre bloqueados") }
+            Toggle("Shorts", isOn: $hideShorts)
+            Toggle("Comentários", isOn: $hideComments)
+            Toggle("Sugestões ao lado do vídeo", isOn: $hideRelated)
         }
-        .formStyle(.grouped)
+        BlockedChannelsSettings()
     }
 }
 
 /// Partes a saltar (SponsorBlock): interruptor geral e uma opção por tipo de parte.
-private struct SponsorBlockSettings: View {
+struct SkipSettings: View {
     @AppStorage(Pref.sponsorBlock) private var on = true
 
     var body: some View {
@@ -47,11 +29,10 @@ private struct SponsorBlockSettings: View {
                     CategoryToggle(category: c)
                 }
             }
-        } header: {
-            SettingsHeader(title: "Saltar partes dos vídeos", symbol: "forward.fill", color: .teal)
         } footer: {
-            Text("Usa o SponsorBlock, uma base de dados pública feita pela comunidade. Só é enviado o início de um código do vídeo, por isso o serviço não sabe o que estás a ver. As partes aparecem marcadas na barra de tempo; cada uma só é saltada uma vez, por isso podes voltar atrás para a ver.")
+            Text("Usa o SponsorBlock, que não fica a saber que vídeo estás a ver.")
                 .font(.system(size: 12)).foregroundStyle(.secondary)
+                .help("Usa o SponsorBlock, uma base de dados pública feita pela comunidade. Só é enviado o início de um código do vídeo, por isso o serviço não sabe o que estás a ver. As partes aparecem marcadas na barra de tempo; cada uma só é saltada uma vez, por isso podes voltar atrás para a ver.")
         }
     }
 }
@@ -80,7 +61,7 @@ private struct BlockedChannelsSettings: View {
     @ObservedObject private var list = ChannelBlocklist.shared
 
     var body: some View {
-        Section {
+        Section("Canais escondidos") {
             if list.entries.isEmpty {
                 Text("Nenhum. Para esconder um canal, clica com o botão direito num vídeo e escolhe «Não mostrar este canal».")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
@@ -92,11 +73,6 @@ private struct BlockedChannelsSettings: View {
                     Button("Mostrar de novo") { list.unblock(e) }
                 }
             }
-        } header: {
-            SettingsHeader(title: "Canais escondidos", symbol: "hand.raised.fill", color: .red)
-        } footer: {
-            Text("Não aparecem no Início, nas categorias, na pesquisa nem em «A seguir». As tuas subscrições e listas não mudam.")
-                .font(.system(size: 12)).foregroundStyle(.secondary)
         }
     }
 }

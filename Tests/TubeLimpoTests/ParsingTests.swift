@@ -1299,3 +1299,34 @@ struct DescriptionStartTests {
         #expect(w.descriptionStart == "Olá a todos")
     }
 }
+
+@Suite("Definições") @MainActor
+struct SettingsTests {
+    @Test("Os separadores antigos abrem a página nova certa")
+    func migration() {
+        #expect(SettingsPage(stored: "general") == .appearance)
+        #expect(SettingsPage(stored: "filters") == .skip)
+        #expect(SettingsPage(stored: "playback") == .playback)
+        #expect(SettingsPage(stored: "accounts") == .accounts)
+        #expect(SettingsPage(stored: "???") == .appearance)
+    }
+
+    @Test("Pesquisa sem acentos nem maiúsculas, com todas as páginas na barra")
+    func search() {
+        #expect(SettingsPage.search("LEGENDAS").contains { $0.page == .captions })
+        #expect(SettingsPage.search("reproducao").count >= 5)
+        #expect(SettingsPage.search("spotlight").map(\.page) == [.mac])
+        #expect(SettingsPage.search("  ").isEmpty && SettingsPage.search("xyzxyz").isEmpty)
+        #expect(Set(SettingsPage.groups.joined()).union([.accounts]) == Set(SettingsPage.allCases))
+        let ids = SettingsPage.allCases.flatMap { p in p.options.map { p.rawValue + $0 } }
+        #expect(Set(ids).count == ids.count)
+    }
+
+    @Test("Repor não toca em contas, histórico nem canais escondidos")
+    func reset() {
+        for k in SettingsReset.keys {
+            #expect(!k.hasPrefix("yt") && !k.lowercased().contains("block") || k == Pref.sponsorBlock, "\(k)")
+        }
+        #expect(!SettingsReset.keys.contains(Pref.subGroups) && !SettingsReset.keys.contains("settingsTab"))
+    }
+}

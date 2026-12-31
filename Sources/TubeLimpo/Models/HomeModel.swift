@@ -198,7 +198,7 @@ final class HomeModel: ObservableObject {
 
     /// Ordem e visibilidade guardadas: "forYou,-watchLater,…" ("-" = escondida). As que faltam vão no fim.
     static func shelfLayout() -> [(kind: Shelf.Kind, visible: Bool)] {
-        let raw = UserDefaults.standard.string(forKey: Pref.homeShelves) ?? ""
+        let raw = TestMode.defaults.string(forKey: Pref.homeShelves) ?? ""
         var out: [(Shelf.Kind, Bool)] = raw.split(separator: ",").compactMap { part in
             let hidden = part.hasPrefix("-")
             return Shelf.Kind(rawValue: String(hidden ? part.dropFirst() : part)).map { ($0, !hidden) }
@@ -208,7 +208,7 @@ final class HomeModel: ObservableObject {
     }
 
     static func saveShelfLayout(_ l: [(kind: Shelf.Kind, visible: Bool)]) {
-        UserDefaults.standard.set(l.map { ($0.visible ? "" : "-") + $0.kind.rawValue }.joined(separator: ","), forKey: Pref.homeShelves)
+        TestMode.defaults.set(l.map { ($0.visible ? "" : "-") + $0.kind.rawValue }.joined(separator: ","), forKey: Pref.homeShelves)
     }
 
     static func arrange(_ rows: [Shelf]) -> [Shelf] {

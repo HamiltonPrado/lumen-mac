@@ -1,82 +1,25 @@
 import SwiftUI
 
-struct GeneralSettings: View {
+/// Aspeto: tema, cor da app, tamanho dos cartões e a cor do vídeo no fundo.
+struct AppearanceSettings: View {
     @AppStorage(Pref.appearance) private var appearance = Appearance.system.rawValue
     @AppStorage(Pref.cardSize, store: TestMode.defaults) private var cardSize = CardSize.medium
-    @AppStorage(Pref.notifyNewVideos) private var notify = true
-    @AppStorage(Pref.menuBarPlayer) private var menuBarPlayer = false
-    @AppStorage(Pref.checkUpdates) private var checkUpdates = true
-    @AppStorage(Pref.spotlight) private var spotlight = true
-    @ObservedObject private var updates = UpdateChecker.shared
-    @EnvironmentObject private var background: BackgroundLaunch
+    @AppStorage(Pref.videoTint, store: TestMode.defaults) private var videoTint = true
 
     var body: some View {
-        Form {
-            Section {
-                ThemePicker(selection: $appearance)
-                AccentPicker()
-                Picker("Tamanho dos cartões", selection: $cardSize) {
-                    ForEach(CardSize.allCases) { Text($0.title).tag($0) }
-                }
-                .pickerStyle(.segmented)
-            } header: {
-                SettingsHeader(title: "Aspeto", symbol: "paintbrush.fill", color: .indigo)
-            } footer: {
-                Text("Automático segue o tema do macOS. Nas páginas completas do YouTube, a opção “Aspeto” da tua conta tem de estar em “Usar tema do dispositivo”.")
-                    .font(.system(size: 12)).foregroundStyle(.secondary)
-            }
-            Section {
-                Toggle("Os meus vídeos na pesquisa do Spotlight", isOn: $spotlight)
-                    .onChange(of: spotlight) { if !spotlight { SpotlightIndex.clear() } }
-            } header: {
-                SettingsHeader(title: "Spotlight", symbol: "magnifyingglass", color: .gray)
-            } footer: {
-                Text("Histórico, gostos, Ver mais tarde e o que viste no Lumen aparecem no Spotlight (⌘ espaço); escolher um abre o vídeo. Fica só neste Mac.")
-                    .font(.system(size: 12)).foregroundStyle(.secondary)
-            }
-            Section {
-                Toggle("Avisar quando houver uma versão nova", isOn: $checkUpdates)
-                HStack {
-                    Text("Versão \(updates.current)").foregroundStyle(.secondary)
-                    Spacer()
-                    if updates.checking { ProgressView().controlSize(.small) }
-                    Button("Procurar atualizações") { updates.check(manual: true) }
-                }
-            } header: {
-                SettingsHeader(title: "Atualizações", symbol: "arrow.down.circle.fill", color: .blue)
-            } footer: {
-                Text("Uma vez por dia, o Lumen vê no GitHub se há uma versão nova e avisa no Início. Não envia nada sobre ti.")
-                    .font(.system(size: 12)).foregroundStyle(.secondary)
-            }
-            Section {
-                Toggle("Controlo do Lumen na barra de menus", isOn: $menuBarPlayer)
-            } header: {
-                SettingsHeader(title: "Barra de menus", symbol: "menubar.rectangle", color: .purple)
-            } footer: {
-                Text("O macOS já mostra «A tocar» na barra de menus para qualquer vídeo. O controlo do Lumen junta a capa, a barra de tempo, ⟲10 / ⟳10 e «Só áudio».")
-                    .font(.system(size: 12)).foregroundStyle(.secondary)
-            }
-            Section {
-                Toggle("Avisar de vídeos novos dos canais com o sininho", isOn: $notify)
-                    .onChange(of: notify) { NewVideoNotifier.shared.preferenceChanged() }
-                Toggle("Abrir ao iniciar sessão, em segundo plano", isOn: Binding(
-                    get: { background.enabled }, set: { background.setEnabled($0) }))
-                    .disabled(!notify && !background.enabled)
-                if background.needsApproval {
-                    Text("Falta autorizar em Definições do Sistema › Geral › Início de sessão e extensões.")
-                        .font(.system(size: 12)).foregroundStyle(.orange)
-                }
-            } header: {
-                SettingsHeader(title: "Notificações", symbol: "bell.badge.fill", color: .red)
-            } footer: {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Só dos canais em que o sininho do YouTube está em «Todas». Enquanto o Lumen estiver aberto, vê-os a cada 30 minutos e mostra um aviso do macOS por cada vídeo novo ou direto. Clicar no aviso abre o vídeo.")
-                    Text("Em segundo plano, o Lumen arranca com o Mac sem janela nem ícone na Dock e continua a ver os canais com o sininho. Fechar a janela volta a escondê-lo; ⌘Q fecha-o de vez.")
-                }
-                .font(.system(size: 12)).foregroundStyle(.secondary)
-            }
+        Section {
+            ThemePicker(selection: $appearance)
+                .help("Automático segue o tema do macOS. Nas páginas completas do YouTube, a opção “Aspeto” da tua conta tem de estar em “Usar tema do dispositivo”.")
         }
-        .formStyle(.grouped)
+        Section {
+            AccentPicker()
+            Picker("Tamanho dos cartões", selection: $cardSize) {
+                ForEach(CardSize.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            Toggle("Cor do vídeo no fundo", isOn: $videoTint)
+                .help("A página do vídeo ganha um tom suave da miniatura.")
+        }
     }
 }
 
