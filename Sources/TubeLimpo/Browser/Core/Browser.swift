@@ -464,7 +464,7 @@ final class Browser: NSObject, ObservableObject {
             webView.observe(\.url) { [weak self] wv, _ in
                 Task { @MainActor in
                     self?.url = wv.url
-                    if let u = wv.url, !Self.isGoogleLogin(u) { self?.keyHintDismissed = false }
+                    if let u = wv.url, !TrustedSites.isGoogleLogin(u) { self?.keyHintDismissed = false }
                 }
             },
             webView.observe(\.canGoBack) { [weak self] wv, _ in
@@ -539,12 +539,6 @@ final class Browser: NSObject, ObservableObject {
         return ["/challenge/sk", "/challenge/pk", "/challenge/securitykey", "/challenge/passkey"].contains { p.contains($0) }
     }
 
-    static func isGoogleLogin(_ url: URL) -> Bool {
-        guard let h = url.host()?.lowercased() else { return false }
-        return h.hasPrefix("accounts.google.") || h == "accounts.youtube.com"
-            || (h.hasSuffix("google.com") && url.path().hasPrefix("/signin"))
-    }
-
     /// Identificador de vídeo do YouTube: 11 carateres (letras, números, - e _)
     nonisolated static func isVideoId(_ s: String) -> Bool {
         s.count == 11 && s.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
@@ -565,18 +559,11 @@ final class Browser: NSObject, ObservableObject {
     /// Abre no navegador só endereços web: uma página nunca consegue abrir ficheiros locais nem outras apps
     /// (file:, smb:, esquemas de outras apps…) através do Lumen.
     static func openExternally(_ url: URL) {
-        guard ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
+        guard TrustedSites.isWeb(url) else {
             NSLog("Lumen: link ignorado (esquema \(url.scheme ?? "-"))")
             return
         }
         NSWorkspace.shared.open(url)
-    }
-
-    static func isInternal(_ url: URL) -> Bool {
-        guard let h = url.host()?.lowercased() else { return true }
-        if h == "player.tubelimpo.local" { return true }
-        let ok = ["youtube.com", "youtu.be", "google.com", "google.pt", "gstatic.com", "googleusercontent.com", "ytimg.com"]
-        return ok.contains { h == $0 || h.hasSuffix("." + $0) } || h.hasPrefix("accounts.google.")
     }
 }
 

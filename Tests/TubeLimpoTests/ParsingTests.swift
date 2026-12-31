@@ -302,6 +302,61 @@ struct SecurityTests {
         }
     }
 
+    @Test("Só o YouTube e o início de sessão abrem dentro da app")
+    func internalSites() {
+        for ok in ["https://www.youtube.com/feed/history", "https://m.youtube.com/", "https://youtu.be/dQw4w9WgXcQ", "about:blank",
+                   "https://accounts.google.com/ServiceLogin", "https://accounts.google.pt/x", "https://accounts.google.co.uk/x",
+                   "https://accounts.google.com.br/x", "https://accounts.youtube.com/accounts/SetSID", "https://consent.google.com/m",
+                   "https://consent.youtube.com/m", "https://player.tubelimpo.local/watch/x", "https://www.google.com/sorry/index"] {
+            #expect(TrustedSites.isInternal(URL(string: ok)!), "\(ok)")
+        }
+        for bad in ["https://accounts.google.evil.com/ServiceLogin", "https://accounts.google.com.evil.com/", "https://accounts.google.evil/",
+                    "https://sites.google.com/view/x", "https://docs.google.com/forms/x", "https://script.googleusercontent.com/x",
+                    "https://notyoutube.com/", "https://youtube.com.evil.com/", "https://www.google.com/url?q=https://evil.com",
+                    "https://www.google.com/amp/s/evil.com", "https://accounts.google.com@evil.com/"] {
+            #expect(!TrustedSites.isInternal(URL(string: bad)!), "\(bad)")
+            #expect(!TrustedSites.isGoogleLogin(URL(string: bad)!), "\(bad)")
+        }
+    }
+
+    @Test("Só endereços web saem para o navegador")
+    func webOnly() {
+        #expect(TrustedSites.isWeb(URL(string: "https://example.com")!))
+        #expect(TrustedSites.isWeb(URL(string: "HTTP://example.com/x")!))
+        for bad in ["file:///etc/hosts", "smb://servidor/pasta", "x-apple.systempreferences:x", "lumen://watch/x", "javascript:alert(1)", "https:"] {
+            #expect(!TrustedSites.isWeb(URL(string: bad)!), "\(bad)")
+        }
+    }
+
+    @Test("Links da descrição que não são da web ficam de fora")
+    func descriptionLinks() {
+        func info(_ q: String) -> WatchInfo {
+            CommentsAPI.parseInfo(["videoSecondaryInfoRenderer": ["attributedDescription": ["content": "um link", "commandRuns": [
+                ["startIndex": 3, "length": 4, "onTap": ["innertubeCommand": ["urlEndpoint": ["url": "https://www.youtube.com/redirect?q=" + q]]]],
+            ]]]] as [String: Any], videoId: "dQw4w9WgXcQ")
+        }
+        #expect(info("https%3A%2F%2Fexample.com%2Fa").runs.first?.url.absoluteString == "https://example.com/a")
+        for bad in ["smb%3A%2F%2Fservidor%2Fpasta", "file%3A%2F%2F%2Fetc%2Fhosts", "lumen%3A%2F%2Fwatch%2FdQw4w9WgXcQ"] {
+            #expect(info(bad).runs.isEmpty, "\(bad)")
+        }
+    }
+
+    @Test("Num redirecionamento para outro site, a sessão não vai")
+    func redirects() {
+        func after(_ from: String, _ to: String) -> URLRequest {
+            var r = URLRequest(url: URL(string: to)!)
+            r.setValue("a=1", forHTTPHeaderField: "Cookie"); r.setValue("x", forHTTPHeaderField: "Authorization")
+            r.setValue("pt", forHTTPHeaderField: "Accept-Language")
+            return SessionRequests.redirected(r, from: URL(string: from))
+        }
+        #expect(after("https://www.youtube.com/a", "https://m.youtube.com/b").value(forHTTPHeaderField: "Cookie") == "a=1")
+        for bad in ["https://evil.com/", "http://www.youtube.com/", "https://notyoutube.com/", "https://accounts.google.com/x"] {
+            let r = after("https://www.youtube.com/a", bad)
+            #expect(r.value(forHTTPHeaderField: "Cookie") == nil && r.value(forHTTPHeaderField: "Authorization") == nil, "\(bad)")
+            #expect(r.value(forHTTPHeaderField: "Accept-Language") == "pt")
+        }
+    }
+
     @Test("Identificadores de vídeo e de playlist")
     func ids() {
         #expect(Browser.isVideoId("dQw4w9WgXcQ"))

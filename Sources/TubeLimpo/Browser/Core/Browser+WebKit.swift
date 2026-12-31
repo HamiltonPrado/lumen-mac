@@ -68,7 +68,7 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
         if let url = action.request.url, action.targetFrame?.isMainFrame ?? true,
-           ["http", "https"].contains(url.scheme ?? ""), !Self.isInternal(url) {
+           ["http", "https"].contains(url.scheme ?? ""), !TrustedSites.isInternal(url) {
             Self.openExternally(url)
             decisionHandler(.cancel)
             return
@@ -120,7 +120,7 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
         }
         // Troca de identidade ao entrar/sair das páginas de login da Google
         if let url = action.request.url, action.targetFrame?.isMainFrame ?? true {
-            let wanted = Self.isGoogleLogin(url) ? Self.firefoxUA : Self.safariUA
+            let wanted = TrustedSites.isGoogleLogin(url) ? Self.firefoxUA : Self.safariUA
             if webView.customUserAgent != wanted {
                 webView.customUserAgent = wanted
                 decisionHandler(.cancel)
@@ -143,13 +143,14 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         applyPrefs()
+        TestMode.log("PAGINA \(webView.url.map { ($0.host() ?? "") + $0.path() } ?? "-")")   // sem os parâmetros
     }
 
     // Links com target=_blank
     func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                  for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         if let url = action.request.url {
-            if Self.isInternal(url) { webView.load(URLRequest(url: url)) } else { Self.openExternally(url) }
+            if TrustedSites.isWeb(url), TrustedSites.isInternal(url) { webView.load(URLRequest(url: url)) } else { Self.openExternally(url) }
         }
         return nil
     }

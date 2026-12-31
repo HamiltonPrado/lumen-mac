@@ -60,7 +60,7 @@ extension HomeFeed {
         var full = body
         full["context"] = ["client": ["clientName": "WEB", "clientVersion": clientVersion, "hl": youtubeLanguage.hl, "gl": youtubeLanguage.gl]]
         req.httpBody = try JSONSerialization.data(withJSONObject: full)
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await SessionRequests.data(for: req)
         // para o cofre desta conta, que pode não ser a que está em uso (os nomes e fotos das outras também se atualizam)
         for c in Self.cookies(in: resp) { await store.httpCookieStore.setCookie(c) }
         if let h = resp as? HTTPURLResponse, !(200..<300).contains(h.statusCode) {
@@ -86,7 +86,7 @@ extension HomeFeed {
         if !cookie.isEmpty { req.setValue(cookie, forHTTPHeaderField: "Cookie") }
         req.httpShouldHandleCookies = false
         req.timeoutInterval = 20
-        let (data, resp) = try await URLSession.shared.data(for: req)
+        let (data, resp) = try await SessionRequests.data(for: req)
         if !cookie.isEmpty { let new = cookies(in: resp); if !new.isEmpty { sink?(new) } }   // só com a sessão (os pedidos anónimos não mexem nela)
         return await Task.detached(priority: .userInitiated) {
             guard let html = String(data: data, encoding: .utf8) else { return nil }

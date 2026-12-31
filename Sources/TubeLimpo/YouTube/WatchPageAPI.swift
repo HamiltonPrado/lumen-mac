@@ -142,7 +142,7 @@ enum CommentsAPI {
         return ISO8601DateFormatter().date(from: String(m.1))
     }
 
-    private static func parseInfo(_ root: Any, videoId: String) -> WatchInfo {
+    static func parseInfo(_ root: Any, videoId: String) -> WatchInfo {
         var w = WatchInfo()
         w.videoId = videoId
         if let bar = J.first("conversationBar", in: root), let chat = J.first("liveChatRenderer", in: bar) as? [String: Any],
@@ -215,6 +215,7 @@ enum CommentsAPI {
                     if let c = URLComponents(string: raw), c.path == "/redirect",
                        let q = c.queryItems?.first(where: { $0.name == "q" })?.value { url = URL(string: q) }
                     else { url = URL(string: raw.hasPrefix("/") ? "https://www.youtube.com" + raw : raw) }
+                    if let u = url, !TrustedSites.isWeb(u) { url = nil }   // escrito por quem publicou: só sites (nada de file:, smb:, outras apps)
                 }
                 if let url { w.runs.append(.init(start: start, length: length, url: url)) }
             }

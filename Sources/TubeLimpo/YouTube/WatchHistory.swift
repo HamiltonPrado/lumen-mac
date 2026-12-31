@@ -108,7 +108,7 @@ final class WatchHistory {
         req.setValue("https://www.youtube.com/", forHTTPHeaderField: "Referer")
         req.httpShouldHandleCookies = false
         Task.detached {
-            let code = ((try? await URLSession.shared.data(for: req))?.1 as? HTTPURLResponse)?.statusCode ?? 0
+            let code = ((try? await SessionRequests.data(for: req))?.1 as? HTTPURLResponse)?.statusCode ?? 0
             await MainActor.run { TestMode.log("\(what) enviado \(code)") }
         }
     }

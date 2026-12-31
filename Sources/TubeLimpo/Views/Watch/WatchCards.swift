@@ -213,7 +213,7 @@ private struct DescriptionBody: View {
             }
         }
         .environment(\.openURL, OpenURLAction { url in
-            guard url.scheme == "lumen" else { return .systemAction }  // sites: navegador
+            guard url.scheme == "lumen" else { Browser.openExternally(url); return .handled }   // sites: navegador (só http/https)
             switch url.host() {
             case "seek": if let t = Double(url.lastPathComponent) { browser.jump(to: t) }
             case "watch": browser.openWatch(id: url.lastPathComponent, playlistId: nil)

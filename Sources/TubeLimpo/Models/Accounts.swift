@@ -102,7 +102,7 @@ enum Accounts {
         req.setValue(HomeFeed.userAgent, forHTTPHeaderField: "User-Agent")
         req.httpShouldHandleCookies = false
         req.timeoutInterval = 15
-        guard let (data, _) = try? await URLSession.shared.data(for: req),
+        guard let (data, _) = try? await SessionRequests.data(for: req),
               let root = try? JSONSerialization.jsonObject(with: data) as? [Any],
               root.count > 1, let accounts = root[1] as? [[Any]] else { return nil }
         // a primeira com sessão válida (índice 9 = 1); cada cofre do Lumen tem normalmente só uma
