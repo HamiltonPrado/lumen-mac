@@ -839,3 +839,14 @@
 "Ligar à TV" = "Connect to TV";
 "Comandar a TV" = "Control the TV";
 "Escolhe um vídeo aqui ou na TV" = "Choose a video here or on the TV";
+"Não há vídeo a seguir" = "There is no next video";
+"Setas" = "Arrows";
+"Setas do comando" = "Remote arrows";
+"Setas do comando, para a qualidade e os menus da TV" = "Remote arrows, for the quality and the TV menus";
+"Para mudar a qualidade, abre o ⚙︎ na TV" = "To change the quality, open ⚙︎ on the TV";
+"Legendas, velocidade e setas da TV" = "Captions, speed and TV arrows";
+"Para cima" = "Up";
+"Para baixo" = "Down";
+"Para a esquerda" = "Left";
+"Para a direita" = "Right";
+"OK" = "OK";

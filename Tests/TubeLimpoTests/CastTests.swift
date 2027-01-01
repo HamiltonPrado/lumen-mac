@@ -43,6 +43,30 @@ struct CastTests {
         s.apply(m("loungeScreenDisconnected", [:])); #expect(s.closed)
     }
 
+    @Test("Legendas e velocidade da TV")
+    func options() {
+        func m(_ n: String, _ d: [String: Any]) -> LoungeMessage { LoungeMessage(id: 1, name: n, args: [d]) }
+        let t0 = Date(timeIntervalSince1970: 1000)
+        var s = TVState()
+        s.apply(m("nowPlaying", ["videoId": "a", "currentTime": "10", "duration": "100", "state": "1"]), now: t0)
+        s.apply(m("onSubtitlesTrackChanged", ["videoId": "outro", "languageCode": "pt"])); #expect(s.caption == nil)
+        s.apply(m("onSubtitlesTrackChanged", ["videoId": "a", "languageCode": "pt", "kind": "asr"]))
+        #expect(s.caption?.code == "pt" && s.caption?.kind == "asr")
+        s.apply(m("onSubtitlesTrackChanged", ["videoId": "a"])); #expect(s.caption == nil)
+        s.apply(m("onPlaybackSpeedChanged", ["playbackSpeed": "2"])); #expect(s.rate == 2 && s.time(at: t0 + 5) == 20)
+        s.apply(m("onPlaybackSpeedChanged", ["playbackSpeed": "900"])); #expect(s.rate == 2)
+    }
+
+    @Test("Legendas e áudio lidos da página do vídeo; nomes e códigos estranhos ficam de fora")
+    func tracks() throws {
+        let html = #"<script>var ytInitialPlayerResponse = {"x":"} \" {","captions":{"r":{"captionTracks":[{"name":{"simpleText":"Português"},"vssId":".pt","languageCode":"pt","trackName":""},{"name":{"simpleText":"Inglês"},"vssId":"a.en","languageCode":"en","kind":"asr"},{"languageCode":"x y<"}]}},"streamingData":{"adaptiveFormats":[{"audioTrack":{"id":"pt.3","displayName":"Português"}},{"audioTrack":{"id":"en.4","displayName":"Inglês original"}},{"audioTrack":{"id":"en.4"}},{"audioTrack":{"id":"&a=b"}}]}};var meta = {};</script>"#
+        let t = try #require(VideoTracks.parse(html))
+        #expect(t.captions.map(\.code) == ["pt", "en"] && t.captions.map(\.kind) == ["", "asr"])
+        #expect(t.audio.map(\.id) == ["en.4", "pt.3"])
+        #expect(VideoTracks.parse("<html></html>") == nil)
+        #expect(VideoTracks.parse("ytInitialPlayerResponse = {\"a\":") == nil)
+    }
+
     @Test("Os pedidos à TV levam o Origin (sem ele a LG responde 403)")
     func origin() throws {
         let r = DIALDiscovery.appRequest(try #require(URL(string: "http://192.0.2.1:36866/apps/YouTube")), timeout: 3)

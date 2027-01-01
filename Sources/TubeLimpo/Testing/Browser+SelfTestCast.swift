@@ -28,6 +28,7 @@ extension Browser {
             if i == 8 { showCastPanel = false; testScrubHover = nil; castingTo = CastScreen(name: "TV da sala", screenId: "teste", appURL: nil) }
         }
         if env["TL_TEST_CASTSIM"] == "1", TestMode.value("LOUNGE") != nil { castSimSteps(i) }
+        if env["TL_TEST_COMANDOS"] == "1", TestMode.value("LOUNGE") != nil, i == 2 { remoteCommandsTest() }
         if let mode = env["TL_TEST_COMANDO"], TestMode.value("LOUNGE") != nil { remoteSteps(i, mode) }
         if env["TL_TEST_GCAST"] == "1", i == 1 {
             // Google Cast: só ouve a rede; de aparelhos verdadeiros mostra só quantos são
@@ -69,6 +70,55 @@ extension Browser {
         }
     }
 
+    /// Ligar a um vídeo que já está na TV, sem nada aberto no Mac, e carregar em tudo (botões e teclas).
+    /// Precisa de fake-tv.py a tocar, com /tv?cmd=quiet e late.
+    private func remoteCommandsTest() {
+        func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+        func say(_ ok: Bool, _ s: String) {
+            print("COMANDOS \(ok ? "✓" : "✗") \(s) · \(tv.state.status) \(tv.video?.id ?? "-") t=\(Int(castTime)) vol=\(tv.state.volume ?? -1)"); fflush(stdout)
+        }
+        func key(_ code: UInt16, _ c: String, shift: Bool = false) {
+            guard let w = webView.window, let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: shift ? .shift : [], timestamp: 0,
+                windowNumber: w.windowNumber, context: nil, characters: c, charactersIgnoringModifiers: c, isARepeat: false, keyCode: code) else { return }
+            NSApp.sendEvent(e)
+        }
+        Task { @MainActor in
+            castTo(CastScreen(name: "TV da sala", screenId: "sim", appURL: nil), remoteOnly: true)
+            await wait(4)
+            let first = tv.video?.id
+            say(first != nil, "a TV não disse o que tocava: perguntou-se")
+            key(49, " "); await wait(0.3); say(tv.state.paused, "espaço: pausa")
+            await wait(2.5); say(tv.state.paused, "continua em pausa, apesar do aviso atrasado")
+            key(40, "k"); await wait(2.5); say(!tv.state.paused, "K: reproduzir")
+            castSeek(to: 20); await wait(1); key(37, "l"); await wait(1); say(castTime >= 30 && castTime < 36, "L: avança 10 s")
+            key(38, "j"); await wait(1); say(castTime >= 20 && castTime < 28, "J: recua 10 s")
+            let vol = tv.state.volume; key(46, "m"); await wait(0.5); say(tv.state.volume == 0, "M: sem som")
+            key(46, "m"); await wait(0.5); say(tv.state.volume == vol, "M: volta o som")
+            key(45, "N", shift: true); await wait(6); let second = tv.video?.id
+            say(second != nil && second != first, "⇧N sem lista na TV: um relacionado")
+            castSeek(to: 0); await wait(0.5); key(35, "P", shift: true); await wait(2); say(tv.video?.id == first, "⇧P: volta ao anterior")
+            castSeek(to: 30); await wait(1); castPrevious(); await wait(1); say(tv.video?.id == first && castTime < 4, "Anterior depois dos 5 s: recomeça")
+            // com a página aberta no Mac e o leitor do Mac noutro tempo
+            showCastVideo(); await wait(4); player.time = 90; playNext(); await wait(4); let third = tv.video?.id
+            say(third != first, "página aberta, Seguinte"); player.time = 90; castSeek(to: 0); await wait(0.5)
+            castPrevious(); await wait(3); say(tv.video?.id == first, "página aberta, Anterior (leitor do Mac aos 90 s)")
+            await loadTVTracks(); let t = tv.tracks
+            say(t?.captions.isEmpty == false, "legendas do vídeo: \(t?.captions.count ?? 0) · áudio: \(t?.audio.count ?? 0)")
+            if let c = t?.captions.first {
+                castCaption(c); await wait(1); say(tv.state.caption?.code == c.code, "legendas ligadas (\(c.code))")
+                key(8, "c"); await wait(1); say(tv.state.caption == nil, "C: desligadas")
+            }
+            castRate(1.5); await wait(1); let t0 = castTime; await wait(2); say(tv.state.rate == 1.5 && castTime - t0 > 2.5, "velocidade 1,5×")
+            stepRate(-1); await wait(1); say(tv.state.rate == 1.25, "<: 1,25×"); castRate(1)
+            castAudio("en.3"); for k in [TVKey.up, .right, .ok, .back] { castKey(k) }; await wait(2)
+            if let u = URL(string: LoungeAPI.base.replacingOccurrences(of: "/api/lounge", with: "/tv?cmd=state")), let (d, _) = try? await URLSession.shared.data(from: u) {
+                let log = String(data: d, encoding: .utf8) ?? ""
+                say(["dpadCommand:UP", "dpadCommand:RIGHT", "dpadCommand:ENTER", "dpadCommand:BACK", "setAudioTrack:en.3"].allSatisfy(log.contains), "setas e áudio chegaram à TV")
+            }
+            leaveTV(); await wait(1); print("COMANDOS fim ligado=\(castingTo != nil)"); fflush(stdout)
+        }
+    }
+
     /// Botão da TV sem vídeo aberto (fake-tv.py já a tocar uma lista). Não procura na rede: só se vê a TV simulada.
     private func remoteSteps(_ i: Int, _ mode: String) {
         func say(_ s: String) {
@@ -79,6 +129,7 @@ extension Browser {
         case 2:
             tv.targets = [CastScreen(name: "TV da sala", screenId: "sim", appURL: nil)]; tv.online["sim"] = true
             tv.lastScan = Date(); showTVRemote = true
+        case 5 where mode == "setas": tv.pad = true; castRate(1.5)
         case 4 where mode != "lista": castTo(tv.targets[0], remoteOnly: lightVideo == nil)
         case 7 where mode != "lista": say("ligado")
         case 6 where mode != "1", 9 where mode != "1":

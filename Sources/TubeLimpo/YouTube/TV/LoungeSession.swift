@@ -121,7 +121,7 @@ actor LoungeSession {
     static func replaced(by action: String) -> Set<String> {
         switch action {
         case "play", "pause": ["play", "pause"]
-        case "seekTo", "setVolume": [action]
+        case "seekTo", "setVolume", "setPlaybackSpeed", "setSubtitlesTrack", "setAudioTrack": [action]
         case "setPlaylist": ["setPlaylist", "seekTo", "play", "pause", "skipAd"]
         default: []
         }

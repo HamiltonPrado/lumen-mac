@@ -7,7 +7,7 @@ extension Browser {
         let menu = NSMenu()
         menu.autoenablesItems = false
         if lightVideo != nil || isCastingYouTube {
-            if let t = lightVideo?.title, !t.isEmpty { menu.addItem(.sectionHeader(title: Self.short(t))) }
+            if let t = (isCastingYouTube ? tv.video : lightVideo)?.title, !t.isEmpty { menu.addItem(.sectionHeader(title: Self.short(t))) }
             let paused = isCastingYouTube ? tv.state.paused : player.paused
             menu.addItem(ActionItem(paused ? L("Reproduzir") : L("Pausar")) { [weak self] in self?.togglePlay() })
             if isCastingYouTube || nextVideo != nil {

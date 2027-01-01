@@ -89,10 +89,10 @@ struct TubeLimpoApp: App {
         }
 
         // controlo na barra de menus, só com um vídeo aberto
-        MenuBarExtra(isInserted: Binding(get: { menuBarPlayer && browser.lightVideo != nil }, set: { _ in })) {
-            MenuBarPlayer(player: browser.player).environmentObject(browser).appAccent()
+        MenuBarExtra(isInserted: Binding(get: { menuBarPlayer && (browser.lightVideo != nil || browser.isCastingYouTube) }, set: { _ in })) {
+            MenuBarPlayer(player: browser.player, link: browser.tv).environmentObject(browser).appAccent()
         } label: {
-            MenuBarIcon(player: browser.player)
+            MenuBarIcon(player: browser.player, onTV: browser.isCastingYouTube)
         }
         .menuBarExtraStyle(.window)
 

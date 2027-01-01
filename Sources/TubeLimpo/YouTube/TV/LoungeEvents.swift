@@ -63,6 +63,10 @@ struct TVState {
     var canSkipAd = false
     var hasNext = false         // a lista da própria TV tem seguinte / anterior
     var hasPrevious = false
+    var rate = 1.0
+    /// Legendas ligadas na TV: a língua e "asr" se forem automáticas (nil = desligadas)
+    var caption: (code: String, kind: String)?
+    var audioTrack = ""
     var closed = false          // a app do YouTube fechou-se na TV
     private(set) var updated = Date()
 
@@ -70,7 +74,7 @@ struct TVState {
 
     /// Posição agora: a TV só avisa quando algo muda; pelo meio conta-se o tempo
     func time(at now: Date = Date()) -> Double {
-        let t = status == .playing ? position + now.timeIntervalSince(updated) : position
+        let t = status == .playing ? position + now.timeIntervalSince(updated) * rate : position
         return duration > 0 ? min(max(0, t), duration) : max(0, t)
     }
 
@@ -109,6 +113,11 @@ struct TVState {
             if let v = number("volume") { volume = flag("muted") ? 0 : Int(min(100, max(0, v))) }
         case "onHasPreviousNextChanged":
             hasNext = flag("hasNext"); hasPrevious = flag("hasPrevious")
+        case "onPlaybackSpeedChanged":
+            if let r = number("playbackSpeed"), (0.1...4).contains(r) { rate = r }
+        case "onSubtitlesTrackChanged":
+            if let id = d["videoId"] as? String, let videoId, id != videoId { return }   // ainda do vídeo anterior
+            caption = (d["languageCode"] as? String).flatMap { $0.isEmpty ? nil : ($0, d["kind"] as? String ?? "") }
         case "loungeScreenDisconnected":
             closed = true
         default: break

@@ -35,7 +35,9 @@ extension Browser {
         // caixas de confirmação, Definições, folhas e menus: as teclas são deles
         // (Return numa caixa abria o vídeo escolhido, e o espaço nas Definições pausava-o)
         if let main = webView.window {
-            if let w = e.window ?? NSApp.keyWindow, w !== main { return e }
+            if let w = e.window ?? NSApp.keyWindow, w !== main {
+                return tv.remoteOpen && String(describing: type(of: w)).contains("Popover") && tvKey(e, arrows: true) ? nil : e
+            }
             if main.attachedSheet != nil { return e }
             // a escrever no chat do direto: as letras são do chat (um "f" saía do ecrã inteiro); Esc devolve o teclado ao leitor
             if let chat = main.firstResponder as? LiveChatWeb, chat.typing {
@@ -60,7 +62,44 @@ extension Browser {
            let text = NSPasteboard.general.string(forType: .string) {
             openDropped(text); return nil
         }
+        if lightVideo == nil, nativeVisible, tvKey(e, arrows: false) { return nil }
         return playerKey(e)
+    }
+
+    /// As teclas do leitor com o vídeo só na TV (no Mac não há leitor aberto).
+    /// `arrows`: no painel do comando as setas saltam e mudam o volume; nas páginas andam pelos cartões.
+    private func tvKey(_ e: NSEvent, arrows: Bool) -> Bool {
+        guard isCastingYouTube, tv.video != nil, !(NSApp.keyWindow?.firstResponder is NSTextView),
+              e.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return false }
+        let c = e.charactersIgnoringModifiers?.lowercased()
+        if e.modifierFlags.contains(.shift) {
+            switch c {
+            case "n": castNext()
+            case "p": castPrevious()
+            default: return false
+            }
+            return true
+        }
+        if arrows, tv.pad, let k: TVKey = [123: .left, 124: .right, 125: .down, 126: .up, 36: .ok, 76: .ok, 51: .back][e.keyCode] {
+            castKey(k); return true
+        }
+        switch e.keyCode {
+        case 49 where !(arrows && NSApp.isFullKeyboardAccessEnabled): castTogglePlay()   // (senão o espaço é do botão escolhido)
+        case 123 where arrows: castSeek(by: -5)
+        case 124 where arrows: castSeek(by: 5)
+        case 126 where arrows: nudgeVolume(true)
+        case 125 where arrows: nudgeVolume(false)
+        default:
+            switch c {
+            case "k": castTogglePlay()
+            case "j": castSeek(by: -10)
+            case "l": castSeek(by: 10)
+            case "m": castToggleMute()
+            case "c": castToggleCaptions()
+            default: return false
+            }
+        }
+        return true
     }
 
     /// Atalhos do leitor (só no ecrã de vídeo e fora do campo de pesquisa)
@@ -100,6 +139,7 @@ extension Browser {
                 withAnimation(.smooth(duration: 0.3)) { d.set(!d.bool(forKey: Pref.theater), forKey: Pref.theater) }
             case "n" where trayChoice != nil || trayAvailable: toggleTray()   // "A seguir" em ecrã inteiro
             case "z" where fillAvailable: setFill(!fillScreen)   // cortar as faixas pretas
+            case "c" where isCastingYouTube: castToggleCaptions()
             case "c": setCaptions(player.caption.isEmpty ? (player.captionTracks.first?.code ?? "") : "")
             case "v" where musicAvailable: setMusicMode(!musicMode)   // modo música
             case "a": toggleAudioOnly()                          // só áudio

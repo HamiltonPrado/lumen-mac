@@ -8,6 +8,26 @@ enum J {
             .filter { $0.contains("ggpht.com") || $0.contains("googleusercontent.com") }
             .compactMap { URL(string: $0.hasPrefix("//") ? "https:" + $0 : $0) }
     }
+    /// O objeto JSON que começa logo a seguir a este texto. Contam-se as chavetas: o que vem depois dele muda de página para página.
+    static func object(after marker: String, in text: String) -> [String: Any]? {
+        guard let r = text.range(of: marker) else { return nil }
+        let bytes = text[r.upperBound...].utf8
+        var depth = 0, inString = false, escaped = false, end = bytes.startIndex
+        for i in bytes.indices {
+            let b = bytes[i]
+            if escaped { escaped = false; continue }
+            if inString {
+                if b == UInt8(ascii: "\\") { escaped = true } else if b == UInt8(ascii: "\"") { inString = false }
+                continue
+            }
+            if b == UInt8(ascii: "\"") { inString = true }
+            else if b == UInt8(ascii: "{") { depth += 1 }
+            else if b == UInt8(ascii: "}") { depth -= 1; if depth == 0 { end = bytes.index(after: i); break } }
+            else if depth == 0 { return nil }
+        }
+        return try? JSONSerialization.jsonObject(with: Data(bytes[..<end])) as? [String: Any]
+    }
+
     static func first(_ key: String, in node: Any) -> Any? {
         if let d = node as? [String: Any] {
             if let v = d[key] { return v }

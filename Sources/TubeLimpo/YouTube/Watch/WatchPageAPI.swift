@@ -13,15 +13,18 @@ enum CommentsAPI {
 
     /// Página do vídeo: painel de comentários + detalhes (descrição, capítulos, visualizações, data).
     static func watchPage(videoId: String, playlistId: String? = nil) async throws -> (panel: Panel?, info: WatchInfo) {
+        let html = try await watchHTML(videoId: videoId, playlistId: playlistId)
+        return await Task.detached(priority: .userInitiated) { parseWatchPage(html, videoId: videoId) }.value
+    }
+
+    static func watchHTML(videoId: String, playlistId: String? = nil) async throws -> String {
         var req = URLRequest(url: URL(string: "https://www.youtube.com/watch?v=\(videoId)" + (playlistId.map { "&list=\($0)" } ?? ""))!)
         req.setValue(HomeFeed.userAgent, forHTTPHeaderField: "User-Agent")
         req.setValue(HomeFeed.youtubeLanguage.accept, forHTTPHeaderField: "Accept-Language")
         req.setValue("SOCS=CAI", forHTTPHeaderField: "Cookie") // aviso de cookies já respondido (só o essencial)
         req.httpShouldHandleCookies = false
         let (data, _) = try await URLSession.shared.data(for: req)
-        return await Task.detached(priority: .userInitiated) {
-            parseWatchPage(String(decoding: data, as: UTF8.self), videoId: videoId)
-        }.value
+        return String(decoding: data, as: UTF8.self)
     }
 
     /// Página sem comentários, sem dono e sem motivo: não chegou inteira (não quer dizer "comentários desativados")

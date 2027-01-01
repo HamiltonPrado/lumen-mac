@@ -47,9 +47,11 @@ struct TVRemote: View {
             if let video {
                 Button { browser.showTVRemote = false; browser.showCastVideo() } label: {
                     VStack(alignment: .leading, spacing: 8) {
-                        RemoteImage(urls: video.thumbnailURLs, maxPixel: 640)
-                            .frame(width: 308, height: 173)
-                            .clipShape(.rect(cornerRadius: 10))
+                        if !link.pad {
+                            RemoteImage(urls: video.thumbnailURLs, maxPixel: 640)
+                                .frame(width: 308, height: 173)
+                                .clipShape(.rect(cornerRadius: 10))
+                        }
                         Text(video.title.isEmpty ? L("Vídeo na TV") : video.title)
                             .font(.system(size: 15, weight: .semibold)).lineLimit(2)
                             .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
@@ -62,6 +64,7 @@ struct TVRemote: View {
                 .buttonStyle(.plain)
                 .help("Abrir o vídeo no Mac, sem o parar na TV")
 
+                if link.pad { TVPad() }
                 CastProgress(link: browser.tv)
                 HStack(spacing: 8) {
                     CastButton(symbol: "backward.end.fill", label: L("Anterior"), size: 16, side: 44) { browser.castPrevious() }
@@ -69,9 +72,9 @@ struct TVRemote: View {
                     CastButton.play(browser, size: 26, side: 44)
                     CastButton(symbol: "goforward.10", label: L("Avançar 10 segundos"), size: 16, side: 44) { browser.castSeek(by: 10) }
                     CastButton(symbol: "forward.end.fill", label: L("Seguinte"), size: 16, side: 44) { browser.castNext() }
-                        .disabled(!browser.castHasNext)
                 }
                 .frame(maxWidth: .infinity)
+                TVOptions(link: link)
                 if link.state.canSkipAd {
                     Button("Saltar anúncio") { browser.castSkipAd() }
                         .buttonStyle(.bordered).buttonBorderShape(.capsule).frame(maxWidth: .infinity)
@@ -88,5 +91,7 @@ struct TVRemote: View {
         }
         .padding(16)
         .frame(width: 340)
+        .onAppear { link.remoteOpen = true }
+        .onDisappear { link.remoteOpen = false; link.pad = false }
     }
 }

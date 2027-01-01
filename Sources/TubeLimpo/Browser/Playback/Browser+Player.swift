@@ -176,8 +176,12 @@ extension Browser {
     /// Anterior: com mais de 5 s de vídeo recomeça; senão volta ao vídeo visto antes
     /// (ou, num Mix, à música anterior).
     func playPrevious() {
-        if isCastingYouTube, castTime > 5 || lightVideo == nil || !hasPrevious { castSeek(to: 0); return }
-        if player.time > 5 && !player.live || (playedStack.isEmpty && previousInMix == nil) { seek(to: 0); return }
+        if isCastingYouTube { castPrevious(); return }
+        if player.time > 5 && !player.live || !hasPrevious { seek(to: 0); return }
+        openPrevious()
+    }
+
+    func openPrevious() {
         if let prev = previousInMix ?? playedStack.popLast() {
             if previousInMix?.id == prev.id, playedStack.last?.id == prev.id { playedStack.removeLast() }
             goingBack = true

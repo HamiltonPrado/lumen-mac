@@ -9,7 +9,11 @@ final class TVLink: ObservableObject {
     @Published var scanning = false
     @Published var connecting: String?            // id da TV a que se está a ligar
     @Published var state = TVState()              // o que a TV diz que está a fazer
-    @Published var video: Video?                  // o vídeo que está na TV (mesmo com outra página aberta no Mac)
+    @Published var video: Video? {                // o vídeo que está na TV (mesmo com outra página aberta no Mac)
+        didSet { if oldValue?.id != video?.id { tracks = nil; state.caption = nil; state.audioTrack = "" } }
+    }
+    @Published var tracks: VideoTracks?           // legendas e áudio que esse vídeo tem (lidos ao abrir o comando)
+    @Published var pad = false                    // setas do comando à vista
     @Published var silent = false                 // ligado, mas a TV não dá sinal
     @Published var online: [String: Bool] = [:]   // screenId → ligada?
     @Published var networkBlocked = false
@@ -18,7 +22,11 @@ final class TVLink: ObservableObject {
     var session: LoungeSession?
     var key: UUID?                                // sessão atual: os avisos de uma anterior ignoram-se
     var expected: (id: String, until: Date)?      // vídeo mandado e ainda não confirmado
+    var remoteOpen = false                        // painel do comando aberto: as teclas são dele
     var endedId: String?
+    var played: [Video] = []                      // o que já passou na TV sem vídeo aberto no Mac (para o Anterior)
+    /// Reproduzir/pausa acabado de pedir: um aviso atrasado da TV não troca o botão (o clique seguinte repetia o comando)
+    var held: (status: TVState.Status, until: Date, denied: TVState.Status?)?
     var following = false                         // o Mac acompanha a TV: abrir sem voltar a mandar
     var volumeHeldUntil = Date.distantPast
     var volumeTask: Task<Void, Never>?

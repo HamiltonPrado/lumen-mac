@@ -21,7 +21,11 @@ extension Browser {
 
     /// < e >: velocidade anterior / seguinte
     func stepRate(_ d: Int) {
-        guard !player.live, !isCastingYouTube else { return }
+        if isCastingYouTube {
+            if let r = d > 0 ? Self.rates.first(where: { $0 > tv.state.rate }) : Self.rates.last(where: { $0 < tv.state.rate }) { castRate(r) }
+            return
+        }
+        guard !player.live else { return }
         let now = Self.rates.enumerated().min { abs($0.element - player.rate) < abs($1.element - player.rate) }?.offset ?? 2
         let r = Self.rates[min(max(0, now + d), Self.rates.count - 1)]
         if r != player.rate { setRate(r) }
