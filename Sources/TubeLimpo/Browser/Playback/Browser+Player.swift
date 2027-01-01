@@ -153,6 +153,7 @@ extension Browser {
         countdownTask = Task { [weak self] in
             for left in stride(from: 4, through: 0, by: -1) {
                 try? await Task.sleep(for: .seconds(1))
+                if !Task.isCancelled { self?.checkSleepTimer() }   // com o vídeo acabado, o leitor já não manda avisos
                 guard let self, !Task.isCancelled, self.upcoming?.id == next.id else { return }
                 if left == 0 { self.playUpcoming() } else { withAnimation(.linear(duration: 0.2)) { self.countdown = left } }
             }
@@ -165,9 +166,14 @@ extension Browser {
         open(v)
     }
 
-    func cancelUpcoming() {
-        countdownTask?.cancel()
-        withAnimation(.smooth(duration: 0.2)) { upcoming = nil; countdown = nil }
+    func cancelUpcoming() { withAnimation(.smooth(duration: 0.2)) { dropUpcoming() } }
+
+    /// Tira o cartão e pára a contagem, sem animação
+    func dropUpcoming() {
+        countdownTask?.cancel(); countdownTask = nil
+        endedWaitingForNext = false
+        if upcoming != nil { upcoming = nil }
+        if countdown != nil { countdown = nil }
     }
 
     /// O vídeo que "Seguinte" vai tocar (para mostrar no botão)

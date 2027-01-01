@@ -195,7 +195,7 @@ extension Browser {
                 Task { @MainActor in
                     guard let self, let w = n.object as? NSWindow, w === self.webView.window, self.lightVideo != nil else { return }
                     self.playerCommand("pause")
-                    self.countdownTask?.cancel(); self.upcoming = nil
+                    self.dropUpcoming()
                 }
             },
             // a barra muda com o tamanho da janela, o ecrã inteiro e o idioma: voltar a medir a área da foto

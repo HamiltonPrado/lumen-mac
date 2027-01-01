@@ -63,6 +63,7 @@ final class PersonalLibrary {
             async let w = try? HomeFeed.fetchList(path: "/playlist?list=WL", cookie: cookie)
             let (hist, liked, laterPage) = await (h, l, w)
             guard run == accountRun else { return }   // mudou de conta entretanto
+            if hist == nil, liked == nil, laterPage == nil { lastRemote = nil; return }   // sem rede: tenta no próximo Início
             let later = laterPage?.videos
             // lista inteira: os que já lá não estão foram tirados noutro aparelho (o botão dizia que ainda estavam)
             if let later, !later.isEmpty, laterPage?.next == nil { keepOnlyWatchLater(Set(later.map(\.id))) }

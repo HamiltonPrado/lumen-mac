@@ -18,6 +18,8 @@ final class PageModel: ObservableObject {
     @Published private(set) var loadingAll = false
     private var loadAllRun = 0
     private var loadRun = 0
+    /// O pedido de mais vídeos em curso: o de uma página já deixada não trava o da nova
+    private var moreRun = 0
     /// Biblioteca: "606 vídeos" em cada atalho
     @Published private(set) var libraryCounts: [Destination: String] = [:]
     /// Shorts da pesquisa: uma fila em "Tudo", a grelha inteira no filtro "Shorts"
@@ -269,11 +271,13 @@ final class PageModel: ObservableObject {
     func loadMore(store: WKWebsiteDataStore) {
         guard !loadingMore, channelResults == nil, let page = tabPages[tab], let token = page.next else { return }
         loadingMore = true
+        moreRun += 1
+        let run = moreRun
         let name = tab, key = current, shorts = tabs.first { $0.name == name }?.isShorts ?? false
         let gen = tabGeneration[name, default: 0]
         Task {
             let more = await HomeFeed.channelMore(token: token, shorts: shorts, store: store)
-            loadingMore = false
+            if run == moreRun { loadingMore = false }
             // entretanto mudou a ordenação: esta página era da lista antiga
             guard current == key, tabGeneration[name, default: 0] == gen, var p = tabPages[name] else { return }
             guard let more else { return }   // falhou a rede: fica o token, para voltar a tentar
@@ -349,9 +353,11 @@ final class PageModel: ObservableObject {
     func loadNext(store: WKWebsiteDataStore) {
         guard phase == .loaded, !loadingNext, !loadingAll, channelFilter == nil, next != nil else { return }
         loadingNext = true
+        moreRun += 1
+        let run = moreRun
         let key = current, kind = listKind, isSearch = current.hasPrefix("search:"), onlyShorts = isSearch && filter.kind == .shorts
         Task {
-            defer { loadingNext = false }
+            defer { if run == moreRun { loadingNext = false } }
             // o YouTube às vezes manda uma página só com repetidos: tenta mais duas antes de parar.
             // Com um grupo ou sem os vistos, junta páginas até haver o que mostrar
             let filtered = current == "subs" && (group != nil || hideWatched)
@@ -379,6 +385,7 @@ final class PageModel: ObservableObject {
         if case .search(let q) = page { key += "|" + filter.code; searchText = q }
         let filter = self.filter
         loadAllRun += 1; loadingAll = false
+        moreRun += 1; loadingNext = false; loadingMore = false
         historyQuery = ""   // a página abre sem pesquisa: a caixa também
         loadRun += 1
         let run = loadRun

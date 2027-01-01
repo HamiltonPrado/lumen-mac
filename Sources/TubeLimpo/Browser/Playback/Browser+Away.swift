@@ -47,6 +47,7 @@ extension Browser {
 
     /// Pausa o que estiver a tocar neste Mac e diz se havia alguma coisa a tocar
     private func pauseHere(_ then: @escaping @MainActor (Bool) -> Void) {
+        if upcoming != nil || endedWaitingForNext { cancelUpcoming() }   // a contar para o seguinte: começava com o Mac bloqueado
         // por AirPlay o vídeo está noutro ecrã: é o próprio <video> que o sabe
         let js = """
           (() => { const v = document.querySelector('video.html5-main-video') || document.querySelector('video');

@@ -69,7 +69,8 @@ extension Browser {
             let s = upNextAfterQueue(excluding: cur.id)
             if !s.isEmpty { previousSuggestions = s }
         }
-        countdownTask?.cancel(); upcoming = nil; countdown = nil
+        dropUpcoming()
+        dropStaleSleepTimer()
         let stayMini = keepPlace && miniPlayer
         if !stayMini {
             leaveNative()
@@ -121,6 +122,11 @@ extension Browser {
         channelRateApplied = false
         captionsApplied = false
         loadLightPlayer(v.id)   // sem list=: a app controla a ordem (o leitor do YouTube saltava para fora do Mix)
+        // o mesmo vídeo outra vez: a página dele já cá está e não volta a chegar (o Mix ficava sem músicas)
+        if comments.info.videoId == v.id {
+            enrich(with: comments.info)
+            player.storyboard = comments.info.storyboard
+        }
         DispatchQueue.main.async { [weak self] in self?.releaseTextFocus() }   // atalhos ativos logo no vídeo
         if isCastingYouTube { castCurrentVideo() }
     }

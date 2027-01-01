@@ -28,12 +28,14 @@ final class CommentsModel: ObservableObject {
     private var playlistId: String?
 
     func load(videoId: String, playlistId: String? = nil) {
-        guard videoId != self.videoId || playlistId != self.playlistId || phase == .failed else { return }
+        guard videoId != self.videoId || playlistId != self.playlistId || phase == .failed
+            || info.unplayableReason != nil else { return }   // uma estreia pode já ter começado
         self.playlistId = playlistId
         self.videoId = videoId
         generation += 1
         let gen = generation
         phase = .loading; comments = []; count = ""; sortTitles = []; sortIndex = 0
+        loadingMore = false
         replies = [:]; nextToken = nil; panel = nil; info = WatchInfo(); posting = nil
         Task {
             do {
@@ -124,7 +126,7 @@ final class CommentsModel: ObservableObject {
         sortIndex = i
         generation += 1
         let gen = generation
-        phase = .loading; comments = []; replies = [:]; nextToken = nil
+        phase = .loading; comments = []; replies = [:]; nextToken = nil; loadingMore = false
         Task { await fetchFirstPage(gen: gen) }
     }
 
@@ -146,7 +148,7 @@ final class CommentsModel: ObservableObject {
         loadingMore = true
         let gen = generation
         Task {
-            defer { loadingMore = false }
+            defer { if gen == generation { loadingMore = false } }
             guard let (c, next) = try? await CommentsAPI.page(token: token, clientVersion: panel.clientVersion),
                   gen == generation else { return }
             let known = Set(comments.map(\.id))

@@ -12,12 +12,13 @@ extension Browser {
             return
         }
         shorts.prepare()
+        let run = shorts.listRun
         leaveNative()
         withAnimation(.smooth(duration: 0.3)) { shortsMode = true }
         let store = webView.configuration.websiteDataStore
         Task {
             let first = await shorts.load(store: store)
-            guard shortsMode else { return }   // saiu antes de a lista chegar
+            guard shortsMode, run == shorts.listRun else { return }   // saiu (ou abriu outra lista) antes de esta chegar
             if first != nil { playCurrentShort() }
             else { showToast(L("Não foi possível carregar Shorts")); exitShorts() }
         }
@@ -42,9 +43,11 @@ extension Browser {
 
     private func moveShort(by d: Int) {
         guard shortsMode else { return }
-        let store = webView.configuration.websiteDataStore
+        let store = webView.configuration.websiteDataStore, run = shorts.listRun
         Task {
-            if await shorts.move(by: d, store: store) != nil { playCurrentShort() }
+            let found = await shorts.move(by: d, store: store)
+            guard shortsMode, run == shorts.listRun else { return }   // saiu enquanto se esperava: abria-os outra vez
+            if found != nil { playCurrentShort() }
             else if d > 0 { showToast(L("Não há mais Shorts por agora")) }
         }
     }

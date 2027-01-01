@@ -129,3 +129,19 @@ func chatTextSize() {
     #expect(ChatTextSize.allCases.map(\.zoom) == ChatTextSize.allCases.map(\.zoom).sorted())
     #expect(ChatTextSize(rawValue: "enorme") == nil && ChatTextSize.normal.zoom == 1)
 }
+
+@Suite("Lista dos Shorts")
+struct ShortsListTests {
+    @Test("Uma lista nova invalida os pedidos da anterior")
+    @MainActor func newListDropsOldRequests() {
+        let m = ShortsModel()
+        m.prepare()
+        #expect(m.loading)
+        let old = m.listRun
+        let v = Video(id: "aaaaaaaaaaa", playlistId: nil, title: "a", channel: "", meta: "", badge: nil, thumbnail: nil, avatar: nil, progress: nil)
+        m.start(with: [v], at: 5)
+        #expect(m.listRun != old)
+        #expect(!m.loading)          // senão ficava o ecrã de carregamento por cima do Short
+        #expect(m.current?.id == v.id)
+    }
+}

@@ -120,7 +120,10 @@ final class Browser: NSObject, ObservableObject {
     @Published var lightVideo: Video? {
         didSet {
             if lightVideo == nil { miniPlayer = false; shortsMode = false }
-            if lightVideo == nil, oldValue != nil { LastSession.clear() }   // só quando se sai mesmo de um vídeo
+            if lightVideo == nil, oldValue != nil {
+                LastSession.clear()   // só quando se sai mesmo de um vídeo
+                dropUpcoming()        // senão, 5 s depois, o seguinte abria-se por cima da página para onde se foi
+            }
             if lightVideo?.id != oldValue?.id { WatchHistory.shared.finish() }   // último troço visto → YouTube
         }
     }
@@ -439,6 +442,8 @@ final class Browser: NSObject, ObservableObject {
         NewVideoNotifier.shared.accountChanged()
         activeAccountId = id
         showHome(forceRefresh: true)
+        // o Voltar, o Anterior e as sugestões eram da outra conta
+        backPlaces = []; forwardPlaces = []; scrollMemory = [:]; playedStack = []; previousSuggestions = []
         if let a = accounts.first(where: { $0.id == id }) { showToast(L("Conta: %@", String(describing: a.name))) }
     }
 

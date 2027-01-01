@@ -31,8 +31,16 @@ extension Browser {
     func checkSleepTimer() {
         guard let end = sleepTimerEnd, Date() >= end else { return }
         sleepTimerEnd = nil
+        dropUpcoming()   // entre dois vídeos: o seguinte começava depois do "Boa noite"
         if isCastingYouTube { if !tv.state.paused { castTogglePlay() } } else if !player.paused { playerCommand("pause") }
         showToast(L("Temporizador: vídeo em pausa. Boa noite"))
+    }
+
+    /// A hora passou sem nada aberto: o vídeo que se abre depois não é para parar logo ao começar
+    /// (um minuto de folga: entre um vídeo e o seguinte o temporizador ainda conta)
+    func dropStaleSleepTimer(now: Date = Date()) {
+        guard let end = sleepTimerEnd, now.timeIntervalSince(end) > 60, !isCastingYouTube else { return }
+        sleepTimerEnd = nil
     }
 
     /// No fim do vídeo com "parar no fim": não passa ao seguinte
