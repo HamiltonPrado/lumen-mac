@@ -81,7 +81,7 @@ extension Browser {
     }
     /// Um passo de volume (setas ↑ ↓), no Mac ou na TV
     func nudgeVolume(_ up: Bool) {
-        if isCastingYouTube { if let v = castState.volume { castSetVolume(v + (up ? 5 : -5)) }; return }
+        if isCastingYouTube { if let v = tv.state.volume { castSetVolume(v + (up ? 5 : -5)) }; return }
         setVolume(player.volume + (up ? 0.1 : -0.1))
     }
     func setVolume(_ v: Double) {
@@ -225,7 +225,7 @@ extension Browser {
 
     /// Tocar o seguinte sem perguntar: num Mix, com vídeos na tua fila, ou com reprodução automática.
     var continuesAutomatically: Bool {
-        inMix || mixCursor != nil && !queue.isEmpty || !userQueue.isEmpty || UserDefaults.standard.bool(forKey: Pref.autoplay)
+        inMix || mixCursor != nil && !queue.isEmpty || !userQueue.isEmpty || TestMode.defaults.bool(forKey: Pref.autoplay)
     }
 
     // MARK: - Partilhar e janela

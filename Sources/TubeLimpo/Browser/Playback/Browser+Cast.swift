@@ -16,8 +16,8 @@ extension Browser {
 
 extension Browser {
     private static let savedTVsKey = "castScreens"
-    /// Com a TV simulada dos testes, a lista verdadeira não se toca
-    private static var tvDefaults: UserDefaults { TestMode.value("LOUNGE") != nil ? TestMode.defaults : .standard }
+    /// Nos testes a lista verdadeira não se toca; só o SAVEDTV a lê, para ver se o YouTube ainda dá acesso
+    private static var tvDefaults: UserDefaults { TestMode.flag("SAVEDTV") ? .standard : TestMode.defaults }
 
     /// TVs já usadas (associadas por código ou encontradas com a app aberta)
     var savedTVs: [CastScreen] {
@@ -58,14 +58,14 @@ extension Browser {
         var l = savedTVs.map { $0.id == s.id ? r : $0 }
         if !l.contains(where: { $0.id == s.id }) { l.insert(r, at: 0) }
         if let d = try? JSONEncoder().encode(l) { Self.tvDefaults.set(d, forKey: Self.savedTVsKey) }
-        castTargets = castTargets.map { $0.id == s.id ? r : $0 }
+        tv.targets = tv.targets.map { $0.id == s.id ? r : $0 }
         if castingTo?.id == s.id { castingTo = r }
     }
 
     func forgetTV(_ s: CastScreen) {
         let l = savedTVs.filter { $0.id != s.id }
         if let d = try? JSONEncoder().encode(l) { Self.tvDefaults.set(d, forKey: Self.savedTVsKey) }
-        castTargets.removeAll { $0.id == s.id }
+        tv.targets.removeAll { $0.id == s.id }
     }
 
     var isCastingYouTube: Bool { castingTo != nil }
@@ -75,21 +75,21 @@ extension Browser {
 
     /// Procura TVs na rede (a primeira vez o macOS pede autorização para a rede local)
     func scanTVs(force: Bool = false) {
-        if castTargets.isEmpty { castTargets = savedTVs }
-        guard !scanningTV, force || lastTVScan.map({ Date().timeIntervalSince($0) > 30 }) ?? true else { return }
-        scanningTV = true
+        if tv.targets.isEmpty { tv.targets = savedTVs }
+        guard !tv.scanning, force || tv.lastScan.map({ Date().timeIntervalSince($0) > 30 }) ?? true else { return }
+        tv.scanning = true
         Task {
             async let online: Void = checkTVsOnline()
             async let android = GoogleCast.scan()
             let found = await DIALDiscovery.scan() + android
             await online
-            lastTVScan = Date()
+            tv.lastScan = Date()
             withAnimation(.smooth(duration: 0.2)) {
-                castTargets = CastScreen.merge(found: found, saved: savedTVs)
-                tvNetworkBlocked = DIALDiscovery.lastError == EHOSTUNREACH   // o macOS não deixa ver a rede local
-                scanningTV = false
+                tv.targets = CastScreen.merge(found: found, saved: savedTVs)
+                tv.networkBlocked = DIALDiscovery.lastError == EHOSTUNREACH   // o macOS não deixa ver a rede local
+                tv.scanning = false
             }
-            TestMode.log("CAST procura: \(found.count) na rede, \(castTargets.count) no total")
+            TestMode.log("CAST procura: \(found.count) na rede, \(tv.targets.count) no total")
         }
     }
 
@@ -97,7 +97,7 @@ extension Browser {
     private func checkTVsOnline() async {
         await withTaskGroup(of: (String, String?, Bool?).self) { group in
             for id in savedTVs.compactMap(\.screenId) {
-                let known = castTokens[id]
+                let known = tv.tokens[id]
                 group.addTask {
                     var token = known
                     if token == nil { token = await LoungeAPI.loungeToken(screenId: id) }
@@ -106,8 +106,8 @@ extension Browser {
                 }
             }
             for await (id, token, on) in group {
-                if let token { castTokens[id] = token }
-                castOnline[id] = on
+                if let token { tv.tokens[id] = token }
+                tv.online[id] = on
             }
         }
     }
@@ -115,10 +115,10 @@ extension Browser {
     /// "Associar com código de TV" (Definições do YouTube na TV → Associar com código de TV)
     func pairTV(code: String) async -> Bool {
         guard let (screen, token) = await LoungeAPI.pair(code: code), let id = screen.screenId else { return false }
-        castTokens[id] = token
-        castOnline[id] = true
+        tv.tokens[id] = token
+        tv.online[id] = true
         let saved = remember(screen)
-        if !castTargets.contains(where: { $0.screenId == id }) { castTargets.insert(saved, at: 0) }
+        if !tv.targets.contains(where: { $0.screenId == id }) { tv.targets.insert(saved, at: 0) }
         return true
     }
 
@@ -129,10 +129,10 @@ extension Browser {
     func castTo(_ target: CastScreen, video: Video? = nil, remoteOnly: Bool = false) {
         let v = remoteOnly ? nil : video ?? lightVideo
         guard remoteOnly || v != nil else { showToast(L("Abre um vídeo para o ver na TV")); return }
-        guard castConnecting == nil else { return }
-        castConnecting = target.id
+        guard tv.connecting == nil else { return }
+        tv.connecting = target.id
         Task {
-            defer { castConnecting = nil }
+            defer { tv.connecting = nil }
             var screen = target
             // Android TV e Chromecast: abre lá o YouTube (também liga a TV, se estiver em espera).
             // Com o YouTube já aberto e à escuta não se mexe: podia recomeçar a app.
@@ -140,7 +140,7 @@ extension Browser {
             defer { if let channel { Task { try? await Task.sleep(for: .seconds(5)); channel.close() } } }
             var ready = false
             if let service = screen.castService {
-                if let id = screen.screenId, let token = castTokens[id] { ready = await LoungeAPI.isOnline(token: token) == true }
+                if let id = screen.screenId, let token = tv.tokens[id] { ready = await LoungeAPI.isOnline(token: token) == true }
                 if !ready, let r = await GoogleCast.openYouTube(service: service) {
                     screen.screenId = r.screenId; channel = r.channel; ready = true
                 }
@@ -163,29 +163,29 @@ extension Browser {
                 TVLog.write("enviar: \(screen.name) sem screenId depois de abrir a app")
                 showToast(L("A TV não respondeu. Abre a app do YouTube na TV e tenta de novo.")); return
             }
-            var token = castTokens[id]
-            if token == nil { token = await LoungeAPI.loungeToken(screenId: id); castTokens[id] = token }
+            var token = tv.tokens[id]
+            if token == nil { token = await LoungeAPI.loungeToken(screenId: id); tv.tokens[id] = token }
             guard let token else { showToast(L("O YouTube não deu acesso a esta TV. Tenta associar com o código.")); return }
             let start = v.map { $0.id == lightVideo?.id ? (player.time > 3 && !player.ended ? player.time : 0) : castStart(for: $0) } ?? 0
 
-            if let old = castSession { castSession = nil; await old.disconnect() }
+            if let old = tv.session { tv.session = nil; await old.disconnect() }
             let key = UUID()
-            castKey = key
+            tv.key = key
             // antes de ligar: a TV diz logo o volume e o que está a tocar
-            castState = TVState()
-            castVideo = nil; castQueue = []
-            castExpected = v.map { ($0.id, Date().addingTimeInterval(20)) }
+            tv.state = TVState()
+            tv.video = nil; tv.queue = []
+            tv.expected = v.map { ($0.id, Date().addingTimeInterval(20)) }
             let session = LoungeSession(screen: screen, token: token,
                                         onMessages: { [weak self] m in await self?.castReceived(m, key: key) },
                                         onLost: { [weak self] in await self?.castLost(key: key) })
             guard await session.connect() else {
                 await session.disconnect()
-                guard castKey == key else { return }
+                guard tv.key == key else { return }
                 endCast()
                 showToast(L("%@ não aceitou a ligação. Confirma que a app do YouTube está aberta.", screen.name)); return
             }
-            guard castKey == key else { await session.disconnect(); return }   // desistiu-se ou mudou-se de conta entretanto
-            castSession = session
+            guard tv.key == key else { await session.disconnect(); return }   // desistiu-se ou mudou-se de conta entretanto
+            tv.session = session
             screen = remember(screen)
             withAnimation(.smooth(duration: 0.3)) { castingTo = screen; showCastPanel = false }
             await session.listen()
@@ -206,85 +206,85 @@ extension Browser {
     private func castWatchdog(key: UUID) {
         Task {
             try? await Task.sleep(for: .seconds(12))
-            guard castKey == key, castingTo != nil, castState.status == .waiting else { return }
-            withAnimation(.smooth(duration: 0.2)) { castSilent = true }
+            guard tv.key == key, castingTo != nil, tv.state.status == .waiting else { return }
+            withAnimation(.smooth(duration: 0.2)) { tv.silent = true }
         }
     }
 
     // MARK: O que a TV diz
 
     func castReceived(_ messages: [LoungeMessage], key: UUID) {
-        guard key == castKey else { return }
+        guard key == tv.key else { return }
         // a TV nunca confirmou o vídeo: passado o prazo, volta-se a acreditar no que ela diz (os comandos ficavam presos)
-        if let e = castExpected, Date() >= e.until { castExpected = nil }
+        if let e = tv.expected, Date() >= e.until { tv.expected = nil }
         checkSleepTimer()   // sem vídeo aberto no Mac, são os avisos da TV que marcam o tempo
         for m in messages {
             if m.name == "nowPlaying", let id = m.info["videoId"] as? String, !id.isEmpty {
-                if let e = castExpected, id != e.id { continue }   // ainda é o vídeo anterior
-                castExpected = nil
-                if id != castVideo?.id { castFollow(id) }
-            } else if m.name == "onStateChange", castExpected != nil {
+                if let e = tv.expected, id != e.id { continue }   // ainda é o vídeo anterior
+                tv.expected = nil
+                if id != tv.video?.id { castFollow(id) }
+            } else if m.name == "onStateChange", tv.expected != nil {
                 continue   // também do anterior: o "acabou" dele saltava o vídeo novo
             }
-            if m.name == "onVolumeChanged", Date() < castVolumeHeldUntil { continue }
-            castState.apply(m)
+            if m.name == "onVolumeChanged", Date() < tv.volumeHeldUntil { continue }
+            tv.state.apply(m)
         }
-        if castState.status != .waiting { castSilent = false }
-        if castState.closed {
+        if tv.state.status != .waiting { tv.silent = false }
+        if tv.state.closed {
             let name = castingTo?.name ?? "TV"
             endCast()
             showToast(L("O YouTube fechou-se em %@", name)); return
         }
-        guard castExpected == nil, let v = castVideo, castState.videoId == v.id else { return }
-        if castState.status != .ad, castState.duration > 0, castState.position > 0 {
-            ResumeStore.save(id: v.id, time: castState.position, duration: castState.duration)   // continua no Mac onde a TV ficou
+        guard tv.expected == nil, let v = tv.video, tv.state.videoId == v.id else { return }
+        if tv.state.status != .ad, tv.state.duration > 0, tv.state.position > 0 {
+            ResumeStore.save(id: v.id, time: tv.state.position, duration: tv.state.duration)   // continua no Mac onde a TV ficou
         }
-        if castState.status == .stopped, castState.duration > 0, castState.position >= castState.duration - 3 { castEnded(v) }
+        if tv.state.status == .stopped, tv.state.duration > 0, tv.state.position >= tv.state.duration - 3 { castEnded(v) }
     }
 
     /// A TV passou a outro vídeo (acabou o anterior, ou alguém escolheu outro no comando): o Mac acompanha
     private func castFollow(_ id: String) {
         guard Browser.isVideoId(id) else { return }
         // passou sozinha ao seguinte da lista que lhe demos, mas entretanto juntou-se outro à fila: esse vai primeiro
-        if let mine = userQueue.first, mine.id != id, castQueue.contains(where: { $0.id == id }) {
+        if let mine = userQueue.first, mine.id != id, tv.queue.contains(where: { $0.id == id }) {
             lightVideo != nil ? open(mine, keepPlace: true) : castPlay(mine, at: 0)
             return
         }
         userQueue.removeAll { $0.id == id }
-        castState.canSkipAd = false
-        castVideo = castQueue.first { $0.id == id } ?? lightVideo.flatMap { $0.id == id ? $0 : nil }
+        tv.state.canSkipAd = false
+        tv.video = tv.queue.first { $0.id == id } ?? lightVideo.flatMap { $0.id == id ? $0 : nil }
             ?? lightVideo.flatMap { l in upNext(excluding: l.id).first { $0.id == id } }
-        if let v = castVideo {
+        if let v = tv.video {
             if lightVideo != nil, lightVideo?.id != id { openWithoutCasting(v) }
         } else if lightVideo != nil {
-            castFollowing = true; openWatch(id: id, playlistId: nil); castFollowing = false
-            castVideo = lightVideo
+            tv.following = true; openWatch(id: id, playlistId: nil); tv.following = false
+            tv.video = lightVideo
         } else {
-            castVideo = Video(id: id, playlistId: nil, title: "", channel: "", meta: "", badge: nil, thumbnail: nil, avatar: nil, progress: nil)
+            tv.video = Video(id: id, playlistId: nil, title: "", channel: "", meta: "", badge: nil, thumbnail: nil, avatar: nil, progress: nil)
             Task {
-                guard let v = await Browser.basicInfo(id: id, playlistId: nil), castVideo?.id == id else { return }
-                castVideo = v
+                guard let v = await Browser.basicInfo(id: id, playlistId: nil), tv.video?.id == id else { return }
+                tv.video = v
             }
         }
     }
 
     private func openWithoutCasting(_ v: Video) {
-        castFollowing = true
+        tv.following = true
         open(v, keepPlace: true)
-        castFollowing = false
+        tv.following = false
     }
 
     /// O vídeo acabou na TV. Com lista (Mix, fila) a TV passa sozinha; senão é o Mac que manda o seguinte.
     private func castEnded(_ v: Video) {
-        guard castEndedId != v.id else { return }
-        castEndedId = v.id
-        if sleepStopsAtEnd() { Task { await castSession?.send("pause") }; return }
-        let rest = castQueue.drop { $0.id != v.id }.dropFirst()
+        guard tv.endedId != v.id else { return }
+        tv.endedId = v.id
+        if sleepStopsAtEnd() { Task { await tv.session?.send("pause") }; return }
+        let rest = tv.queue.drop { $0.id != v.id }.dropFirst()
         if rest.isEmpty || !userQueue.isEmpty, continuesAutomatically { castNext(asked: false) }
     }
 
     private func castLost(key: UUID) {
-        guard key == castKey, castingTo != nil else { return }
+        guard key == tv.key, castingTo != nil else { return }
         let name = castingTo?.name ?? "TV"
         endCast()
         showToast(L("Perdeu-se a ligação a %@", name))
@@ -292,7 +292,7 @@ extension Browser {
 
     // MARK: Comandos
 
-    var castTime: Double { castState.time() }
+    var castTime: Double { tv.state.time() }
 
     /// Onde começar na TV: onde se ficou neste Mac, ou o progresso que o YouTube mostra no cartão
     private func castStart(for v: Video) -> Double {
@@ -305,44 +305,44 @@ extension Browser {
 
     /// Manda este vídeo para a TV, com o que de certeza vem a seguir (a tua fila e o resto do Mix)
     func castPlay(_ v: Video, at start: Double) {
-        guard let s = castSession else { return }
+        guard let s = tv.session else { return }
         userQueue.removeAll { $0.id == v.id }
         let rest = queue.firstIndex { $0.id == v.id }.map { Array(queue[($0 + 1)...]) } ?? []
         var seen = Set([v.id])
-        castQueue = [v] + (userQueue + rest).filter { $0.playlistId == nil && seen.insert($0.id).inserted }.prefix(49)
-        castVideo = v
-        castEndedId = nil
-        castExpected = (v.id, Date().addingTimeInterval(8))
-        let waiting = castState.status == .waiting
-        castState.videoId = v.id
-        castState.duration = v.seconds.map(Double.init) ?? 0
-        castState.canSkipAd = false
-        castState.set(waiting ? .waiting : .buffering, position: start)
-        let ids = castQueue.map(\.id)
+        tv.queue = [v] + (userQueue + rest).filter { $0.playlistId == nil && seen.insert($0.id).inserted }.prefix(49)
+        tv.video = v
+        tv.endedId = nil
+        tv.expected = (v.id, Date().addingTimeInterval(8))
+        let waiting = tv.state.status == .waiting
+        tv.state.videoId = v.id
+        tv.state.duration = v.seconds.map(Double.init) ?? 0
+        tv.state.canSkipAd = false
+        tv.state.set(waiting ? .waiting : .buffering, position: start)
+        let ids = tv.queue.map(\.id)
         Task {
-            guard await !s.play(ids, at: start), castSession === s else { return }
+            guard await !s.play(ids, at: start), tv.session === s else { return }
             showToast(L("Ligado a %@, mas o vídeo não foi aceite", s.screen.name))
         }
     }
 
     /// Outro vídeo (Seguinte, fila, clicar num cartão) enquanto se vê na TV: vai para a TV
     func castCurrentVideo() {
-        guard !castFollowing, let v = lightVideo else { return }
+        guard !tv.following, let v = lightVideo else { return }
         castPlay(v, at: castStart(for: v))
     }
 
     func castTogglePlay() {
-        guard let s = castSession else { return }
-        let pause = !castState.paused
-        castState.set(pause ? .paused : .playing)
+        guard let s = tv.session else { return }
+        let pause = !tv.state.paused
+        tv.state.set(pause ? .paused : .playing)
         Task { await s.send(pause ? "pause" : "play") }
     }
 
     func castSeek(to t: Double) {
-        guard let s = castSession, t.isFinite, abs(t) < 1e9 else { return }
-        let end = castState.duration > 0 ? castState.duration - 1 : t
+        guard let s = tv.session, t.isFinite, abs(t) < 1e9 else { return }
+        let end = tv.state.duration > 0 ? tv.state.duration - 1 : t
         let t = max(0, min(t, end))
-        castState.set(position: t)
+        tv.state.set(position: t)
         Task { await s.send("seekTo", ["newTime": String(Int(t))]) }
     }
 
@@ -353,63 +353,63 @@ extension Browser {
     func castNext(asked: Bool = true) {
         if let cur = lightVideo {
             if let n = upNext(excluding: cur.id).first { open(n, keepPlace: true) }
-        } else if let n = userQueue.first ?? castQueue.drop(while: { $0.id != castVideo?.id }).dropFirst().first {
+        } else if let n = userQueue.first ?? tv.queue.drop(while: { $0.id != tv.video?.id }).dropFirst().first {
             castPlay(n, at: 0)
-        } else if asked, castState.hasNext {
-            Task { await castSession?.send("next") }
+        } else if asked, tv.state.hasNext {
+            Task { await tv.session?.send("next") }
         }
     }
 
     /// Anterior: depois dos 5 s recomeça; antes disso, volta ao anterior (do Mac ou da lista da TV)
     func castPrevious() {
-        if lightVideo == nil, castTime <= 5, castState.hasPrevious { Task { await castSession?.send("previous") } }
+        if lightVideo == nil, castTime <= 5, tv.state.hasPrevious { Task { await tv.session?.send("previous") } }
         else { playPrevious() }
     }
 
     var castHasNext: Bool {
         lightVideo != nil ? nextVideo != nil
-            : !userQueue.isEmpty || castQueue.drop { $0.id != castVideo?.id }.count > 1 || castState.hasNext
+            : !userQueue.isEmpty || tv.queue.drop { $0.id != tv.video?.id }.count > 1 || tv.state.hasNext
     }
 
     /// Volume da TV (0…100). Ao arrastar, juntam-se os valores (e a sessão só manda o último que estiver à espera).
     func castSetVolume(_ v: Int) {
-        guard castSession != nil else { return }
+        guard tv.session != nil else { return }
         let v = min(100, max(0, v))
-        castState.volume = v
-        castVolumeHeldUntil = Date().addingTimeInterval(1.5)   // as confirmações atrasadas faziam a barra saltar
-        guard castVolumeTask == nil else { return }
-        castVolumeTask = Task {
+        tv.state.volume = v
+        tv.volumeHeldUntil = Date().addingTimeInterval(1.5)   // as confirmações atrasadas faziam a barra saltar
+        guard tv.volumeTask == nil else { return }
+        tv.volumeTask = Task {
             try? await Task.sleep(for: .milliseconds(40))
-            castVolumeTask = nil
-            guard let s = castSession, let now = castState.volume else { return }
+            tv.volumeTask = nil
+            guard let s = tv.session, let now = tv.state.volume else { return }
             await s.send("setVolume", ["volume": String(now)])
         }
     }
 
     func castToggleMute() {
-        guard let v = castState.volume else { return }
-        if v > 0 { castVolumeBeforeMute = v; castSetVolume(0) } else { castSetVolume(castVolumeBeforeMute ?? 20) }
+        guard let v = tv.state.volume else { return }
+        if v > 0 { tv.volumeBeforeMute = v; castSetVolume(0) } else { castSetVolume(tv.volumeBeforeMute ?? 20) }
     }
 
     func castSkipAd() {
-        castState.canSkipAd = false
-        Task { await castSession?.send("skipAd") }
+        tv.state.canSkipAd = false
+        Task { await tv.session?.send("skipAd") }
     }
 
     /// Da barra "a ver na TV" para a página do vídeo, sem o recomeçar na TV
     func showCastVideo() {
-        guard let v = castVideo else { return }
-        castFollowing = true
+        guard let v = tv.video else { return }
+        tv.following = true
         open(v)
-        castFollowing = false
+        tv.following = false
     }
 
     // MARK: Parar
 
     /// Pára na TV e continua no Mac, no mesmo sítio
     func stopCasting(continueHere: Bool = true) {
-        let t = castTime, s = castSession, sameVideo = castVideo?.id == lightVideo?.id
-        castSession = nil   // antes de endCast: ainda se quer mandar a pausa
+        let t = castTime, s = tv.session, sameVideo = tv.video?.id == lightVideo?.id
+        tv.session = nil   // antes de endCast: ainda se quer mandar a pausa
         endCast()
         Task { await s?.send("pause"); await s?.disconnect() }
         if continueHere, sameVideo, lightVideo != nil { pendingResume = nil; seek(to: t); playerCommand("play") }
@@ -420,13 +420,13 @@ extension Browser {
 
     /// Esquece a sessão (fechada na TV, perdida ou trocada de conta)
     func endCast() {
-        let s = castSession, t = castTime, sameVideo = castVideo != nil && castVideo?.id == lightVideo?.id
-        castSession = nil
-        castKey = nil
-        castVolumeTask?.cancel(); castVolumeTask = nil
-        withAnimation(.smooth(duration: 0.3)) { castingTo = nil; castVideo = nil; castSilent = false }
-        castQueue = []; castExpected = nil; castEndedId = nil
-        castState = TVState()
+        let s = tv.session, t = castTime, sameVideo = tv.video != nil && tv.video?.id == lightVideo?.id
+        tv.session = nil
+        tv.key = nil
+        tv.volumeTask?.cancel(); tv.volumeTask = nil
+        withAnimation(.smooth(duration: 0.3)) { castingTo = nil; tv.video = nil; tv.silent = false }
+        tv.queue = []; tv.expected = nil; tv.endedId = nil
+        tv.state = TVState()
         if sameVideo, t > 0 { pendingResume = nil; seek(to: t) }   // fica em pausa no sítio certo
         if let s { Task { await s.disconnect() } }
     }

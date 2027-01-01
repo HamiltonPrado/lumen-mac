@@ -1,7 +1,7 @@
 import SwiftUI
 
 struct NotificationSettings: View {
-    @AppStorage(Pref.notifyNewVideos) private var notify = true
+    @AppStorage(Pref.notifyNewVideos, store: TestMode.defaults) private var notify = true
     @EnvironmentObject private var background: BackgroundLaunch
 
     var body: some View {
@@ -28,9 +28,9 @@ struct NotificationSettings: View {
 
 /// O que liga o Lumen ao macOS, as atualizações e repor as definições.
 struct MacSettings: View {
-    @AppStorage(Pref.menuBarPlayer) private var menuBarPlayer = false
-    @AppStorage(Pref.checkUpdates) private var checkUpdates = true
-    @AppStorage(Pref.spotlight) private var spotlight = true
+    @AppStorage(Pref.menuBarPlayer, store: TestMode.defaults) private var menuBarPlayer = false
+    @AppStorage(Pref.checkUpdates, store: TestMode.defaults) private var checkUpdates = true
+    @AppStorage(Pref.spotlight, store: TestMode.defaults) private var spotlight = true
     @ObservedObject private var updates = UpdateChecker.shared
     @StateObject private var ask = ResetConfirm()
 

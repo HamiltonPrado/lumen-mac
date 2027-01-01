@@ -23,8 +23,8 @@ enum TestMode {
     /// TL_TEST_<name> == "1"
     static func flag(_ name: String) -> Bool { value(name) == "1" }
 
-    /// Definições à parte em teste (não mexe no histórico nem nas posições reais)
-    static var defaults: UserDefaults {
+    /// Onde se guarda tudo. Em teste é um ficheiro à parte: a app de testes tem o mesmo identificador da
+    /// verdadeira, e com UserDefaults.standard lia e mudava as definições de quem a usa.
+    static let defaults: UserDefaults =
         isOn ? (UserDefaults(suiteName: "local.tubelimpo.mac.tests") ?? .standard) : .standard
-    }
 }

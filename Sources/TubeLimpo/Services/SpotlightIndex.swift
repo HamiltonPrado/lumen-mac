@@ -9,7 +9,7 @@ enum SpotlightIndex {
     static let domain = "lumen.videos"
     private static var pending: DispatchWorkItem?
 
-    static var enabled: Bool { UserDefaults.standard.bool(forKey: Pref.spotlight) }
+    static var enabled: Bool { TestMode.defaults.bool(forKey: Pref.spotlight) }
 
     /// Atualiza o índice (com um pequeno atraso: muitas mudanças seguidas contam como uma)
     static func scheduleUpdate(_ library: PersonalLibrary) {

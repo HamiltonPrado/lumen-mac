@@ -359,7 +359,7 @@ extension Browser {
                 if let e = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: w.windowNumber,
                                             context: nil, characters: "", charactersIgnoringModifiers: "", isARepeat: false, keyCode: code) { NSApp.postEvent(e, atStart: false) }
             }
-            if i == 1 { UserDefaults.standard.setVolatileDomain([Pref.miniPlayer: false], forName: UserDefaults.argumentDomain) }   // só nesta execução: sem mini-leitor, fecha mesmo
+            if i == 1 { TestMode.defaults.setVolatileDomain([Pref.miniPlayer: false], forName: UserDefaults.argumentDomain) }   // só nesta execução: sem mini-leitor, fecha mesmo
             if i == 4 || i == 5 { key(i == 4 ? 125 : 124) }
             if i == 6 { print("VOO escolhido=\(keySelection ?? "-")"); key(36) }
             if i == 9 { print("VOO antes de voltar: vídeo=\(lightVideo?.id ?? "-") leitor=\(webView.bounds.size)"); goBack() }

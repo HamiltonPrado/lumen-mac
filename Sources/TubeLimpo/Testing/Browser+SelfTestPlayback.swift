@@ -8,7 +8,11 @@ extension Browser {
     func playbackTestSteps(_ i: Int, _ env: [String: String]) {
         if env["TL_TEST_SHORTS"] == "1" {
             // ecrã dos Shorts: abre, passa ao seguinte (↓), outra vez, e volta (↑)
-            if i == 1 { openShorts() }
+            // (SHORTIDS=ID,ID: abre estes, sem precisar de sessão)
+            if i == 1, let ids = TestMode.value("SHORTIDS")?.split(separator: ",").map(String.init) {
+                openShorts(ids.map { Video(id: $0, playlistId: nil, title: "", channel: "", meta: "", badge: "Short",
+                                           thumbnail: nil, avatar: nil, progress: nil) })
+            } else if i == 1 { openShorts() }
             if TestMode.flag("SHORTREPLIES"), i == 4, let r = comments.comments.first(where: { $0.replyCount > 0 }) { comments.toggleReplies(r) }
             if TestMode.flag("SHORTLOOP") {   // no fim: repete ou passa ao seguinte, conforme a escolha
                 if i == 4 { if player.paused { togglePlay() } }

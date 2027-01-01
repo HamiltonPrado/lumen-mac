@@ -40,7 +40,7 @@ extension Browser {
     /// A qualidade com que o vídeo deve começar (nil = automática)
     var startQuality: String? {
         if pictureHidden { return "tiny" }   // só áudio ou modo música: a imagem mais leve possível
-        let pref = UserDefaults.standard.string(forKey: Pref.preferredQuality) ?? "auto"
+        let pref = TestMode.defaults.string(forKey: Pref.preferredQuality) ?? "auto"
         // Baixo consumo: no máximo 720p (menos descodificação e menos rede)
         if ProcessInfo.processInfo.isLowPowerModeEnabled, !["tiny", "small", "medium", "large", "hd720"].contains(pref) { return "hd720" }
         return Self.qualityOrder.contains(pref) ? pref : nil   // (vai para o HTML: só valores conhecidos)
@@ -51,7 +51,7 @@ extension Browser {
             captionStyleSent = CaptionStyle.code
             playerCommand("capstyle", nil, captionStyleSent)
         }
-        let d = UserDefaults.standard
+        let d = TestMode.defaults
         let js = """
           (() => { const c = document.documentElement.classList;
             c.toggle('tl-hide-shorts', \(d.bool(forKey: Pref.hideShorts)));
@@ -267,7 +267,7 @@ extension Browser: WKScriptMessageHandler {
             player.applyCaptions(c)
             if first, !player.captionTracks.isEmpty || !player.caption.isEmpty {
                 captionsApplied = true
-                if UserDefaults.standard.string(forKey: Pref.captionsDefault) == "off", !player.caption.isEmpty { setCaptions("") }
+                if TestMode.defaults.string(forKey: Pref.captionsDefault) == "off", !player.caption.isEmpty { setCaptions("") }
             }
             return
         }

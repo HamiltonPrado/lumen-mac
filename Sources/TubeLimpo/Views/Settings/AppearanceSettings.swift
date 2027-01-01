@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Aspeto: tema, cor da app, tamanho dos cartões e a cor do vídeo no fundo.
 struct AppearanceSettings: View {
-    @AppStorage(Pref.appearance) private var appearance = Appearance.system.rawValue
+    @AppStorage(Pref.appearance, store: TestMode.defaults) private var appearance = Appearance.system.rawValue
     @AppStorage(Pref.cardSize, store: TestMode.defaults) private var cardSize = CardSize.medium
     @AppStorage(Pref.videoTint, store: TestMode.defaults) private var videoTint = true
 

@@ -30,7 +30,7 @@ extension Browser {
     // MARK: Ações da barra
 
     /// Sem nada a tocar nem fila à espera, "Tocar" abre o primeiro e os outros vêm a seguir
-    var selectionPlaysNow: Bool { lightVideo == nil && castVideo == nil && userQueue.isEmpty }
+    var selectionPlaysNow: Bool { lightVideo == nil && tv.video == nil && userQueue.isEmpty }
 
     func queueSelection() {
         guard let list = selection?.videos, !list.isEmpty else { return }

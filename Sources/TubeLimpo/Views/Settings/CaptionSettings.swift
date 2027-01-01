@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Legendas, com uma amostra que muda logo com o tamanho e o fundo escolhidos.
 struct CaptionSettings: View {
-    @AppStorage(Pref.captionsDefault) private var captions = "youtube"
+    @AppStorage(Pref.captionsDefault, store: TestMode.defaults) private var captions = "youtube"
     @AppStorage(Pref.captionSize, store: TestMode.defaults) private var size = 0
     @AppStorage(Pref.captionBackground, store: TestMode.defaults) private var background = "youtube"
 

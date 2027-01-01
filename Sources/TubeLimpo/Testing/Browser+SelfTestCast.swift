@@ -23,7 +23,7 @@ extension Browser {
                let v = w.contentView, let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
                 v.cacheDisplay(in: v.bounds, to: rep)
                 try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: env["TL_TEST_CAST_SHOT"] ?? "/tmp/cast.png"))
-                print("CASTUI painel \(Int(v.bounds.width))x\(Int(v.bounds.height)) alvos=\(castTargets.count) a procurar=\(scanningTV)"); fflush(stdout)
+                print("CASTUI painel \(Int(v.bounds.width))x\(Int(v.bounds.height)) alvos=\(tv.targets.count) a procurar=\(tv.scanning)"); fflush(stdout)
             }
             if i == 8 { showCastPanel = false; testScrubHover = nil; castingTo = CastScreen(name: "TV da sala", screenId: "teste", appURL: nil) }
         }
@@ -72,14 +72,14 @@ extension Browser {
     /// Botão da TV sem vídeo aberto (fake-tv.py já a tocar uma lista). Não procura na rede: só se vê a TV simulada.
     private func remoteSteps(_ i: Int, _ mode: String) {
         func say(_ s: String) {
-            print("COMANDO \(i) \(s): \(castState.status) vídeo=\(castVideo?.id ?? "-") título=\(castVideo?.title.isEmpty == false) t=\(Int(castTime)) vol=\(castState.volume ?? -1) seguinte=\(castHasNext) mac=\(lightVideo?.id ?? "-") painel=\(showTVRemote) ligado=\(castingTo != nil)")
+            print("COMANDO \(i) \(s): \(tv.state.status) vídeo=\(tv.video?.id ?? "-") título=\(tv.video?.title.isEmpty == false) t=\(Int(castTime)) vol=\(tv.state.volume ?? -1) seguinte=\(castHasNext) mac=\(lightVideo?.id ?? "-") painel=\(showTVRemote) ligado=\(castingTo != nil)")
             fflush(stdout)
         }
         switch i {
         case 2:
-            castTargets = [CastScreen(name: "TV da sala", screenId: "sim", appURL: nil)]; castOnline["sim"] = true
-            lastTVScan = Date(); showTVRemote = true
-        case 4 where mode != "lista": castTo(castTargets[0], remoteOnly: lightVideo == nil)
+            tv.targets = [CastScreen(name: "TV da sala", screenId: "sim", appURL: nil)]; tv.online["sim"] = true
+            tv.lastScan = Date(); showTVRemote = true
+        case 4 where mode != "lista": castTo(tv.targets[0], remoteOnly: lightVideo == nil)
         case 7 where mode != "lista": say("ligado")
         case 6 where mode != "1", 9 where mode != "1":
             say("aspeto")
@@ -89,6 +89,21 @@ extension Browser {
                 try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: shot))
             }
             print("COMANDO fim\(i)"); fflush(stdout)
+        case 8 where mode == "mede":
+            // quantas vezes o Browser avisa as vistas (e o processador gasto) a arrastar o volume da TV
+            showTVRemote = false
+            Task { @MainActor in
+                let awake = ProcessInfo.processInfo.beginActivity(options: .userInitiated, reason: "medir")
+                defer { ProcessInfo.processInfo.endActivity(awake) }
+                try? await Task.sleep(for: .seconds(1))
+                func cpu() -> Double { var r = rusage(); getrusage(RUSAGE_SELF, &r); return Double(r.ru_utime.tv_sec + r.ru_stime.tv_sec) + Double(r.ru_utime.tv_usec + r.ru_stime.tv_usec) / 1e6 }
+                var n = 0, k = 0
+                let c = objectWillChange.sink { n += 1 }
+                let c0 = cpu(), t0 = Date()
+                while Date().timeIntervalSince(t0) < 5 { castSetVolume(20 + k % 60); k += 1; try? await Task.sleep(for: .milliseconds(25)) }
+                c.cancel()
+                print("COMANDO mede passos=\(k) avisos=\(n) cpu=\(Int((cpu() - c0) * 1000)) ms em \(Int(Date().timeIntervalSince(t0) * 1000)) ms"); fflush(stdout)
+            }
         case 8 where mode == "1": castNext()
         case 8: showTVRemote = true   // fecha-se ao perder o foco, como qualquer painel
         case 10 where mode == "1": say("seguinte"); castTogglePlay()
@@ -111,7 +126,7 @@ extension Browser {
             }
         }
         func say(_ s: String) {
-            print("CASTSIM \(i) \(s): \(castState.status) vídeo=\(castVideo?.id ?? "-") t=\(Int(castTime))/\(Int(castState.duration)) vol=\(castState.volume ?? -1) saltar=\(castState.canSkipAd) mac=\(lightVideo?.id ?? "-") fila=\(userQueue.count) ligado=\(castingTo != nil)")
+            print("CASTSIM \(i) \(s): \(tv.state.status) vídeo=\(tv.video?.id ?? "-") t=\(Int(castTime))/\(Int(tv.state.duration)) vol=\(tv.state.volume ?? -1) saltar=\(tv.state.canSkipAd) mac=\(lightVideo?.id ?? "-") fila=\(userQueue.count) ligado=\(castingTo != nil)")
         }
         switch i {
         case 3: castTo(TestMode.flag("GCAST") ? CastScreen(name: "Android de teste", screenId: nil, appURL: nil, castService: "lumen-teste")
@@ -122,7 +137,7 @@ extension Browser {
         case 9: say("acabou → a fila"); remote("expire")
         case 10: castTogglePlay()
         case 11: say("sessão expirou, pausa do Mac"); castTogglePlay(); remote("video&id=9bZkp7q19f0")
-        case 13: say("outro vídeo escolhido na TV (título: \(castVideo?.title.isEmpty == false))"); castSetVolume(10); castSetVolume(25); castSetVolume(30)
+        case 13: say("outro vídeo escolhido na TV (título: \(tv.video?.title.isEmpty == false))"); castSetVolume(10); castSetVolume(25); castSetVolume(30)
         case 14: say("volume 30"); remote("ad")
         case 15: say("anúncio"); castSkipAd()
         case 16: say("anúncio saltado"); showCastVideo()

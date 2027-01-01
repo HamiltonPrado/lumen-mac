@@ -34,7 +34,7 @@ extension Browser {
 
     func refreshSessionIfDue(force: Bool = false) {
         guard !TestMode.isOn || TestMode.flag("SESSION") else { return }
-        let last = UserDefaults.standard.double(forKey: Self.lastRefreshKey)
+        let last = TestMode.defaults.double(forKey: Self.lastRefreshKey)
         guard force || Date().timeIntervalSince1970 - last > 3 * 3600, sessionKeeperView == nil else { return }
         let config = WKWebViewConfiguration()
         config.websiteDataStore = webView.configuration.websiteDataStore
@@ -49,7 +49,7 @@ extension Browser {
             guard let self, let wv = self.sessionKeeperView else { return }
             wv.stopLoading()
             self.sessionKeeperView = nil
-            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: Self.lastRefreshKey)
+            TestMode.defaults.set(Date().timeIntervalSince1970, forKey: Self.lastRefreshKey)
             TestMode.log("SESSION renovada (página fechada)")
         }
     }

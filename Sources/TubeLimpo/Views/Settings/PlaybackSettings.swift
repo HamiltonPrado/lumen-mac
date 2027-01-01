@@ -1,10 +1,10 @@
 import SwiftUI
 
 struct PlaybackSettings: View {
-    @AppStorage(Pref.lightPlayer) private var lightPlayer = true
-    @AppStorage(Pref.autoplay) private var autoplay = true
-    @AppStorage(Pref.preferredQuality) private var quality = "auto"
-    @AppStorage(Pref.miniPlayer) private var miniPlayer = true
+    @AppStorage(Pref.lightPlayer, store: TestMode.defaults) private var lightPlayer = true
+    @AppStorage(Pref.autoplay, store: TestMode.defaults) private var autoplay = true
+    @AppStorage(Pref.preferredQuality, store: TestMode.defaults) private var quality = "auto"
+    @AppStorage(Pref.miniPlayer, store: TestMode.defaults) private var miniPlayer = true
     @AppStorage(Pref.hoverVideo, store: TestMode.defaults) private var hoverVideo = true
     @AppStorage(Pref.originalAudio, store: TestMode.defaults) private var originalAudio = true
     @AppStorage(Pref.pauseOnLock, store: TestMode.defaults) private var pauseOnLock = true

@@ -3,9 +3,10 @@ import SwiftUI
 /// "A ver na TV" em qualquer página: capa, título e comandos em baixo, no lugar do mini-leitor.
 struct CastBar: View {
     @EnvironmentObject var browser: Browser
+    @ObservedObject var link: TVLink
     let tv: CastScreen
     let width: CGFloat
-    private var video: Video? { browser.castVideo }
+    private var video: Video? { link.video }
 
     var body: some View {
         HStack(spacing: 14) {
@@ -32,16 +33,16 @@ struct CastBar: View {
             .help("Abrir o vídeo no Mac, sem o parar na TV")
 
             HStack(spacing: 4) {
-                if browser.castState.canSkipAd {
+                if link.state.canSkipAd {
                     Button("Saltar anúncio") { browser.castSkipAd() }.buttonStyle(.bordered).buttonBorderShape(.capsule)
                 }
-                if width > 700 { icon("gobackward.10", L("Recuar 10 segundos")) { browser.castSeek(by: -10) } }
-                icon(browser.castState.paused ? "play.fill" : "pause.fill", browser.castState.paused ? L("Reproduzir") : L("Pausa"), size: 18) { browser.castTogglePlay() }
-                if width > 700 { icon("goforward.10", L("Avançar 10 segundos")) { browser.castSeek(by: 10) } }
-                if browser.castHasNext { icon("forward.end.fill", L("Seguinte")) { browser.castNext() } }
+                if width > 700 { CastButton(symbol: "gobackward.10", label: L("Recuar 10 segundos")) { browser.castSeek(by: -10) } }
+                CastButton.play(browser, size: 18)
+                if width > 700 { CastButton(symbol: "goforward.10", label: L("Avançar 10 segundos")) { browser.castSeek(by: 10) } }
+                if browser.castHasNext { CastButton(symbol: "forward.end.fill", label: L("Seguinte")) { browser.castNext() } }
             }
             .disabled(video == nil)
-            if width > 820 { CastVolume().frame(width: 120) }
+            if width > 820 { CastVolume(link: browser.tv).frame(width: 120) }
             Menu {
                 Button("Parar na TV", systemImage: "stop.fill") { browser.stopCasting(continueHere: false) }
                 Button("Desligar o comando e deixar a tocar", systemImage: "eject") { browser.leaveTV() }
@@ -53,7 +54,7 @@ struct CastBar: View {
             .accessibilityLabel("Parar ou desligar da TV")
         }
         .padding(.leading, 10).padding(.trailing, 14).padding(.top, 10).padding(.bottom, 14)
-        .overlay(alignment: .bottom) { CastProgress(slim: true).padding(.horizontal, 16).padding(.bottom, 3) }
+        .overlay(alignment: .bottom) { CastProgress(link: browser.tv, slim: true).padding(.horizontal, 16).padding(.bottom, 3) }
         .frame(width: min(820, width - 48))
         // opaco, como a barra "Continuar": em vidro, o texto não se lia por cima das miniaturas
         .background(.thickMaterial, in: .rect(cornerRadius: 18))
@@ -62,14 +63,33 @@ struct CastBar: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L("A ver em %@", tv.name))
     }
+}
 
-    private func icon(_ symbol: String, _ label: String, size: CGFloat = 14, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+/// Um botão de comando da TV: simples na barra e no painel, em vidro por cima do vídeo.
+struct CastButton: View {
+    let symbol: String
+    let label: String
+    var size: CGFloat = 14
+    var side: CGFloat = 34
+    var glass = false
+    let action: () -> Void
+
+    var body: some View {
+        let b = Button(action: action) {
             Image(systemName: symbol).font(.system(size: size, weight: .semibold))
-                .frame(width: 34, height: 34).contentShape(Circle())
+                .frame(width: side, height: side).contentShape(Circle())
         }
-        .buttonStyle(CardPressStyle())
         .help(label).accessibilityLabel(label)
+        if glass { b.buttonStyle(.glass).buttonBorderShape(.circle) } else { b.buttonStyle(CardPressStyle()) }
+    }
+}
+
+extension CastButton {
+    /// Reproduzir ou pausa, conforme o que a TV está a fazer
+    static func play(_ browser: Browser, size: CGFloat, side: CGFloat = 34, glass: Bool = false) -> CastButton {
+        let paused = browser.tv.state.paused
+        return CastButton(symbol: paused ? "play.fill" : "pause.fill", label: paused ? L("Reproduzir") : L("Pausa"),
+                          size: size, side: side, glass: glass) { browser.castTogglePlay() }
     }
 }
 
@@ -78,13 +98,13 @@ struct CastBar: View {
 enum CastStatus {
     static func text(_ b: Browser) -> String {
         let name = b.castingTo?.name ?? "TV"
-        if b.castSilent { return L("%@ não dá sinal", name) }
-        switch b.castState.status {
+        if b.tv.silent { return L("%@ não dá sinal", name) }
+        switch b.tv.state.status {
         case .waiting: return L("À espera de %@…", name)
         case .ad: return L("Anúncio em %@", name)
         case .paused: return L("Em pausa em %@", name)
         case .buffering: return L("A carregar em %@…", name)
-        case .stopped where b.castVideo == nil: return L("A comandar %@", name)
+        case .stopped where b.tv.video == nil: return L("A comandar %@", name)
         case .stopped: return L("Parado em %@", name)
         case .playing: return L("A ver em %@", name)
         }
@@ -97,12 +117,13 @@ private final class CastDrag: ObservableObject { @Published var value: Double? }
 /// Barra de tempo da TV: clicar ou arrastar salta. O tempo avança sozinho entre os avisos da TV.
 struct CastProgress: View {
     @EnvironmentObject var browser: Browser
+    @ObservedObject var link: TVLink
     /// Fina e sem os tempos (na barra de baixo)
     var slim = false
     @StateObject private var drag = CastDrag()
 
     var body: some View {
-        let total = browser.castState.duration
+        let total = link.state.duration
         TimelineView(.periodic(from: .now, by: 0.5)) { _ in
             let now = drag.value ?? browser.castTime
             HStack(spacing: 10) {
@@ -139,9 +160,10 @@ struct CastProgress: View {
 /// Volume da TV (só quando ela já o disse)
 struct CastVolume: View {
     @EnvironmentObject var browser: Browser
+    @ObservedObject var link: TVLink
 
     var body: some View {
-        if let v = browser.castState.volume {
+        if let v = link.state.volume {
             HStack(spacing: 6) {
                 Button { browser.castToggleMute() } label: {
                     Image(systemName: v == 0 ? "speaker.slash.fill" : v < 50 ? "speaker.wave.1.fill" : "speaker.wave.3.fill")

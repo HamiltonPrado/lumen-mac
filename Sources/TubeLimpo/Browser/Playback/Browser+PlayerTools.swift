@@ -11,7 +11,7 @@ extension Browser {
     /// 0–9: salta para 0 %, 10 % … 90 % do vídeo
     func seek(tenths n: Int) {
         if player.live, !isCastingYouTube, (0...9).contains(n) { seekLive(behind: player.liveWindow * (1 - Double(n) / 10)); return }
-        let duration = isCastingYouTube ? castState.duration : player.duration
+        let duration = isCastingYouTube ? tv.state.duration : player.duration
         guard !player.live, duration > 0, (0...9).contains(n) else { return }
         let t = duration * Double(n) / 10
         if isCastingYouTube { castSeek(to: t) } else { seek(to: t) }

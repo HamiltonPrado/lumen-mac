@@ -41,7 +41,7 @@ struct VideoSettingsPanel: View {
     @StateObject private var nav = PanelNav()
     @Environment(\.openSettings) private var openSettings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @AppStorage(Pref.autoplay) private var autoplay = true
+    @AppStorage(Pref.autoplay, store: TestMode.defaults) private var autoplay = true
     @AppStorage(Pref.captionSize, store: TestMode.defaults) private var captionSize = CaptionStyle.Size.normal
     @AppStorage(Pref.captionBackground, store: TestMode.defaults) private var captionBackground = CaptionStyle.Background.youtube
     @AppStorage(Pref.chatTextSize, store: TestMode.defaults) private var chatSize = ChatTextSize.normal

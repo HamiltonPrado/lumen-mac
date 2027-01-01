@@ -25,7 +25,7 @@ final class NewVideoNotifier: NSObject, UNUserNotificationCenterDelegate {
         return fresh
     }
 
-    var enabled: Bool { UserDefaults.standard.bool(forKey: Pref.notifyNewVideos) }
+    var enabled: Bool { TestMode.defaults.bool(forKey: Pref.notifyNewVideos) }
 
     func start(_ b: Browser) {
         browser = b

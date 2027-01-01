@@ -10,7 +10,7 @@ struct UpNextColumn: View {
     /// A fila desta pessoa: aparece primeiro, à parte
     var queued: [Video] = []
     @EnvironmentObject var browser: Browser
-    @AppStorage(Pref.autoplay) private var autoplay = true
+    @AppStorage(Pref.autoplay, store: TestMode.defaults) private var autoplay = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {

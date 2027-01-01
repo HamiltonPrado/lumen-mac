@@ -17,12 +17,12 @@ final class UpdateChecker: ObservableObject {
     private let lastKey = "updateLastCheck", skipKey = "updateSkipVersion"
 
     var current: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0" }
-    var enabled: Bool { UserDefaults.standard.bool(forKey: Pref.checkUpdates) }
+    var enabled: Bool { TestMode.defaults.bool(forKey: Pref.checkUpdates) }
 
     /// Ao abrir a app: verifica se passou um dia desde a última vez
     func checkIfDue() {
         guard enabled, !TestMode.isOn else { return }
-        let last = UserDefaults.standard.double(forKey: lastKey)
+        let last = TestMode.defaults.double(forKey: lastKey)
         guard Date().timeIntervalSince1970 - last > 86_400 else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 15) { [weak self] in self?.check(manual: false) }
     }
@@ -45,9 +45,9 @@ final class UpdateChecker: ObservableObject {
                 if manual { alert(L("Não foi possível verificar"), L("Tenta mais tarde.")) }
                 return
             }
-            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: lastKey)   // só se deu: sem rede, tenta outra vez
+            TestMode.defaults.set(Date().timeIntervalSince1970, forKey: lastKey)   // só se deu: sem rede, tenta outra vez
             let version = tag.trimmingCharacters(in: CharacterSet(charactersIn: "vV"))
-            let skipped = UserDefaults.standard.string(forKey: skipKey)
+            let skipped = TestMode.defaults.string(forKey: skipKey)
             if Self.isNewer(version, than: current), manual || skipped != version {
                 let dmg = (o["assets"] as? [[String: Any]] ?? [])
                     .first { ($0["name"] as? String)?.hasSuffix(".dmg") == true }
@@ -66,7 +66,7 @@ final class UpdateChecker: ObservableObject {
     }
 
     func skip() {
-        if let v = available?.version { UserDefaults.standard.set(v, forKey: skipKey) }
+        if let v = available?.version { TestMode.defaults.set(v, forKey: skipKey) }
         available = nil
     }
 

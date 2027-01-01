@@ -4,7 +4,7 @@ import SwiftUI
 extension Browser {
     func loadSegments(for id: String) {
         skippedSegments = []
-        guard UserDefaults.standard.bool(forKey: Pref.sponsorBlock) else { return }
+        guard TestMode.defaults.bool(forKey: Pref.sponsorBlock) else { return }
         Task {
             let segs = await SponsorBlock.segments(videoId: id)
             guard lightVideo?.id == id else { return }

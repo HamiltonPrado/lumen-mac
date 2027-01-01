@@ -67,8 +67,8 @@ struct AccountsSettings: View {
         if browser.accounts.count >= 2 {
             Section {
                 Toggle(isOn: Binding(
-                    get: { UserDefaults.standard.bool(forKey: Pref.askProfile) },
-                    set: { UserDefaults.standard.set($0, forKey: Pref.askProfile) })) {
+                    get: { TestMode.defaults.bool(forKey: Pref.askProfile) },
+                    set: { TestMode.defaults.set($0, forKey: Pref.askProfile) })) {
                     Text("Perguntar «Quem está a ver?» ao abrir")
                 }
             }

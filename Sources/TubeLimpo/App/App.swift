@@ -5,8 +5,8 @@ import WebKit
 struct TubeLimpoApp: App {
     @NSApplicationDelegateAdaptor(BackgroundLaunch.self) private var background
     @StateObject private var browser = Browser()
-    @AppStorage(Pref.appearance) private var appearance = Appearance.system.rawValue
-    @AppStorage(Pref.menuBarPlayer) private var menuBarPlayer = false
+    @AppStorage(Pref.appearance, store: TestMode.defaults) private var appearance = Appearance.system.rawValue
+    @AppStorage(Pref.menuBarPlayer, store: TestMode.defaults) private var menuBarPlayer = false
     @AppStorage(Pref.sidebar, store: TestMode.defaults) private var sidebar = false
 
     @Environment(\.openWindow) private var openWindow

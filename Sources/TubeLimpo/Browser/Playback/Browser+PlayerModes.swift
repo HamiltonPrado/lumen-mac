@@ -115,6 +115,6 @@ extension Browser {
             return
         }
         withAnimation(.smooth(duration: 0.25)) { showLiveChat = on }
-        UserDefaults.standard.set(on, forKey: Pref.showLiveChat)
+        TestMode.defaults.set(on, forKey: Pref.showLiveChat)
     }
 }

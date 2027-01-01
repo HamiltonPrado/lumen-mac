@@ -64,9 +64,9 @@ final class SessionRequests: NSObject, URLSessionTaskDelegate, Sendable {
 
     /// Uma vez: apaga a cache das versões que guardavam lá esses pedidos (as miniaturas voltam a descarregar-se)
     static func clearOldCache() {
-        guard !TestMode.isOn, !UserDefaults.standard.bool(forKey: "sessionCacheCleared") else { return }
+        guard !TestMode.isOn, !TestMode.defaults.bool(forKey: "sessionCacheCleared") else { return }
         URLCache.shared.removeAllCachedResponses()
-        UserDefaults.standard.set(true, forKey: "sessionCacheCleared")
+        TestMode.defaults.set(true, forKey: "sessionCacheCleared")
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,

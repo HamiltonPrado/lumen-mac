@@ -88,7 +88,7 @@ struct ControlBar: View {
                     IconButton(symbol: browser.isCastingYouTube || player.airplayActive ? "tv.fill" : "tv",
                                label: "Ver na TV", shortcut: nil) { browser.showCastPanel = true }
                         .popover(isPresented: $browser.showCastPanel, arrowEdge: .top) {
-                            CastPanel(player: player).environmentObject(browser)
+                            CastPanel(link: browser.tv, player: player).environmentObject(browser)
                         }
                     if browser.musicAvailable {
                         IconButton(symbol: "music.note", label: "Modo música", shortcut: "V") { browser.setMusicMode(true) }

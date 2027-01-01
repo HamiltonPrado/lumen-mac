@@ -3,6 +3,7 @@ import SwiftUI
 /// Barra em baixo enquanto se escolhem vídeos: quantos são e o que fazer com eles.
 struct SelectionBar: View {
     @EnvironmentObject var browser: Browser
+    @ObservedObject var link: TVLink
 
     private var count: Int { browser.selection?.videos.count ?? 0 }
 

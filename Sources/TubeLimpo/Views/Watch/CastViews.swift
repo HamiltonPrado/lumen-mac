@@ -10,6 +10,7 @@ final class PairState: ObservableObject {
 
 struct CastPanel: View {
     @EnvironmentObject var browser: Browser
+    @ObservedObject var link: TVLink
     @ObservedObject var player: PlayerState
     @StateObject private var pair = PairState()
 
@@ -25,7 +26,7 @@ struct CastPanel: View {
                         Spacer()
                         Button("Parar") { browser.stopCasting(); browser.showCastPanel = false }
                     }
-                    CastVolume()
+                    CastVolume(link: browser.tv)
                 }
                 .padding(10)
                 .background(Color.fieldFill, in: .rect(cornerRadius: 10))
@@ -48,7 +49,7 @@ struct CastPanel: View {
             HStack {
                 Text("YouTube na TV").font(.system(size: 13, weight: .semibold))
                 Spacer()
-                if browser.scanningTV {
+                if link.scanning {
                     ProgressView().controlSize(.small)
                     Text("A procurar…").font(.system(size: 11)).foregroundStyle(.secondary)
                 } else {
@@ -57,7 +58,7 @@ struct CastPanel: View {
                 }
             }
 
-            if browser.tvNetworkBlocked {
+            if link.networkBlocked {
                 HStack(alignment: .top, spacing: 8) {
                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
                     VStack(alignment: .leading, spacing: 6) {
@@ -68,25 +69,25 @@ struct CastPanel: View {
                         }
                     }
                 }
-            } else if browser.castTargets.isEmpty, !browser.scanningTV {
+            } else if link.targets.isEmpty, !link.scanning {
                 Text("Nenhuma TV encontrada. Liga-a na mesma rede Wi-Fi ou usa o código.")
                     .font(.system(size: 12)).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            ForEach(browser.castTargets) { tv in
+            ForEach(link.targets) { tv in
                 Button { browser.castTo(tv, remoteOnly: browser.lightVideo == nil) } label: {
                     HStack {
                         row(symbol: browser.castingTo?.id == tv.id ? "tv.fill" : "tv", title: tv.name,
                             detail: detail(tv))
                         // ponto verde: ligada e com o YouTube aberto
-                        if let on = tv.screenId.flatMap({ browser.castOnline[$0] }), browser.castConnecting != tv.id {
+                        if let on = tv.screenId.flatMap({ link.online[$0] }), link.connecting != tv.id {
                             Circle().fill(on ? Color.green : Color.secondary.opacity(0.4)).frame(width: 8, height: 8).accessibilityHidden(true)
                         }
-                        if browser.castConnecting == tv.id { ProgressView().controlSize(.small) }
+                        if link.connecting == tv.id { ProgressView().controlSize(.small) }
                     }
                 }
                 .buttonStyle(.plain)
-                .disabled(browser.castConnecting != nil)
+                .disabled(link.connecting != nil)
                 .contextMenu {
                     Button("Mudar o nome…") { browser.renameTV(tv) }
                     Button("Esquecer esta TV", role: .destructive) { browser.forgetTV(tv) }
@@ -119,10 +120,10 @@ struct CastPanel: View {
 
     /// Só o que ajuda a escolher; nada quando basta carregar na TV
     private func detail(_ tv: CastScreen) -> String {
-        if browser.castConnecting == tv.id { return L("A ligar…") }
-        if tv.screenId.flatMap({ browser.castOnline[$0] }) == true { return L("Pronta") }
+        if link.connecting == tv.id { return L("A ligar…") }
+        if tv.screenId.flatMap({ link.online[$0] }) == true { return L("Pronta") }
         if tv.canOpenYouTube { return "" }   // abre-se ao escolher
-        return tv.screenId == nil || browser.castOnline[tv.screenId!] == false ? L("Abre o YouTube na TV") : ""
+        return tv.screenId == nil || link.online[tv.screenId!] == false ? L("Abre o YouTube na TV") : ""
     }
 
     private func row(symbol: String, title: String, detail: String = "") -> some View {
@@ -153,6 +154,7 @@ struct CastPanel: View {
 /// Por cima do leitor enquanto o vídeo está na TV: capa, nome da TV e comandos.
 struct CastCover: View {
     @EnvironmentObject var browser: Browser
+    @ObservedObject var link: TVLink
     let video: Video
     let tvName: String
     /// AirPlay: os controlos normais continuam a funcionar (é o Mac que toca), por isso aqui só se informa
@@ -175,22 +177,22 @@ struct CastCover: View {
                     Text(airplay ? L("A tocar por AirPlay") : CastStatus.text(browser))
                         .font(.system(size: 17, weight: .semibold))
                     if !airplay {
-                        if browser.castSilent {
+                        if link.silent {
                             Text("Confirma que a TV está ligada e com a app do YouTube aberta.")
                                 .font(.system(size: 13)).opacity(0.8)
                         }
                         HStack(spacing: tight ? 12 : 18) {
-                            button("backward.end.fill", L("Anterior")) { browser.playPrevious() }
-                            button("gobackward.10", L("Recuar 10 segundos")) { browser.castSeek(by: -10) }
-                            button(browser.castState.paused ? "play.fill" : "pause.fill", browser.castState.paused ? L("Reproduzir") : L("Pausa"), big: true) { browser.castTogglePlay() }
-                            button("goforward.10", L("Avançar 10 segundos")) { browser.castSeek(by: 10) }
-                            button("forward.end.fill", L("Seguinte")) { browser.playNext() }
+                            CastButton(symbol: "backward.end.fill", label: L("Anterior"), size: 18, side: 44, glass: true) { browser.playPrevious() }
+                            CastButton(symbol: "gobackward.10", label: L("Recuar 10 segundos"), size: 18, side: 44, glass: true) { browser.castSeek(by: -10) }
+                            CastButton.play(browser, size: 26, side: 60, glass: true)
+                            CastButton(symbol: "goforward.10", label: L("Avançar 10 segundos"), size: 18, side: 44, glass: true) { browser.castSeek(by: 10) }
+                            CastButton(symbol: "forward.end.fill", label: L("Seguinte"), size: 18, side: 44, glass: true) { browser.playNext() }
                                 .disabled(!browser.castHasNext)
                         }
-                        CastProgress().frame(maxWidth: 520)
+                        CastProgress(link: browser.tv).frame(maxWidth: 520)
                         HStack(spacing: 16) {
-                            CastVolume().tint(.white).frame(width: 150)
-                            if browser.castState.canSkipAd { Button("Saltar anúncio") { browser.castSkipAd() }.buttonStyle(.glass) }
+                            CastVolume(link: browser.tv).tint(.white).frame(width: 150)
+                            if link.state.canSkipAd { Button("Saltar anúncio") { browser.castSkipAd() }.buttonStyle(.glass) }
                             Button("Parar e continuar no Mac") { browser.stopCasting() }.buttonStyle(.glass)
                         }
                     }
@@ -200,17 +202,5 @@ struct CastCover: View {
                 .foregroundStyle(.white)
             }
         }
-    }
-
-    private func button(_ symbol: String, _ label: String, big: Bool = false, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol)
-                .font(.system(size: big ? 26 : 18, weight: .semibold))
-                .frame(width: big ? 60 : 44, height: big ? 60 : 44)
-        }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .help(label)
-        .accessibilityLabel(label)
     }
 }

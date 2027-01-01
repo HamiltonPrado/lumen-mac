@@ -13,8 +13,8 @@ struct TVButton: View {
         .accessibilityLabel(browser.isCastingYouTube ? L("Comandar a TV") : L("Ligar à TV"))
         .popover(isPresented: $browser.showTVRemote, arrowEdge: .bottom) {
             Group {
-                if let tv = browser.castingTo { TVRemote(tv: tv) }
-                else { CastPanel(player: browser.player) }
+                if let tv = browser.castingTo { TVRemote(link: browser.tv, tv: tv) }
+                else { CastPanel(link: browser.tv, player: browser.player) }
             }
             .environmentObject(browser)
         }
@@ -24,8 +24,9 @@ struct TVButton: View {
 /// O comando: o vídeo que está na TV (mesmo escolhido lá), tempo, botões e volume.
 struct TVRemote: View {
     @EnvironmentObject var browser: Browser
+    @ObservedObject var link: TVLink
     let tv: CastScreen
-    private var video: Video? { browser.castVideo }
+    private var video: Video? { link.video }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -61,18 +62,17 @@ struct TVRemote: View {
                 .buttonStyle(.plain)
                 .help("Abrir o vídeo no Mac, sem o parar na TV")
 
-                CastProgress()
+                CastProgress(link: browser.tv)
                 HStack(spacing: 8) {
-                    icon("backward.end.fill", L("Anterior")) { browser.castPrevious() }
-                    icon("gobackward.10", L("Recuar 10 segundos")) { browser.castSeek(by: -10) }
-                    icon(browser.castState.paused ? "play.fill" : "pause.fill",
-                         browser.castState.paused ? L("Reproduzir") : L("Pausa"), size: 26) { browser.castTogglePlay() }
-                    icon("goforward.10", L("Avançar 10 segundos")) { browser.castSeek(by: 10) }
-                    icon("forward.end.fill", L("Seguinte")) { browser.castNext() }
+                    CastButton(symbol: "backward.end.fill", label: L("Anterior"), size: 16, side: 44) { browser.castPrevious() }
+                    CastButton(symbol: "gobackward.10", label: L("Recuar 10 segundos"), size: 16, side: 44) { browser.castSeek(by: -10) }
+                    CastButton.play(browser, size: 26, side: 44)
+                    CastButton(symbol: "goforward.10", label: L("Avançar 10 segundos"), size: 16, side: 44) { browser.castSeek(by: 10) }
+                    CastButton(symbol: "forward.end.fill", label: L("Seguinte"), size: 16, side: 44) { browser.castNext() }
                         .disabled(!browser.castHasNext)
                 }
                 .frame(maxWidth: .infinity)
-                if browser.castState.canSkipAd {
+                if link.state.canSkipAd {
                     Button("Saltar anúncio") { browser.castSkipAd() }
                         .buttonStyle(.bordered).buttonBorderShape(.capsule).frame(maxWidth: .infinity)
                 }
@@ -84,18 +84,9 @@ struct TVRemote: View {
                 }
                 .frame(height: 173)
             }
-            CastVolume()
+            CastVolume(link: browser.tv)
         }
         .padding(16)
         .frame(width: 340)
-    }
-
-    private func icon(_ symbol: String, _ label: String, size: CGFloat = 16, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: symbol).font(.system(size: size, weight: .semibold))
-                .frame(width: 44, height: 44).contentShape(Circle())
-        }
-        .buttonStyle(CardPressStyle())
-        .help(label).accessibilityLabel(label)
     }
 }

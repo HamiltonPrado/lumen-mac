@@ -144,10 +144,10 @@ extension Toolbar {
 
 struct ProtectionPopover: View {
     @EnvironmentObject var browser: Browser
-    @AppStorage(Pref.hideShorts) private var hideShorts = true
-    @AppStorage(Pref.hideComments) private var hideComments = false
-    @AppStorage(Pref.hideRelated) private var hideRelated = false
-    @AppStorage(Pref.lightPlayer) private var lightPlayer = true
+    @AppStorage(Pref.hideShorts, store: TestMode.defaults) private var hideShorts = true
+    @AppStorage(Pref.hideComments, store: TestMode.defaults) private var hideComments = false
+    @AppStorage(Pref.hideRelated, store: TestMode.defaults) private var hideRelated = false
+    @AppStorage(Pref.lightPlayer, store: TestMode.defaults) private var lightPlayer = true
 
     var body: some View {
         Form {

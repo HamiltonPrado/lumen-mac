@@ -8,7 +8,7 @@ extension Browser {
         menu.autoenablesItems = false
         if lightVideo != nil || isCastingYouTube {
             if let t = lightVideo?.title, !t.isEmpty { menu.addItem(.sectionHeader(title: Self.short(t))) }
-            let paused = isCastingYouTube ? castState.paused : player.paused
+            let paused = isCastingYouTube ? tv.state.paused : player.paused
             menu.addItem(ActionItem(paused ? L("Reproduzir") : L("Pausar")) { [weak self] in self?.togglePlay() })
             if isCastingYouTube || nextVideo != nil {
                 menu.addItem(ActionItem(L("Seguinte")) { [weak self] in self?.playNext() })

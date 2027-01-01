@@ -16,11 +16,11 @@ extension Browser {
     /// Ao sair do ecrã de vídeo: se houver vídeo, passa para o mini-leitor (em vez de o parar).
     func enterMiniIfWatching() -> Bool {
         if isCastingYouTube {   // o vídeo está na TV: em vez de um mini-leitor parado, a barra "a ver na TV"
-            if let v = lightVideo, v.id == castVideo?.id { castVideo = v }
+            if let v = lightVideo, v.id == tv.video?.id { tv.video = v }
             miniPlayer = false
             return false
         }
-        guard lightVideo != nil, !player.ended, UserDefaults.standard.bool(forKey: Pref.miniPlayer) else { return false }
+        guard lightVideo != nil, !player.ended, TestMode.defaults.bool(forKey: Pref.miniPlayer) else { return false }
         if !miniPlayer { withAnimation(.smooth(duration: 0.35)) { miniPlayer = true } }
         return true
     }
@@ -120,7 +120,7 @@ extension Browser {
             if !queueIsMix { musicMode = false }   // uma playlist pode ser de vídeos para ver; num Mix fica como estava
         } else if queue.contains(where: { $0.id == v.id }) {
             mixCursor = v.id
-        } else if !fromUserQueue || (lightVideo == nil && castVideo == nil) {
+        } else if !fromUserQueue || (lightVideo == nil && tv.video == nil) {
             // sem nada a tocar, a lista que cá ficou é de um vídeo já fechado: depois da fila voltava-se a ela
             queueListId = nil; queue = []; queueTitle = ""; mixCursor = nil; queueIsMix = false
         }

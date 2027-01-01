@@ -55,7 +55,7 @@ enum SponsorBlock {
         var prefKey: String { "skip." + rawValue }
 
         var enabled: Bool {
-            UserDefaults.standard.bool(forKey: Pref.sponsorBlock) && UserDefaults.standard.bool(forKey: prefKey)
+            TestMode.defaults.bool(forKey: Pref.sponsorBlock) && TestMode.defaults.bool(forKey: prefKey)
         }
     }
 

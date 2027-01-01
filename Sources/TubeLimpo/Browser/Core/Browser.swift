@@ -153,7 +153,7 @@ final class Browser: NSObject, ObservableObject {
     /// Chat gravado do vídeo aberto (uma repetição de um direto), e se se quer vê-lo
     @Published var chatReplay: String?
     @Published var showReplayChat = TestMode.defaults.object(forKey: Pref.replayChat) as? Bool ?? true
-    @Published var showLiveChat = UserDefaults.standard.object(forKey: Pref.showLiveChat) as? Bool ?? true
+    @Published var showLiveChat = TestMode.defaults.object(forKey: Pref.showLiveChat) as? Bool ?? true
     /// Só áudio: esconde a imagem e pede a qualidade mais baixa (música e podcasts). Vale para a sessão.
     @Published var audioOnly = false
     /// Modo música: capa grande e lista em vez do vídeo (Playback/Browser+BigModes.swift). Vale para a sessão.
@@ -212,27 +212,8 @@ final class Browser: NSObject, ObservableObject {
     @Published var showCastPanel = false
     @Published var showTVRemote = false           // painel do botão da TV, na barra
     @Published var showVideoSettings = false      // painel ⚙︎ do leitor
-    @Published var castTargets: [CastScreen] = []
-    @Published var scanningTV = false
-    @Published var castConnecting: String?        // id da TV a que se está a ligar
+    let tv = TVLink()                             // TVs encontradas e o que a TV diz; observado à parte
     @Published var castingTo: CastScreen? { didSet { countTVTime(castingTo != nil) } }
-    var tvTimeTask: Task<Void, Never>?
-    @Published var castState = TVState()          // o que a TV diz que está a fazer
-    @Published var castVideo: Video?              // o vídeo que está na TV (mesmo com outra página aberta no Mac)
-    @Published var castSilent = false             // ligado, mas a TV não dá sinal
-    @Published var castOnline: [String: Bool] = [:]   // screenId → ligada?
-    @Published var tvNetworkBlocked = false
-    var castQueue: [Video] = []                   // a lista que a TV tem
-    var castSession: LoungeSession?
-    var castKey: UUID?                            // sessão atual: os avisos de uma anterior ignoram-se
-    var castExpected: (id: String, until: Date)?  // vídeo mandado e ainda não confirmado
-    var castEndedId: String?
-    var castFollowing = false                     // o Mac acompanha a TV: abrir sem voltar a mandar
-    var castVolumeHeldUntil = Date.distantPast
-    var castVolumeTask: Task<Void, Never>?
-    var castVolumeBeforeMute: Int?
-    var castTokens: [String: String] = [:]        // screenId → loungeToken
-    var lastTVScan: Date?
 
     // MARK: - Conta, sessão e biblioteca
 
@@ -300,7 +281,7 @@ final class Browser: NSObject, ObservableObject {
     @Published var countdown: Int?
     var countdownTask: Task<Void, Never>?
 
-    var lightEnabled: Bool { UserDefaults.standard.bool(forKey: Pref.lightPlayer) }
+    var lightEnabled: Bool { TestMode.defaults.bool(forKey: Pref.lightPlayer) }
     var subtitle: String {
         Self.adsText(adsRemoved)
     }
@@ -311,12 +292,12 @@ final class Browser: NSObject, ObservableObject {
     static let safariUA =
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15"
     override init() {
-        UserDefaults.standard.register(defaults: [Pref.hideShorts: true, Pref.lightPlayer: true, Pref.autoplay: true,
+        TestMode.defaults.register(defaults: [Pref.hideShorts: true, Pref.lightPlayer: true, Pref.autoplay: true,
                                                   Pref.preferredQuality: "auto", Pref.captionsDefault: "youtube",
                                                   Pref.miniPlayer: true, Pref.sponsorBlock: true,
                                                   Pref.notifyNewVideos: true, Pref.showLiveChat: true,
                                                   Pref.checkUpdates: true, Pref.spotlight: true, Pref.askProfile: true])
-        UserDefaults.standard.register(defaults: Dictionary(uniqueKeysWithValues:
+        TestMode.defaults.register(defaults: Dictionary(uniqueKeysWithValues:
             SponsorBlock.Category.allCases.map { ($0.prefKey, $0.onByDefault) }))
 
         let config = Self.makeConfiguration(store: Accounts.initialStore())
@@ -336,7 +317,7 @@ final class Browser: NSObject, ObservableObject {
         connectivity = Connectivity { [weak self] lost in self?.connectionChanged(offline: lost) }
         if !TestMode.isOn { CrashReporter.checkOnLaunch() }
         // várias contas: pergunta quem está a ver (em testes só com TL_TEST_PROFILES)
-        if accounts.count >= 2, UserDefaults.standard.bool(forKey: Pref.askProfile), !TestMode.isOn || TestMode.flag("PROFILES") {
+        if accounts.count >= 2, TestMode.defaults.bool(forKey: Pref.askProfile), !TestMode.isOn || TestMode.flag("PROFILES") {
             showProfiles = true
         }
         SessionRequests.clearOldCache()
@@ -431,7 +412,7 @@ final class Browser: NSObject, ObservableObject {
         guard id != Accounts.activeId || TestMode.isOn else { return }
         // pára o que estiver a tocar e esquece o que era da outra conta
         selection = nil; saveTarget = nil
-        lightVideo = nil; miniPlayer = false; queue = []; endCast(); castOnline = [:]
+        lightVideo = nil; miniPlayer = false; queue = []; endCast(); tv.online = [:]
         webView.load(URLRequest(url: URL(string: "about:blank")!))
         Accounts.setActive(id)
         userQueue = QueueStore.load(id)   // cada conta tem a sua fila e o seu tempo visto
@@ -448,7 +429,7 @@ final class Browser: NSObject, ObservableObject {
         webView = fresh
         webGeneration += 1
         bindCookieSink()
-        castTokens = [:]
+        tv.tokens = [:]
         actions.reset()
         pages.clearAll()
         SubscribedChannels.shared.clear()

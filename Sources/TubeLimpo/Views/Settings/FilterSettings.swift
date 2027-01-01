@@ -2,9 +2,9 @@ import SwiftUI
 
 /// O que não aparece: nas páginas completas do YouTube e canais inteiros.
 struct HideSettings: View {
-    @AppStorage(Pref.hideShorts) private var hideShorts = true
-    @AppStorage(Pref.hideComments) private var hideComments = false
-    @AppStorage(Pref.hideRelated) private var hideRelated = false
+    @AppStorage(Pref.hideShorts, store: TestMode.defaults) private var hideShorts = true
+    @AppStorage(Pref.hideComments, store: TestMode.defaults) private var hideComments = false
+    @AppStorage(Pref.hideRelated, store: TestMode.defaults) private var hideRelated = false
 
     var body: some View {
         HiddenWordsSettings()      // em cima: o cursor vai para a caixa ao abrir, e mais abaixo a página descia sozinha
@@ -20,7 +20,7 @@ struct HideSettings: View {
 
 /// Partes a saltar (SponsorBlock): interruptor geral e uma opção por tipo de parte.
 struct SkipSettings: View {
-    @AppStorage(Pref.sponsorBlock) private var on = true
+    @AppStorage(Pref.sponsorBlock, store: TestMode.defaults) private var on = true
 
     var body: some View {
         Section {

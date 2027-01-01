@@ -105,7 +105,7 @@ struct PlayerOverlay: View {
 
             // por cima da camada de clique (para os botões funcionarem) e por baixo da barra de controlos
             if let v = browser.lightVideo, browser.isCastingYouTube || player.airplayActive {
-                CastCover(video: v, tvName: browser.castingTo?.name ?? "", airplay: !browser.isCastingYouTube)
+                CastCover(link: browser.tv, video: v, tvName: browser.castingTo?.name ?? "", airplay: !browser.isCastingYouTube)
                     .transition(.opacity)
             }
             if browser.trayChoice != nil {   // escurece só em baixo, para os títulos se lerem

@@ -33,7 +33,7 @@ enum Appearance: String, CaseIterable, Identifiable {
 
     static var current: Appearance {
         if let t = TestMode.value("APPEARANCE"), let a = Appearance(rawValue: t) { return a }
-        return Appearance(rawValue: UserDefaults.standard.string(forKey: Pref.appearance) ?? "") ?? .system
+        return Appearance(rawValue: TestMode.defaults.string(forKey: Pref.appearance) ?? "") ?? .system
     }
 
     /// Aplica à app inteira (janelas, barra de vidro e páginas web, que seguem prefers-color-scheme).
