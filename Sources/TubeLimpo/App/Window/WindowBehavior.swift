@@ -28,7 +28,7 @@ enum WindowActions {
     static func titlebarDoubleClick() {
         guard let w = mainWindow, !w.styleMask.contains(.fullScreen) else { return }
         switch UserDefaults.standard.string(forKey: "AppleActionOnDoubleClick") {
-        case "Minimize": w.miniaturize(nil)
+        case "Minimize": w.performMiniaturize(nil)   // pelo botão, como o ⌘M
         case "None": break
         case "Fill":
             if let s = w.screen?.visibleFrame { w.setFrame(s, display: true, animate: true) }

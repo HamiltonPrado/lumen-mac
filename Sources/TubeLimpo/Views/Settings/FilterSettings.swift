@@ -7,6 +7,7 @@ struct HideSettings: View {
     @AppStorage(Pref.hideRelated) private var hideRelated = false
 
     var body: some View {
+        HiddenWordsSettings()      // em cima: o cursor vai para a caixa ao abrir, e mais abaixo a página descia sozinha
         Section("Esconder nas páginas completas do YouTube") {
             LabeledContent("Anúncios") { Text("Sempre bloqueados") }
             Toggle("Shorts", isOn: $hideShorts)
@@ -53,6 +54,42 @@ private struct CategoryToggle: View {
                 Text(category.title)
             }
         }
+    }
+}
+
+@MainActor
+private final class NewWord: ObservableObject { @Published var text = "" }
+
+/// Palavras do título: o vídeo não aparece no Início, na pesquisa nem em "A seguir".
+private struct HiddenWordsSettings: View {
+    @EnvironmentObject private var browser: Browser
+    @ObservedObject private var list = ChannelBlocklist.shared
+    @StateObject private var new = NewWord()
+
+    var body: some View {
+        Section("Palavras escondidas") {
+            HStack {
+                TextField("Palavras escondidas", text: $new.text, prompt: Text("reação, spoiler…"))
+                    .labelsHidden()
+                    .onSubmit(add)
+                Button("Esconder", action: add)
+                    .disabled(new.text.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            .help("Os vídeos com estas palavras no título não aparecem no Início, na pesquisa nem em «A seguir».")
+            ForEach(list.words, id: \.self) { w in
+                HStack {
+                    Label(w, systemImage: "textformat")
+                    Spacer()
+                    Button("Mostrar de novo") { browser.showWord(w) }
+                        .accessibilityLabel(L("Mostrar de novo") + ", " + w)
+                }
+            }
+        }
+    }
+
+    private func add() {
+        _ = browser.hideWords(new.text)
+        new.text = ""
     }
 }
 

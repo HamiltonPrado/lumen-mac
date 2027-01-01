@@ -134,7 +134,7 @@ final class PersonalLibrary {
 
     // MARK: Pesquisa
 
-    static func normalize(_ s: String) -> String {
+    nonisolated static func normalize(_ s: String) -> String {
         s.folding(options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: Locale(identifier: "pt_PT"))
     }
 

@@ -14,6 +14,8 @@ struct TubeLimpoApp: App {
     var body: some Scene {
         // aqui e não numa janela: serve também quando a app arrancou sem nenhuma
         background.openMain = { [openWindow] in openWindow(id: "main") }
+        if background.dockMenu == nil { background.dockMenu = { [browser] in browser.dockMenu() } }
+        if background.openText == nil { background.openText = { [browser] in browser.openDropped($0) } }
         return scenes
     }
 

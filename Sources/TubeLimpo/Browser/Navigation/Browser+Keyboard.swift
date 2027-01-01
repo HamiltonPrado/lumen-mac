@@ -78,6 +78,7 @@ extension Browser {
                     let d = TestMode.defaults
                     withAnimation(.smooth(duration: 0.3)) { d.set(!d.bool(forKey: Pref.theater), forKey: Pref.theater) }
                 case "n" where self.trayChoice != nil || self.trayAvailable: self.toggleTray()   // "A seguir" em ecrã inteiro
+                case "z" where self.fillAvailable: self.setFill(!self.fillScreen)   // cortar as faixas pretas
                 case "c": self.setCaptions(self.player.caption.isEmpty ? (self.player.captionTracks.first?.code ?? "") : "")
                 case "v" where self.musicAvailable: self.setMusicMode(!self.musicMode)   // modo música
                 case "a": self.toggleAudioOnly()                          // só áudio

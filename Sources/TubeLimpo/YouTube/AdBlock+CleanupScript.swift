@@ -59,6 +59,8 @@ extension AdBlock {
         };
         setInterval(report, 250);
         window.addEventListener('tl-quality', (e) => send({ quality: String(e.detail) }));
+        window.addEventListener('tl-fill', (e) => send({ fill: Number(e.detail) || 1 }));
+        window.addEventListener('tl-audio', (e) => send({ audio: String(e.detail) }));
         window.addEventListener('tl-captions', (e) => send({ captions: String(e.detail) }));
         window.addEventListener('tl-next', () => send({ next: 1 }));   // tecla "seguinte" / AirPods
         window.addEventListener('tl-prev', () => send({ prev: 1 }));   // tecla "anterior"

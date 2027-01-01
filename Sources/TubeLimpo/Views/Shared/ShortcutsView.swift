@@ -17,6 +17,7 @@ struct ShortcutsView: View {
             ("S", "Copiar a imagem do vídeo"),
             ("M", "Sem som"),
             ("F", "Ecrã inteiro (Esc para sair)"),
+            ("Z", "Em ecrã inteiro: cortar as faixas pretas"),
             ("N", "Em ecrã inteiro: a seguir (setas, Enter e Esc)"),
             ("T", "Modo cinema"),
             ("V", "Modo música, num Mix ou numa playlist"),

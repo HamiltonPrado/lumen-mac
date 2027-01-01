@@ -13,6 +13,10 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         }
     }
 
+    static let storeKey = "settingsTab"
+    /// A janela das Definições passa para esta página (também se já estiver aberta)
+    func showNext() { TestMode.defaults.set(rawValue, forKey: Self.storeKey) }
+
     /// Grupos separados por um espaço; a conta fica à parte, no topo
     static let groups: [[SettingsPage]] = [[.appearance, .home, .playback, .captions], [.skip, .hide], [.notifications, .mac]]
 
@@ -51,10 +55,11 @@ enum SettingsPage: String, CaseIterable, Identifiable {
         case .appearance: ["Tema", "Cor da app", "Tamanho dos cartões", "Cor do vídeo no fundo"]
         case .home: ["Destaque", "Filas do Início"]
         case .playback: ["Qualidade preferida", "Reprodução automática", "Continuar num mini-leitor ao sair do vídeo",
+                         "Áudio original em vez da dobragem", "Imagem em imagem ao minimizar a janela", "Pausar ao bloquear o Mac", "Pausar ao desligar os auscultadores",
                          "Pré-visualizar vídeos ao parar o rato", "Leitor leve"]
         case .captions: ["Legendas", "Tamanho das legendas", "Fundo das legendas"]
         case .skip: ["Saltar partes marcadas pela comunidade"] + SponsorBlock.Category.allCases.map(\.title)
-        case .hide: ["Shorts", "Comentários", "Sugestões ao lado do vídeo", "Canais escondidos"]
+        case .hide: ["Shorts", "Comentários", "Sugestões ao lado do vídeo", "Palavras escondidas", "Canais escondidos"]
         case .notifications: ["Avisar de vídeos novos dos canais com o sininho", "Abrir ao iniciar sessão, em segundo plano"]
         case .mac: ["Os meus vídeos na pesquisa do Spotlight", "Controlo do Lumen na barra de menus",
                     "Avisar quando houver uma versão nova", "Procurar atualizações", "Repor definições…"]
@@ -86,7 +91,7 @@ private final class SettingsSearch: ObservableObject {
 /// Definições (⌘,): barra lateral com pesquisa e uma página curta por assunto, como nas Definições do Sistema.
 struct SettingsView: View {
     /// Abre na última página usada
-    @AppStorage("settingsTab", store: TestMode.defaults) private var stored = SettingsPage.appearance.rawValue
+    @AppStorage(SettingsPage.storeKey, store: TestMode.defaults) private var stored = SettingsPage.appearance.rawValue
     @StateObject private var search = SettingsSearch()
     @EnvironmentObject private var browser: Browser
 

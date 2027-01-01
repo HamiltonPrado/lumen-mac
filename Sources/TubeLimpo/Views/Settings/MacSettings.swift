@@ -58,7 +58,7 @@ struct MacSettings: View {
                     Button("Repor", role: .destructive) { SettingsReset.run() }
                     Button("Cancelar", role: .cancel) {}
                 } message: {
-                    Text("As contas, o histórico e os canais escondidos ficam como estão.")
+                    Text("As contas, o histórico e os canais e palavras escondidos ficam como estão.")
                 }
         }
     }
@@ -73,7 +73,8 @@ private final class ResetConfirm: ObservableObject {
 @MainActor
 enum SettingsReset {
     static let keys = [Pref.appearance, Pref.accent, Pref.cardSize, Pref.videoTint, Pref.heroStyle, Pref.homeShelves,
-                       Pref.preferredQuality, Pref.autoplay, Pref.miniPlayer, Pref.hoverVideo, Pref.lightPlayer,
+                       Pref.preferredQuality, Pref.autoplay, Pref.miniPlayer, Pref.hoverVideo, Pref.originalAudio, Pref.pauseOnLock, Pref.pauseOnUnplug, Pref.pipOnMinimize,
+                       Pref.lightPlayer,
                        Pref.captionsDefault, Pref.captionSize, Pref.captionBackground, Pref.sponsorBlock,
                        Pref.hideShorts, Pref.hideComments, Pref.hideRelated, Pref.notifyNewVideos,
                        Pref.spotlight, Pref.menuBarPlayer, Pref.checkUpdates, Pref.askProfile]

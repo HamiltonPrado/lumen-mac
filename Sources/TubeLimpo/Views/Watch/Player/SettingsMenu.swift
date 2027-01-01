@@ -34,7 +34,7 @@ struct SettingsMenu: View {
 
 /// Definições do vídeo: interruptores em cima, escolhas ao meio (abrem dentro do painel) e o que se faz com este momento em baixo.
 struct VideoSettingsPanel: View {
-    enum Page: String { case captions, quality, speed, sleep, section, chat }
+    enum Page: String { case audio, captions, quality, speed, sleep, section, chat }
 
     @EnvironmentObject var browser: Browser
     @ObservedObject var player: PlayerState
@@ -67,6 +67,7 @@ struct VideoSettingsPanel: View {
                 if !player.live { PanelTile(symbol: "repeat", title: L("Repetir"), on: player.loop, help: L("Repetir vídeo")) { player.loop.toggle() } }
             }
             VStack(spacing: 0) {
+                if !player.audioTracks.isEmpty { link(.audio, "waveform", audioName) }
                 if !player.captionTracks.isEmpty { link(.captions, "captions.bubble", captionName) }
                 if !player.qualities.isEmpty { link(.quality, "sparkles.tv", PlayerState.label(player.quality)) }
                 if !player.live { link(.speed, "gauge.with.dots.needle.50percent", rateName(player.rate)) }
@@ -83,7 +84,7 @@ struct VideoSettingsPanel: View {
                     PanelTile(symbol: "link", title: L("Copiar link"), help: L("Copiar link neste momento")) { close { browser.copyLinkAtTime() } }
                 }
             }
-            PanelRow(symbol: "gearshape", title: L("Mais definições…")) { close { openSettings() } }
+            PanelRow(symbol: "gearshape", title: L("Mais definições…")) { close { SettingsPage.playback.showNext(); openSettings() } }
         }
     }
 
@@ -109,6 +110,8 @@ struct VideoSettingsPanel: View {
             .accessibilityLabel(L("Voltar"))
             Divider().padding(.horizontal, 8)
             switch page {
+            case .audio:
+                options(player.audioTracks, id: \.id, name: \.name, on: { player.audioTrack == $0.id }) { browser.setAudioTrack($0.id) }
             case .captions: captions
             case .quality:
                 options(player.qualities, id: \.self, name: PlayerState.label, on: { player.quality == $0 }) { browser.setQuality($0) }
@@ -184,6 +187,7 @@ struct VideoSettingsPanel: View {
 
     private func title(_ page: Page) -> String {
         switch page {
+        case .audio: L("Áudio")
         case .captions: L("Legendas")
         case .quality: L("Qualidade")
         case .speed: L("Velocidade")
@@ -197,6 +201,11 @@ struct VideoSettingsPanel: View {
     private var captionName: String {
         guard let name = player.captionTracks.first(where: { $0.code == player.caption })?.name else { return L("Desligadas") }
         return name.components(separatedBy: " (").first ?? name
+    }
+
+    private var audioName: String {
+        guard let t = player.audioTracks.first(where: { $0.id == player.audioTrack }) else { return "" }
+        return t.isOriginal ? L("Original") : t.name.components(separatedBy: " (").first ?? t.name
     }
 
     private func rateName(_ r: Double) -> String { r == 1 ? "Normal" : "\(r.formatted())×" }

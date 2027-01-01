@@ -74,6 +74,68 @@ extension AdBlock {
             } else if (++tries > 400) clearInterval(early);
           }, 10);
         }
+        // encher o ecrã: amplia até as faixas pretas saírem. Muitos trailers têm-nas dentro da imagem, por isso
+        // medem-se. Uma faixa a sério repete-se sempre igual; uma cena escura ou um fundo preto vão mudando
+        let fillTimer = null;
+        const fill = (on) => {
+          clearInterval(fillTimer); fillTimer = null;
+          let bars = 1, hits = 0, samples = 0, told = false;
+          const W = 32, H = 90, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+          const cx = cv.getContext('2d', { willReadFrequently: true });
+          const step = () => {
+            const v = V(), box = P(); if (!v || !box) return;
+            if (!on) { v.style.removeProperty('transform'); return; }
+            if (!v.videoWidth || !v.offsetWidth) return;
+            if (!v.paused || !samples) try {
+              cx.drawImage(v, 0, 0, W, H);
+              const px = cx.getImageData(0, 0, W, H).data;
+              const dark = (y) => { for (let i = y * W * 4; i < (y + 1) * W * 4; i += 4) if (Math.max(px[i], px[i + 1], px[i + 2]) > 24) return false; return true; };
+              let top = 0, end = 0;
+              while (top < H && dark(top)) top++;
+              while (end < H && dark(H - 1 - end)) end++;
+              if (top + end < H * 0.5) {
+                const m = Math.min(top, end);
+                if (m < bars * H - 1) { bars = m / H; hits = 1; } else if (m <= bars * H + 1) { bars = Math.min(bars, m / H); hits++; }
+                samples++;
+              }
+            } catch (_) { bars = 0; hits = samples = 9; }
+            const cut = hits >= 5 ? bars : 0;
+            const fit = Math.min(v.offsetWidth / v.videoWidth, v.offsetHeight / v.videoHeight);   // a imagem encaixada no elemento
+            let zoom = Math.max(1, box.clientWidth / (v.videoWidth * fit), box.clientHeight / (v.videoHeight * fit * (1 - 2 * cut)));
+            if (zoom > 1.8) zoom = 1;   // um vídeo ao alto ficava só com o meio
+            if (zoom > 1.01) zoom *= 1.004;
+            v.style.setProperty('transition', 'transform .3s ease');
+            v.style.setProperty('transform', 'scale(' + zoom.toFixed(3) + ')', 'important');
+            if (samples >= 8 && !told) { told = true; window.dispatchEvent(new CustomEvent('tl-fill', { detail: zoom.toFixed(3) })); }
+          };
+          step();
+          if (on) fillTimer = setInterval(step, 400);
+        };
+        if (opts.f === '1') fill(true);
+        // faixas de áudio: o fim do código diz o que são (.4 = original, .3 e .10 = dobragens)
+        const audioInfo = (t) => { const i = t.getLanguageInfo(); return { id: String(i.getId()), name: String(i.getName()) }; };
+        const audioList = () => { try { return P().getAvailableAudioTracks() || []; } catch (_) { return []; } };
+        const audioNow = () => { try { return audioInfo(P().getAudioTrack()).id; } catch (_) { return ''; } };
+        const setAudio = (test) => {
+          try {
+            const t = audioList().find((x) => test(audioInfo(x).id));
+            if (!t || audioInfo(t).id === audioNow()) return false;
+            P().setAudioTrack(t); return true;
+          } catch (_) { return false; }
+        };
+        let audioPicked = false;   // a pessoa escolheu outra neste vídeo: já não se mexe
+        const original = () => opts.a === '1' && !audioPicked && setAudio((id) => id.endsWith('.4'));
+        // logo que haja faixas, para não se ouvir o começo dobrado
+        let audioTries = 0;
+        const audioTimer = setInterval(() => {
+          if (audioList().length) { original(); clearInterval(audioTimer); }
+          else if (++audioTries > 300) clearInterval(audioTimer);
+        }, 50);
+        const emitAudio = () => {
+          try {
+            window.dispatchEvent(new CustomEvent('tl-audio', { detail: JSON.stringify({ tracks: audioList().map(audioInfo), current: audioNow() }) }));
+          } catch (_) {}
+        };
         // ao começar a meio, o leitor às vezes fica preso: tudo carregado, mas o tempo não anda.
         // Um salto de um instante solta-o. (Só com imagem pronta: uma espera por rede não é isto.)
         let stuckAt = -1, stuckFor = 0;
@@ -176,7 +238,12 @@ extension AdBlock {
             case 'quality':
               if (has('setPlaybackQualityRange')) p.setPlaybackQualityRange(d.v, d.v);
               setTimeout(emitQuality, 1200); break;
-            case 'quality?': emitQuality(); emitCaptions(); break;
+            case 'quality?': emitQuality(); emitCaptions(); emitAudio(); break;
+            case 'fill': fill(!!d.v); break;
+            case 'audio':
+              audioPicked = true;
+              setAudio((id) => id === d.v);
+              setTimeout(() => { emitAudio(); emitCaptions(); }, 700); break;
             case 'ui': document.documentElement.classList.toggle('tl-controls', !!d.v);   // barra da app visível: as legendas sobem
               document.documentElement.classList.toggle('tl-tray', d.v === 2); break;
             case 'captions':
@@ -211,10 +278,10 @@ extension AdBlock {
         setTimeout(setupSession, 3000);
         document.addEventListener('play', setupSession, true);
 
-        setTimeout(() => { emitQuality(); emitCaptions(); }, 2500);
-        setTimeout(() => { emitQuality(); emitCaptions(); }, 6000);
+        setTimeout(() => { emitQuality(); emitCaptions(); emitAudio(); }, 2500);
+        setTimeout(() => { emitQuality(); emitCaptions(); emitAudio(); }, 6000);
         // com um arranque lento, aos 6 s ainda não havia lista de qualidades: pede-se outra vez quando começa mesmo
-        document.addEventListener('playing', () => setTimeout(() => { emitQuality(); emitCaptions(); }, 800), { capture: true, once: true });
+        document.addEventListener('playing', () => { original(); setTimeout(() => { emitQuality(); emitCaptions(); emitAudio(); }, 800); }, { capture: true, once: true });
       }
 
       const origParse = JSON.parse;

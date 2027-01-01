@@ -57,6 +57,13 @@ final class PlayerState: ObservableObject {
     private var liveFromVideo = false   // duração infinita no <video>
     private var liveFromAPI = false     // o leitor do YouTube diz que é direto
     /// Legendas disponíveis (código, nome) e a ativa ("" = desligadas)
+    /// Faixas de áudio (dobragens e original) e a que toca; vazio quando o vídeo só tem uma
+    struct AudioTrack: Equatable, Identifiable {
+        let id: String, name: String
+        var isOriginal: Bool { id.hasSuffix(".4") }
+    }
+    @Published var audioTracks: [AudioTrack] = []
+    @Published var audioTrack = ""
     @Published var captionTracks: [(code: String, name: String)] = []
     @Published var caption = ""
     /// Capítulos do vídeo atual (vêm da página do vídeo)
@@ -90,7 +97,7 @@ final class PlayerState: ObservableObject {
 
     func reset() {
         time = 0; duration = 0; buffered = 0; paused = true; ended = false; waiting = false
-        qualities = []; quality = ""; live = false; liveFromVideo = false; liveFromAPI = false; liveWindow = 0; liveBehind = 0; atLiveHead = true; rewound = false; captionTracks = []; caption = ""; segments = []; storyboard = nil
+        qualities = []; quality = ""; live = false; liveFromVideo = false; liveFromAPI = false; liveWindow = 0; liveBehind = 0; atLiveHead = true; rewound = false; captionTracks = []; caption = ""; audioTracks = []; audioTrack = ""; segments = []; storyboard = nil
         loopStart = nil; loopEnd = nil; rateBeforeBoost = nil
     }
 
@@ -140,6 +147,20 @@ final class PlayerState: ObservableObject {
             return (c, (t["name"] as? String).flatMap { $0.isEmpty ? nil : $0 } ?? c)
         }
         caption = o["current"] as? String ?? ""
+    }
+
+    func applyAudio(_ json: String) {
+        guard let data = json.data(using: .utf8),
+              let o = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+        var seen = Set<String>()
+        let all = (o["tracks"] as? [[String: Any]] ?? []).prefix(100).compactMap { t -> AudioTrack? in
+            guard let id = t["id"] as? String, !id.isEmpty, id.count < 40, seen.insert(id).inserted else { return nil }
+            return AudioTrack(id: id, name: (t["name"] as? String).flatMap { $0.isEmpty ? nil : String($0.prefix(80)) } ?? id)
+        }
+        // o original primeiro: é o que se procura numa lista de vinte línguas
+        audioTracks = all.count > 1 ? all.filter(\.isOriginal) + all.filter { !$0.isOriginal } : []
+        audioTrack = o["current"] as? String ?? ""
+        TestMode.log("AUDIO faixas=\(audioTracks.count) atual=\(audioTrack)")
     }
 
     func applyQuality(_ json: String) {

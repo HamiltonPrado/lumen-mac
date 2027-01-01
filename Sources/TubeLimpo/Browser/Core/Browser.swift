@@ -137,7 +137,13 @@ final class Browser: NSObject, ObservableObject {
     /// Ecrã dos Shorts: leitor vertical ao centro, ↑ ↓ mudam de Short (Playback/Browser+Shorts.swift)
     @Published var shortsMode = false
     /// Leitor em ecrã inteiro (janela em full screen, só o vídeo)
-    @Published var playerFullscreen = false { didSet { if !playerFullscreen, trayChoice != nil { trayChoice = nil } } }
+    @Published var playerFullscreen = false { didSet {
+        if !playerFullscreen, trayChoice != nil { trayChoice = nil }
+        if !playerFullscreen, fillScreen { setFill(false) }
+    } }
+    /// Tela cheia sem faixas pretas; continua nos vídeos seguintes e acaba ao sair da tela cheia
+    @Published var fillScreen = false
+    var fillAsked = false   // foi agora pedido: se não houver nada para cortar, diz-se (nos vídeos seguintes não)
     /// Fila "A seguir" aberta em ecrã inteiro: o vídeo escolhido (nil = fechada)
     @Published var trayChoice: Int?
     /// Vídeo que já se viu estar em direto (o estado do leitor oscila; isto não)
@@ -270,6 +276,11 @@ final class Browser: NSObject, ObservableObject {
     /// Sem ligação à Internet
     @Published var offline = false
     var connectivity: Connectivity?
+    /// A imagem em imagem foi posta ao minimizar: sai de lá ao voltar à janela
+    var autoPiP = false
+    var audioOutput: AudioOutput?
+    var pipVideo: String?
+    var minimizeHook: MinimizeHook?
     var playWhenOnline = false   // estava a tocar quando a rede caiu
     var timeWhenLost = 0.0
     /// Retomar pela fração vista no YouTube (a duração só se sabe quando o vídeo carrega)
@@ -333,6 +344,7 @@ final class Browser: NSObject, ObservableObject {
         if !TestMode.isOn { DispatchQueue.main.asyncAfter(deadline: .now() + 8) { [weak self] in self?.refreshActiveAccountInfo() } }
         attach(webView)
         installPlayerKeys()
+        installAwayObservers()
         if !TestMode.isOn || TestMode.flag("NOTIFY") { NewVideoNotifier.shared.start(self) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { Reminders.shared.refresh() }
         comments.$info

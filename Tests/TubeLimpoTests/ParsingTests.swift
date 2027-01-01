@@ -1,3 +1,4 @@
+import CoreAudio
 import CoreGraphics
 import Foundation
 import Testing
@@ -469,6 +470,47 @@ struct FeaturesTests {
         #expect(en.map(\.title) == ["Spanish and French", "Fixes"])
         #expect(en.last?.text == "`brew` works.")
         #expect(WhatsNew.parse("sem secção", portuguese: true).isEmpty)
+    }
+
+    @Test("Esconder por palavras: inteiras, sem acentos nem maiúsculas")
+    func hiddenWords() {
+        func has(_ t: String, _ w: String) -> Bool { ChannelBlocklist.title(t, has: w) }
+        #expect(has("A minha REAÇÃO ao trailer!", "reacao"))
+        #expect(has("Sem spoilers: vale a pena?", "spoiler"))
+        #expect(has("Último episódio (final explicado)", "final explicado"))
+        #expect(has("日本語の反応動画", "反応"))
+        #expect(!has("Artesanato em casa", "arte"))
+        #expect(!has("Explicado o final", "final explicado"))
+        #expect(!has("Qualquer título", "!!"))
+    }
+
+    @Test("Faixas de áudio: original primeiro, uma só não conta")
+    @MainActor func audioTracks() {
+        let p = PlayerState()
+        p.applyAudio(#"{"tracks":[{"id":"pt.3","name":"Português"},{"id":"en-US.4","name":"Inglês original"},{"id":"pt.3","name":"x"},{"name":"sem id"}],"current":"pt.3"}"#)
+        #expect(p.audioTracks.map(\.id) == ["en-US.4", "pt.3"])
+        #expect(p.audioTracks.first?.isOriginal == true)
+        #expect(p.audioTrack == "pt.3")
+        p.applyAudio(#"{"tracks":[{"id":"en.4","name":"Inglês"}],"current":"en.4"}"#)
+        #expect(p.audioTracks.isEmpty)
+        p.applyAudio("lixo")
+        #expect(p.audioTracks.isEmpty)
+    }
+
+    @Test("Auscultadores: só pára quando se desligam, não ao mudar a saída de propósito")
+    @MainActor func headphones() {
+        typealias D = AudioOutput.Device
+        let bt = D(id: 1, transport: kAudioDeviceTransportTypeBluetooth, source: 0)
+        let speakers = D(id: 2, transport: kAudioDeviceTransportTypeBuiltIn, source: 0x6973_706B)
+        let jack = D(id: 3, transport: kAudioDeviceTransportTypeBuiltIn, source: D.jack)
+        let monitor = D(id: 4, transport: kAudioDeviceTransportTypeHDMI, source: 0)
+        #expect(AudioOutput.unplugged(from: bt, to: speakers, oldAlive: false))
+        #expect(!AudioOutput.unplugged(from: bt, to: speakers, oldAlive: true))     // escolheu as colunas
+        #expect(AudioOutput.unplugged(from: jack, to: speakers, oldAlive: false))
+        #expect(AudioOutput.unplugged(from: jack, to: D(id: 3, transport: jack.transport, source: speakers.source), oldAlive: true))   // Intel
+        #expect(!AudioOutput.unplugged(from: speakers, to: bt, oldAlive: true))     // ligou-os
+        #expect(!AudioOutput.unplugged(from: monitor, to: speakers, oldAlive: false))
+        #expect(AudioOutput.unplugged(from: bt, to: nil, oldAlive: false))
     }
 
     @Test("Links lumen://")

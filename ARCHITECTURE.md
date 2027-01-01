@@ -27,7 +27,7 @@ procura primeiro pelo nome do tema (ex.: "fila" → `Browser+Queue.swift`, "barr
 | `App/` | `App.swift` (entrada, menus, `Destination`, `MenuBarExtra`), `ContentView.swift` (janela), `Toolbar.swift` (barra e escudo), `WebView.swift`, `MenuBarPlayer`, `Theme`, `Preferences` (chaves `Pref.*`), `Localization` (`L(...)`) |
 | `App/Window/` | `WindowBehavior` (duplo clique e arrastar na barra, lembrar tamanho e posição), `WindowOverlays` (barra de carregamento, "Continuar", aviso de versão nova) |
 | `Browser/` | `Browser`, o modelo central, dividido por temas (ver abaixo) |
-| `Models/` | Dados e estado por ecrã: `Video` (+ `ChannelInfo`, `Shelf`), `HomeModel`, `HomeRecommender`, `PageModel` + `NativePage`, `PlayerState`, `CommentsModel`, `VideoActionsModel`, `PersonalLibrary`, `ResumeStore`, `LastSession`, `QueueStore` (a fila guardada, por conta), `WatchStats` (tempo visto e limite diário, só neste Mac), `ChannelBlocklist`, `Accounts`, `ShortsModel` (lista do ecrã de Shorts) |
+| `Models/` | Dados e estado por ecrã: `Video` (+ `ChannelInfo`, `Shelf`), `HomeModel`, `HomeRecommender`, `PageModel` + `NativePage`, `PlayerState`, `CommentsModel`, `VideoActionsModel`, `PersonalLibrary`, `ResumeStore`, `LastSession`, `QueueStore` (a fila guardada, por conta), `WatchStats` (tempo visto e limite diário, só neste Mac), `ChannelBlocklist` (canais e palavras escondidos), `Accounts`, `ShortsModel` (lista do ecrã de Shorts) |
 | `Services/` | Trabalho em segundo plano que não é de um ecrã: `UpdateChecker` (versões novas no GitHub), `NewVideoNotifier` (avisos de vídeos novos), `SpotlightIndex`, `CrashReporter` (oferece enviar o relatório de crash ao reabrir) |
 | `YouTube/` | Falar com o YouTube (ver abaixo) |
 | `Views/Home` | Início: `HomeView`, `HeroCarousel` (destaque), `Categories` (chips), `ShelfRow` (filas) |
@@ -65,6 +65,7 @@ Um único `@MainActor final class Browser: ObservableObject`, dividido por pasta
 - `Playback/Browser+Queue.swift` — a fila desta pessoa (Tocar a seguir / Adicionar à fila).
 - `Playback/Browser+PlayerModes.swift` — só áudio (tecla A), qualidade baixa com a imagem tapada e chat dos diretos (na janela e em ecrã inteiro) e a fila "A seguir" em ecrã inteiro (`UpNextTray`).
 - `Playback/Browser+Shorts.swift` — ecrã dos Shorts (`shortsMode`): ↑ ↓ mudam de Short, Esc sai, no fim passa ao seguinte.
+- `Playback/Browser+Away.swift`: pausa ao bloquear o Mac ou ao desligar os auscultadores (`Services/AudioOutput`) e imagem em imagem ao minimizar.
 - `Playback/Browser+Timer.swift`, `+SponsorBlock.swift`, `+Cast.swift` (AirPlay e YouTube na TV).
 - `Library/Browser+Engagement.swift` — gosto, subscrição, Ver mais tarde, "Guardar em playlist".
 - `Library/Browser+Playlists.swift`, `+History.swift`, `+Recommendations.swift` (esconder canal, "Sem interesse").

@@ -247,6 +247,7 @@ struct ContentView: View {
                         .ignoresSafeArea())   // ecrã inteiro: fundo preto
         .background(WindowReader { w in
             WindowMemory.attach(w)
+            browser.hookMinimizeButton(w)
             BackgroundLaunch.shared?.current = w
         })
         .navigationTitle(browser.title)           // continua no menu Janela / Mission Control

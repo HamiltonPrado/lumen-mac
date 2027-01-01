@@ -33,6 +33,18 @@ cp -R Localization/*.lproj "$APP/Contents/Resources/"
 [ -f "release-notes/v$VERSION.md" ] && cp "release-notes/v$VERSION.md" "$APP/Contents/Resources/ReleaseNotes.md"
 mkdir -p "$APP/Contents/Resources/pt-PT.lproj"
 
+# «Abrir no Lumen» no menu Serviços, quando há um link selecionado. A app de testes não o regista (ficava repetido)
+SERVICES=""
+[ $CONF = release ] && SERVICES='<key>NSServices</key><array><dict>
+    <key>NSMenuItem</key><dict><key>default</key><string>Abrir no Lumen</string></dict>
+    <key>NSMessage</key><string>openInLumen</string>
+    <key>NSPortName</key><string>Lumen</string>
+    <key>NSSendTypes</key><array><string>public.utf8-plain-text</string><string>public.url</string></array>
+    <key>NSRequiredContext</key><array>
+      <dict><key>NSTextContent</key><string>URL</string></dict>
+      <dict><key>NSLinkSchemes</key><array><string>http</string><string>https</string></array></dict>
+    </array>
+  </dict></array>'
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -58,6 +70,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
     <key>CFBundleURLSchemes</key><array><string>lumen</string></array>
   </dict></array>
   <key>NSBonjourServices</key><array><string>_airplay._tcp</string><string>_googlecast._tcp</string></array>
+  $SERVICES
 </dict></plist>
 PLIST
 # runtime reforçado: o macOS não deixa outros programas injetarem código no Lumen nem ligarem-se a ele

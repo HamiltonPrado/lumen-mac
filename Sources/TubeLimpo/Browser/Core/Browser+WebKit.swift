@@ -23,7 +23,7 @@ extension Browser {
         captionStyleSent = CaptionStyle.code
         playerSerial += 1
         startedHidden = pictureHidden
-        let options = "tl;q=\(startQuality ?? "");c=\(captionStyleSent);n=\(playerSerial)"
+        let options = "tl;q=\(startQuality ?? "");c=\(captionStyleSent);a=\(Self.isOn(Pref.originalAudio) ? 1 : 0);f=\(fillScreen ? 1 : 0);n=\(playerSerial)"
         let html = """
         <!doctype html><html><head><meta charset="utf-8">
         <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -255,6 +255,13 @@ extension Browser: WKScriptMessageHandler {
             }
             return
         }
+        if let body = message.body as? [String: Any], let z = body["fill"] as? Double {
+            TestMode.log("ENCHER zoom=\(z)")
+            if fillScreen, fillAsked, z <= 1.01 { showToast(L("Este vídeo não tem faixas para cortar")) }
+            fillAsked = false
+            return
+        }
+        if let body = message.body as? [String: Any], let a = body["audio"] as? String { player.applyAudio(a); return }
         if let body = message.body as? [String: Any], let c = body["captions"] as? String {
             let first = !captionsApplied
             player.applyCaptions(c)

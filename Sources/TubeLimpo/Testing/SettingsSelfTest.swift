@@ -14,6 +14,18 @@ func settingsExtras(_ w: NSWindow, _ content: NSView) {
         try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: out + ".side.png"))
         TestMode.log("SETTINGS barra linhas=\(t.numberOfRows) \(Int(t.bounds.width))x\(Int(t.bounds.height))")
     }
+    // «Mais definições…» do vídeo: abre em Reprodução e, com a janela já aberta noutra página, volta para lá
+    if TestMode.flag("SETTINGS_NEXT") {
+        Task {
+            TestMode.log("PAGINA ao abrir=\(w.title)")
+            for p in [SettingsPage.mac, .playback] {
+                p.showNext()
+                try? await Task.sleep(for: .milliseconds(500))
+                TestMode.log("PAGINA pedida=\(p.rawValue) janela=\(w.title)")
+            }
+            TestMode.log("PAGINA fim")
+        }
+    }
     // TL_TEST_SETTINGS_DRAG="x,y,dy" (a partir do canto de cima): só chega a esta janela, não mexe no rato
     guard let d = TestMode.value("SETTINGS_DRAG")?.split(separator: ",").compactMap({ Double($0) }), d.count == 3 else { return }
     func layout() -> String { HomeModel.shelfLayout().map { ($0.visible ? "" : "-") + $0.kind.rawValue }.joined(separator: ",") }

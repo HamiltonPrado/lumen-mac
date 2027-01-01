@@ -6,6 +6,10 @@ struct PlaybackSettings: View {
     @AppStorage(Pref.preferredQuality) private var quality = "auto"
     @AppStorage(Pref.miniPlayer) private var miniPlayer = true
     @AppStorage(Pref.hoverVideo, store: TestMode.defaults) private var hoverVideo = true
+    @AppStorage(Pref.originalAudio, store: TestMode.defaults) private var originalAudio = true
+    @AppStorage(Pref.pauseOnLock, store: TestMode.defaults) private var pauseOnLock = true
+    @AppStorage(Pref.pauseOnUnplug, store: TestMode.defaults) private var pauseOnUnplug = true
+    @AppStorage(Pref.pipOnMinimize, store: TestMode.defaults) private var pipOnMinimize = true
 
     var body: some View {
         Section {
@@ -25,6 +29,11 @@ struct PlaybackSettings: View {
         Section {
             Toggle("Reprodução automática", isOn: $autoplay)
             Toggle("Continuar num mini-leitor ao sair do vídeo", isOn: $miniPlayer)
+            Toggle("Áudio original em vez da dobragem", isOn: $originalAudio)
+            Toggle("Imagem em imagem ao minimizar a janela", isOn: $pipOnMinimize)
+            Toggle("Pausar ao bloquear o Mac", isOn: $pauseOnLock)
+                .help("A música e o «Só áudio» continuam a tocar.")
+            Toggle("Pausar ao desligar os auscultadores", isOn: $pauseOnUnplug)
             Toggle("Pré-visualizar vídeos ao parar o rato", isOn: $hoverVideo)
         }
         Section {

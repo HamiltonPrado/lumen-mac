@@ -189,11 +189,16 @@ final class PageModel: ObservableObject {
     private var cache: [String: Cached] = [:]
     /// Depois de bloquear um canal: tira-o já da pesquisa no ecrã
     func applyBlocklist(page: NativePage?) {
-        guard case .search? = page else { return }
-        withAnimation(.smooth(duration: 0.25)) { videos = ChannelBlocklist.shared.filter(videos) }
-        cache = cache.filter { !$0.key.hasPrefix("search:") }   // (os canais encontrados ficam: bloquear é só para vídeos)
+        cache = cache.filter { !$0.key.hasPrefix("search:") }
+        guard case .search(let q)? = page else { return }
+        withAnimation(.smooth(duration: 0.25)) {
+            videos = ChannelBlocklist.shared.filter(videos, search: q)
+            shorts = ChannelBlocklist.shared.filter(shorts, search: q)
+        }
+        // (os canais encontrados ficam: bloquear é só para vídeos)
     }
 
+    private var searchText = ""
     /// Pesquisa no histórico do YouTube (a mesma caixa do site). Texto vazio volta ao histórico normal.
     @Published var historyQuery = ""
     func searchHistory(_ q: String, store: WKWebsiteDataStore) {
@@ -443,7 +448,7 @@ final class PageModel: ObservableObject {
                 next = page.next
                 let known = Set((onlyShorts ? shorts : videos).map(\.id))
                 var fresh = (onlyShorts ? page.shorts : page.videos).filter { !known.contains($0.id) }
-                if isSearch { fresh = ChannelBlocklist.shared.filter(fresh) }
+                if isSearch { fresh = ChannelBlocklist.shared.filter(fresh, search: searchText) }
                 if onlyShorts { shorts += fresh } else { videos += fresh }
                 if var c = cache[key] { c.videos = videos; c.shorts = shorts; c.next = next; cache[key] = c }
                 shown = isSubs ? visibleVideos.count - before : shown + fresh.count
@@ -454,7 +459,7 @@ final class PageModel: ObservableObject {
 
     func load(_ page: NativePage, store: WKWebsiteDataStore, force: Bool = false) {
         var key = page.key
-        if case .search = page { key += "|" + filter.code }
+        if case .search(let q) = page { key += "|" + filter.code; searchText = q }
         let filter = self.filter
         loadAllRun += 1; loadingAll = false
         historyQuery = ""   // a página abre sem pesquisa: a caixa também
@@ -488,8 +493,8 @@ final class PageModel: ObservableObject {
                 async let found = filter.kind == .all || filter.kind == .channels ? SearchAPI.channels(q, limit: filter.kind == .channels ? 20 : 6) : []
                 if filter.kind != .channels {
                     if let r = try? await HomeFeed.fetchList(path: filter.resultsPath(q), cookie: cookie) {
-                        v = filter.kind == .shorts ? [] : ChannelBlocklist.shared.filter(r.videos)
-                        short = filter.kind == .shorts || filter.isDefault ? r.shorts : []
+                        v = filter.kind == .shorts ? [] : ChannelBlocklist.shared.filter(r.videos, search: q)
+                        short = filter.kind == .shorts || filter.isDefault ? ChannelBlocklist.shared.filter(r.shorts, search: q) : []
                         more = r.next
                     } else { ok = false }
                 }

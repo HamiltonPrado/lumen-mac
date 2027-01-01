@@ -48,7 +48,7 @@ struct ProfilePickerView: View {
                                 .opacity(focus.index == browser.accounts.count ? 1 : 0)
                         }
                         .help(L("Outra conta Google"))
-                    Button { browser.showProfiles = false; openSettings() } label: {
+                    Button { browser.showProfiles = false; SettingsPage.accounts.showNext(); openSettings() } label: {
                         Label("Gerir contas…", systemImage: "gearshape")
                     }
                 }

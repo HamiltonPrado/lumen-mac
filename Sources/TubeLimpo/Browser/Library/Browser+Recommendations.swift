@@ -21,6 +21,25 @@ extension Browser {
     }
 }
 
+// MARK: - Esconder por palavras
+
+extension Browser {
+    /// Tira já do Início e da pesquisa; "A seguir" é calculado na altura
+    func hideWords(_ text: String) -> Bool {
+        guard ChannelBlocklist.shared.hide(words: text) else { return false }
+        home.applyBlocklist()
+        pages.applyBlocklist(page: nativePage)
+        objectWillChange.send()
+        return true
+    }
+
+    func showWord(_ w: String) {
+        ChannelBlocklist.shared.show(word: w)
+        pages.applyBlocklist(page: nil)      // a próxima pesquisa volta a pedir, já com esses vídeos
+        objectWillChange.send()
+    }
+}
+
 // MARK: - Não tenho interesse
 
 extension Browser {

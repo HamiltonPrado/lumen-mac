@@ -19,6 +19,10 @@ final class BackgroundLaunch: NSObject, ObservableObject, NSApplicationDelegate 
     /// Cria uma janela principal nova: depois de fechada, o SwiftUI deita a antiga fora e não a repõe sozinho
     var openMain: (() -> Void)?
 
+    /// Abre um link recebido de outra app; o que chegar antes de a janela existir fica à espera
+    var openText: ((String) -> Void)? { didSet { if let t = pendingText, let openText { pendingText = nil; DispatchQueue.main.async { openText(t) } } } }
+    private var pendingText: String?
+
     override init() {
         super.init()
         Self.shared = self
@@ -48,6 +52,7 @@ final class BackgroundLaunch: NSObject, ObservableObject, NSApplicationDelegate 
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.servicesProvider = self
         if hidden { hideWindowsWhenCreated(tries: 20) }
         // o macOS pode repor "sem janelas" (a janela estava fechada quando a app terminou): abre-se uma
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
@@ -71,6 +76,20 @@ final class BackgroundLaunch: NSObject, ObservableObject, NSApplicationDelegate 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         if hidden || !flag { show(); return false }
         return true
+    }
+
+    var dockMenu: (() -> NSMenu?)?
+    func applicationDockMenu(_ sender: NSApplication) -> NSMenu? { dockMenu?() }
+
+    // MARK: Serviços do macOS
+
+    /// «Abrir no Lumen», no menu Serviços das outras apps (NSServices no Info.plist).
+    /// O texto vem de fora: openDropped só aceita links do YouTube, e só navega
+    @objc func openInLumen(_ pboard: NSPasteboard, userData: String, error: AutoreleasingUnsafeMutablePointer<NSString>) {
+        guard let text = pboard.string(forType: .string) ?? pboard.string(forType: .URL) else { return }
+        TestMode.log("SERVICO texto=\(text.count)")
+        show()
+        if let openText { openText(text) } else { pendingText = text }
     }
 
     // MARK: Mostrar e esconder

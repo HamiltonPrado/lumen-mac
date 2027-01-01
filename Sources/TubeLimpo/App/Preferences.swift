@@ -25,6 +25,10 @@ enum Pref {
     static let heroStyle = "heroStyle"               // destaque do Início: large, compact, off (HeroStyle)
     static let accent = "accent"                     // cor da app: "" = a do macOS, ou RRGGBB (AccentChoice)
     static let hoverVideo = "hoverVideo"             // o vídeo começa a dar, sem som, com o rato parado no cartão
+    static let originalAudio = "originalAudio"       // o áudio original em vez da dobragem
+    static let pauseOnLock = "pauseOnLock"           // pausa ao bloquear o Mac ou fechar a tampa
+    static let pauseOnUnplug = "pauseOnUnplug"       // pausa quando os auscultadores se desligam
+    static let pipOnMinimize = "pipOnMinimize"       // imagem em imagem ao minimizar a janela
     static let videoTint = "videoTint"               // cor da miniatura no fundo da página do vídeo
     static let hideWatched = "hideWatched"           // Subscrições e canais: esconder os vídeos já vistos
     static let subGroups = "subGroups"               // grupos de canais desta pessoa (só neste Mac)

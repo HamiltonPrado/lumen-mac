@@ -165,6 +165,130 @@ extension Browser {
                 """, arguments: [:], in: f, in: .page) { res in print("PIP resultado \(res)"); fflush(stdout) }
             }
         }
+        if let dub = env["TL_TEST_DUB"] {
+            // muda para uma dobragem e volta ao original, a ver se o vídeo continua no mesmo ponto
+            func say(_ t: String) {
+                guard let f = playerFrame else { return }
+                webView.evaluateJavaScript("(() => { const p = document.getElementById('movie_player'), v = document.querySelector('video'); return p.getAudioTrack().getLanguageInfo().getName() + ' t=' + v.currentTime.toFixed(1) + ' pausado=' + v.paused + ' q=' + p.getPlaybackQuality(); })()", in: f, in: .page) { r in
+                    print("DUB \(t): \((try? r.get()) ?? "-") app=\(self.player.audioTrack) faixas=\(self.player.audioTracks.count) legendas='\(self.player.caption)'"); fflush(stdout)
+                }
+            }
+            // "lembra": escolhe a dobragem e abre o vídeo outra vez; o YouTube lembra-se da última língua
+            if dub == "lembra" {
+                switch i {
+                case 4: if let pt = player.audioTracks.first(where: { $0.id.hasPrefix("pt") }) { setAudioTrack(pt.id) }
+                case 7: say("escolhida"); openWatch(id: "aircAruvnKk", playlistId: nil)
+                case 9: openWatch(id: "0e3GPea1Tyg", playlistId: nil)
+                case 13: say("aberto outra vez, opção=\(Self.isOn(Pref.originalAudio))")
+                case 14: if let f = playerFrame {
+                    webView.evaluateJavaScript("Object.keys(localStorage).filter(k => /audio|lang|pref/i.test(k) || /pt\\.3|\"pt\"/.test(localStorage[k])).map(k => k + '=' + localStorage[k].slice(0, 160)).join(' ; ')", in: f, in: .page) { r in print("DUB guardado: \((try? r.get()) ?? "-")\nDUB fim"); fflush(stdout) } }
+                default: break
+                }
+                return
+            }
+            switch i {
+            case 5: say("ao abrir")
+            case 6, 7: if i == 6, let pt = player.audioTracks.first(where: { !$0.isOriginal && $0.id.hasPrefix("pt") }) ?? player.audioTracks.last { setAudioTrack(pt.id) }
+            case 8: say("dobragem 2 s depois")
+            case 10: say("dobragem"); if let o = player.audioTracks.first { setAudioTrack(o.id) }
+            case 12: say("original 2 s depois")
+            case 13: say("original"); print("DUB fim"); fflush(stdout)
+            default: break
+            }
+        }
+        if let mode = env["TL_TEST_FONES"] {
+            // chamado à mão: não se mexe na saída de som do Mac
+            switch i {
+            case 3: if let d = AudioOutput.current() { print("FONES saída lida pessoal=\(d.isPersonal) vigia=\(audioOutput != nil)") }
+            case 6: if mode == "audio" { audioOnly = true }
+                print("FONES antes pausado=\(player.paused)"); headphonesUnplugged()
+            case 8: print("FONES depois pausado=\(player.paused)"); headphonesUnplugged()
+            case 10: print("FONES fim"); fflush(stdout)
+            default: break
+            }
+        }
+        if env["TL_TEST_ENCHER"] != nil {
+            if env["TL_TEST_ENCHER"] == "antes" { if i == 4 { playerFullscreen = true }; controlsPing += 1; return }
+            if env["TL_TEST_ENCHER"] == "ver" { controlsPing += 1 }
+            switch i {
+            case 4: playerFullscreen = true
+            case 5: setFill(true)
+            case 9: if env["TL_TEST_ENCHER"] == "seguinte" { openWatch(id: "aircAruvnKk", playlistId: nil) }
+            case 10 where env["TL_TEST_ENCHER"] == "1", 14:
+                if let f = playerFrame { webView.evaluateJavaScript("(() => { const v = document.querySelector('video'), p = document.getElementById('movie_player'); return v.videoWidth + 'x' + v.videoHeight + ' caixa=' + p.clientWidth + 'x' + p.clientHeight + ' elem=' + v.offsetWidth + 'x' + v.offsetHeight + ' ' + v.style.transform; })()", in: f, in: .page) { r in print("ENCHER i=\(i) \((try? r.get()) ?? "-") ligado=\(self.fillScreen)"); fflush(stdout) } }
+            case 15: if env["TL_TEST_ENCHER"] == "seguinte" { playerFullscreen = false; print("ENCHER saiu ligado=\(fillScreen)") }; print("ENCHER fim"); fflush(stdout)
+            default: break
+            }
+        }
+        if env["TL_TEST_DOCK"] == "1", [2, 7].contains(i) {
+            // o menu tal como o macOS o pede, e os cliques nele (nomes contados, não escritos)
+            let m = NSApp.delegate?.applicationDockMenu?(NSApp)
+            let items = m?.items ?? []
+            print("DOCK i=\(i) linhas=\(items.count) ações=\(items.filter { $0.action != nil }.map { lightVideo == nil ? "vídeo" : $0.title })")
+            if i == 7, lightVideo == nil, let p = items.first(where: { $0.action != nil }) {
+                m?.performActionForItem(at: m!.index(of: p)); print("DOCK continuar abriu=\(lightVideo != nil)")
+            } else if i == 7, let p = items.first(where: { $0.action != nil }) {
+                let before = player.paused; m?.performActionForItem(at: m!.index(of: p))
+                print("DOCK pausa \(before)→\(player.paused)")
+                let id = lightVideo?.id
+                if let n = items.last, n !== p { m?.performActionForItem(at: m!.index(of: n)); print("DOCK seguinte mudou=\(lightVideo?.id != id)") }
+            }
+            if i == 7 { print("DOCK fim") }
+            fflush(stdout)
+        }
+        if env["TL_TEST_SERVICO"] == "1", i == 3 {
+            // como o macOS chama o Serviço, mas com uma área de transferência só deste teste
+            let pb = NSPasteboard(name: .init("lumen-testes-servico"))
+            var err: NSString = ""
+            for t in ["sem link nenhum", "vê https://youtu.be/jNQXAC9IVRw?t=7"] {
+                pb.clearContents(); pb.setString(t, forType: .string)
+                BackgroundLaunch.shared?.openInLumen(pb, userData: "", error: &err)
+                print("SERVICO aviso=\(toast ?? "-") vídeo=\(lightVideo?.id ?? "-")")
+            }
+            print("SERVICO registado=\(NSApp.servicesProvider != nil) fim"); fflush(stdout)
+        }
+        if let w = env["TL_TEST_PALAVRAS"] {
+            func count() -> String {
+                func n(_ v: [Video]) -> Int { v.filter { ChannelBlocklist.title($0.title, has: w) }.count }
+                return "pesquisa=\(n(pages.videos))/\(pages.videos.count) inicio=\(n(home.hero + home.shelves.flatMap(\.videos)))"
+            }
+            switch i {
+            case 5: print("PALAVRAS antes \(count())"); _ = hideWords(w)
+            case 6: print("PALAVRAS escondida \(count())"); pages.loadNext(store: webView.configuration.websiteDataStore)
+            case 9: print("PALAVRAS mais resultados \(count())"); showWord(w); reload()
+            case 13: print("PALAVRAS de volta \(count()) guardadas=\(ChannelBlocklist.shared.words.count) fim"); fflush(stdout)
+            default: break
+            }
+        }
+        if let mode = env["TL_TEST_AWAY"], let w = webView.window {
+            // minimiza e volta; depois bloqueia (chamado à mão: o aviso verdadeiro chegava a todas as apps)
+            func say(_ t: String) {
+                guard let f = playerFrame else { print("AWAY \(t) sem leitor"); return }
+                webView.evaluateJavaScript("(() => { const v = document.querySelector('video'); return v.webkitPresentationMode + ' pausado=' + v.paused + ' t=' + v.currentTime.toFixed(1) })()", in: f, in: .page) { r in
+                    print("AWAY \(t): \((try? r.get()) ?? "-") minimizada=\(w.isMiniaturized) auto=\(self.autoPiP) faixa=\(Self.inStrip(w)) à-espera=\(self.player.waiting)"); fflush(stdout)
+                }
+            }
+            switch i {
+            case 6: say("antes"); if mode == "musica" { audioOnly = true }
+            case 7:
+                NSApp.activate()
+                print("AWAY janela visível=\(w.isVisible) ativa=\(NSApp.isActive) minimizável=\(w.styleMask.contains(.miniaturizable)) folha=\(w.attachedSheet != nil) filhas=\(w.childWindows?.count ?? 0)"); fflush(stdout)
+                w.performMiniaturize(nil)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { say("1,5 s depois") }
+            case 10: say("minimizada")
+            case 11 where mode == "seguinte": print("AWAY passa ao seguinte"); playNext()
+            case 13 where mode == "seguinte": say("seguinte +2")
+            case 15 where mode == "seguinte": say("seguinte +4 pedido=\(pipVideo == lightVideo?.id)")
+            case 16 where mode == "seguinte": w.deminiaturize(nil); NSApp.activate(); w.makeKeyAndOrderFront(nil)
+            case 17 where mode == "seguinte": say("de volta"); print("AWAY fim"); fflush(stdout)
+            case 11: if mode == "voltar", let f = playerFrame {   // como o botão "voltar" da janelinha
+                webView.evaluateJavaScript("document.querySelector('video').webkitSetPresentationMode('inline')", in: f, in: .page)
+            } else { w.deminiaturize(nil); NSApp.activate(); w.makeKeyAndOrderFront(nil) }
+            case 14 where mode != "seguinte": say("de volta"); pauseWhenLocked()
+            case 16 where mode != "seguinte": say("bloqueado"); print("AWAY fim"); fflush(stdout)
+            default: break
+            }
+        }
         if env["TL_TEST_PIP"] == "1", i == 7 {
             if let f = playerFrame { webView.evaluateJavaScript("document.querySelector('video').webkitPresentationMode", in: f, in: .page) { r in print("PIP modo depois \(r)"); fflush(stdout) } }
         }

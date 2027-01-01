@@ -18,6 +18,8 @@ extension Browser {
     }
 
     func setCaptions(_ code: String) { player.caption = code; playerCommand("captions", nil, code) }
+    /// Outra língua (ou o original) só neste vídeo
+    func setAudioTrack(_ id: String) { player.audioTrack = id; playerCommand("audio", nil, id) }
     func goLive() {
         player.holdLive(behind: 0)
         playerCommand("live")
@@ -107,6 +109,12 @@ extension Browser {
         if let r = player.stopBoost() { playerCommand("rate", r) }
     }
     func setQuality(_ q: String) { player.quality = q; playerCommand("quality", nil, q) }
+
+    var fillAvailable: Bool { playerFullscreen && !shortsMode && !couchMode && !musicShown && !audioOnly && !isCastingYouTube }
+    func setFill(_ on: Bool) {
+        fillScreen = on; fillAsked = on
+        playerCommand("fill", on ? 1 : 0)
+    }
 
     func toggleFullscreen() {
         guard let w = webView.window else { return }

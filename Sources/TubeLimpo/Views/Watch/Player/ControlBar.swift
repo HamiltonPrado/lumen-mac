@@ -109,6 +109,12 @@ struct ControlBar: View {
                             withAnimation(.smooth(duration: 0.3)) { theaterOn.toggle() }
                         }
                     }
+                    if browser.fillAvailable {
+                        IconButton(symbol: browser.fillScreen ? "rectangle.arrowtriangle.2.inward" : "rectangle.arrowtriangle.2.outward",
+                                   label: browser.fillScreen ? L("Mostrar a imagem inteira") : L("Encher o ecrã"), shortcut: "Z") {
+                            browser.setFill(!browser.fillScreen)
+                        }
+                    }
                     IconButton(symbol: "pip.enter", label: "Imagem em imagem", shortcut: nil) { browser.pictureInPicture() }
                     IconButton(symbol: browser.playerFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
                                label: browser.playerFullscreen ? L("Sair do ecrã inteiro") : L("Ecrã inteiro"), shortcut: "F") {
