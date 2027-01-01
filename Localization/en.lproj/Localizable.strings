@@ -850,3 +850,6 @@
 "Para a esquerda" = "Left";
 "Para a direita" = "Right";
 "OK" = "OK";
+"A versão %@ ainda não está assinada" = "Version %@ is not signed yet";
+"A assinatura da versão nova não é a do Lumen. Não foi instalada." = "The new version's signature isn't Lumen's. It was not installed.";
+"Capítulos" = "Chapters";

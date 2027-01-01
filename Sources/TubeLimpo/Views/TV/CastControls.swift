@@ -50,8 +50,15 @@ struct CastProgress: View {
                     ZStack(alignment: .leading) {
                         Capsule().fill(.primary.opacity(0.18))
                         Capsule().fill(.primary).frame(width: total > 0 ? w * min(1, now / total) : 0)
+                        // partes a saltar, nas mesmas cores do leitor do Mac
+                        ForEach(total > 0 ? link.segments.filter { $0.category.enabled && $0.start < total } : []) { s in
+                            Rectangle().fill(s.category.color.opacity(0.85))
+                                .frame(width: max(2, w * (min(s.end, total) - s.start) / total))
+                                .offset(x: w * s.start / total)
+                        }
                     }
                     .frame(height: slim ? 3 : 5)
+                    .clipShape(Capsule())
                     .frame(maxHeight: .infinity)
                     .contentShape(Rectangle())
                     .gesture(DragGesture(minimumDistance: 0)

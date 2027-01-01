@@ -16,10 +16,7 @@ extension Browser {
     /// Chamado a cada atualização do leitor (≈4×/s): dentro de uma parte ligada, salta para o fim dela.
     func skipSegmentIfNeeded() {
         guard !player.segments.isEmpty, !player.live, !player.scrubbing, !player.paused, player.duration > 0 else { return }
-        let t = player.time
-        guard let s = player.segments.first(where: {
-            t >= $0.start && t < $0.end - 0.4 && !skippedSegments.contains($0.id) && $0.category.enabled
-        }) else { return }
+        guard let s = SponsorBlock.toSkip(at: player.time, in: player.segments, skipped: skippedSegments) else { return }
         skippedSegments.insert(s.id)
         seek(to: min(s.end, player.duration))
         showToast(L("%@ saltado", String(describing: s.category.short)))

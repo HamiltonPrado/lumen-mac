@@ -123,7 +123,7 @@ Os links só navegam: nenhum mexe na conta.
 | `./build-app.sh --tests` | Compila a `LumenTests.app`, com os testes automáticos (`TL_TEST_*`) |
 | `./build-app.sh --dmg` | Também cria o instalador `.dmg` para as Releases |
 | `./test.sh` | Testa a leitura dos dados do YouTube com respostas reais guardadas |
-| `git tag v3.8 && git push origin v3.8` | Lança a versão: o GitHub compila, publica e atualiza o Homebrew ([como](release-notes/README.md)) |
+| `git tag v3.8 && git push origin v3.8` | Lança a versão: o GitHub compila-a e, depois de assinada, atualiza o Homebrew ([como](release-notes/README.md)) |
 
 A organização do código, as regras a ter em conta e a lista de testes estão em [ARCHITECTURE.md](ARCHITECTURE.md).
 

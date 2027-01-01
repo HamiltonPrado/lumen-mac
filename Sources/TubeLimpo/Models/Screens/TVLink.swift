@@ -10,9 +10,11 @@ final class TVLink: ObservableObject {
     @Published var connecting: String?            // id da TV a que se está a ligar
     @Published var state = TVState()              // o que a TV diz que está a fazer
     @Published var video: Video? {                // o vídeo que está na TV (mesmo com outra página aberta no Mac)
-        didSet { if oldValue?.id != video?.id { tracks = nil; state.caption = nil; state.audioTrack = "" } }
+        didSet { if oldValue?.id != video?.id { tracks = nil; state.caption = nil; state.audioTrack = ""; segments = []; segmentsFor = nil; skipped = [] } }
     }
     @Published var tracks: VideoTracks?           // legendas e áudio que esse vídeo tem (lidos ao abrir o comando)
+    @Published var segments: [SponsorBlock.Segment] = []
+    @Published var sleepLabel: String?            // o que falta do temporizador: muda de minuto a minuto
     @Published var pad = false                    // setas do comando à vista
     @Published var silent = false                 // ligado, mas a TV não dá sinal
     @Published var online: [String: Bool] = [:]   // screenId → ligada?
@@ -33,5 +35,10 @@ final class TVLink: ObservableObject {
     var volumeBeforeMute: Int?
     var tokens: [String: String] = [:]            // screenId → loungeToken
     var lastScan: Date?
+    var segmentsFor: String?                      // vídeo de que já se pediram as partes a saltar
+    var skipped: Set<String> = []                 // saltadas uma vez: quem volta atrás quer ver
+    var watchTask: Task<Void, Never>?             // segue o tempo da TV (Browser+CastWatch)
+    var activity: TVActivity?
+    let keys = TVMediaKeys()
     var timeTask: Task<Void, Never>?              // conta o tempo visto na TV
 }

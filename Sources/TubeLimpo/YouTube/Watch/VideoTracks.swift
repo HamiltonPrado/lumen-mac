@@ -1,16 +1,21 @@
 import Foundation
 
-/// Legendas e faixas de áudio de um vídeo, lidas da página dele: a TV não diz quais tem.
+/// Legendas, faixas de áudio e capítulos de um vídeo, lidos da página dele: a TV não diz quais tem.
 struct VideoTracks: Sendable {
     struct Caption: Identifiable, Hashable, Sendable {
         let id: String, code: String, kind: String, name: String, trackName: String
     }
     var captions: [Caption] = []
     var audio: [PlayerState.AudioTrack] = []
+    var chapters: [WatchInfo.Chapter] = []
 
     static func load(_ videoId: String) async -> VideoTracks? {
         guard let html = try? await CommentsAPI.watchHTML(videoId: videoId) else { return nil }
-        return await Task.detached(priority: .userInitiated) { parse(html) }.value
+        return await Task.detached(priority: .userInitiated) {
+            var t = parse(html)
+            t?.chapters = CommentsAPI.parseWatchPage(html, videoId: videoId).info.chapters
+            return t
+        }.value
     }
 
     static func parse(_ html: String) -> VideoTracks? {

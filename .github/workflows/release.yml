@@ -1,6 +1,7 @@
 # Lançar uma versão: git tag v3.8 && git push origin v3.8
-# Testa, compila o DMG universal (Apple Silicon e Intel) com a versão da tag e publica-o nas Releases.
-# As notas vêm de release-notes/<tag>.md (ver release-notes/README.md). O Homebrew atualiza-se sozinho.
+# Testa, compila o DMG universal (Apple Silicon e Intel) com a versão da tag e deixa-o nas Releases.
+# As notas vêm de release-notes/<tag>.md (ver release-notes/README.md).
+# Fica em rascunho: só sai depois de assinada no Mac de quem publica, com ./tools/publish-release.sh <tag>. O Homebrew atualiza-se sozinho.
 name: Lançar versão
 
 on:
@@ -49,7 +50,7 @@ jobs:
             echo "Ensaio: não publico. DMG $(du -h "$DMG" | cut -f1), sha256 $(shasum -a 256 "$DMG" | cut -d' ' -f1)"
             exit 0
           fi
-          gh release create "$TAG" "$DMG" --title "Lumen ${TAG#v}" "${NOTES[@]}" --latest
+          gh release create "$TAG" "$DMG" --title "Lumen ${TAG#v}" "${NOTES[@]}" --draft --verify-tag
 
       - name: Guardar o DMG (ensaio)
         if: env.DRY_RUN == 'true'

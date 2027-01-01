@@ -28,11 +28,11 @@ extension Browser {
             fflush(stdout)
         }
         if env["TL_TEST_UPDATEDL"] == "1", i == 2 {
-            // descarrega e prepara a 3.1 do GitHub, como na atualização (sem trocar a app instalada)
+            // descarrega, confirma a assinatura e prepara um DMG servido neste Mac (sem trocar a app instalada)
             Task {
-                let u = URL(string: "https://github.com/HamiltonPrado/lumen-mac/releases/download/v3.1/Lumen-3.1.dmg")!
+                guard let u = TestMode.value("UPDATEURL").flatMap(URL.init(string:)), u.host() == "127.0.0.1", let version = TestMode.value("UPDATEVERSION") else { return }
                 do {
-                    let staged = try await UpdateChecker.download(u, expecting: "3.1") { print("UPDATE passo: \($0)") }
+                    let staged = try await UpdateChecker.download(u, signature: u.appendingPathExtension("sig"), expecting: version) { print("UPDATE passo: \($0)") }
                     let v = NSDictionary(contentsOf: staged.appendingPathComponent("Contents/Info.plist"))?["CFBundleShortVersionString"] ?? "?"
                     let q = (try? UpdateChecker.run("/usr/bin/xattr", ["-p", "com.apple.quarantine", staged.path])) ?? "sem quarentena"
                     print("UPDATE preparada: \(staged.lastPathComponent) versão \(v) · \(q.isEmpty ? "sem quarentena" : q)")

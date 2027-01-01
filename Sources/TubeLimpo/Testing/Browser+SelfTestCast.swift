@@ -1,4 +1,5 @@
 #if LUMEN_TESTS
+import MediaPlayer
 import AppKit
 import SwiftUI
 import WebKit
@@ -29,6 +30,7 @@ extension Browser {
         }
         if env["TL_TEST_CASTSIM"] == "1", TestMode.value("LOUNGE") != nil { castSimSteps(i) }
         if env["TL_TEST_COMANDOS"] == "1", TestMode.value("LOUNGE") != nil, i == 2 { remoteCommandsTest() }
+        if env["TL_TEST_TVWATCH"] == "1", TestMode.value("LOUNGE") != nil, i == 2 { tvWatchTest() }
         if let mode = env["TL_TEST_COMANDO"], TestMode.value("LOUNGE") != nil { remoteSteps(i, mode) }
         if env["TL_TEST_GCAST"] == "1", i == 1 {
             // Google Cast: só ouve a rede; de aparelhos verdadeiros mostra só quantos são
@@ -67,6 +69,37 @@ extension Browser {
                 if self.savedTVs.isEmpty { print("SAVEDTV nenhuma") }
                 fflush(stdout)
             }
+        }
+    }
+
+    /// Patrocínios, temporizador, capítulos e teclas multimédia com a TV simulada a tocar uma lista de dois vídeos
+    private func tvWatchTest() {
+        func wait(_ s: Double) async { try? await Task.sleep(for: .seconds(s)) }
+        func say(_ ok: Bool, _ s: String) { print("TVWATCH \(ok ? "✓" : "✗") \(s) · \(tv.state.status) \(tv.video?.id ?? "-") t=\(Int(castTime))"); fflush(stdout) }
+        Task { @MainActor in
+            castTo(CastScreen(name: "TV da sala", screenId: "sim", appURL: nil), remoteOnly: true); await wait(5)
+            let first = tv.video?.id
+            say(tv.segmentsFor == first && !tv.segments.isEmpty, "partes pedidas ao SponsorBlock: \(tv.segments.count)")
+            tv.segments = [.init(id: "teste", category: .sponsor, start: 30, end: 40)]
+            castSeek(to: 28); await wait(4); say(castTime >= 40 && castTime < 46, "patrocínio saltado")
+            castSeek(to: 32); await wait(2); say(castTime < 38, "voltar atrás: não salta outra vez")
+            tv.segments = [.init(id: "intro", category: .intro, start: 33, end: 50)]
+            await wait(2); say(castTime < 42, "categoria desligada: não salta")
+            await loadTVTracks(); say(true, "capítulos: \(tv.tracks?.chapters.count ?? -1)")
+            setSleepTimer(minutes: nil); await wait(0.7); say(tv.activity?.timer == true && tv.sleepLabel != nil, "temporizador: o Mac não adormece")
+            castSeek(to: 55); await wait(7); say(tv.state.paused && tv.video?.id == first && !sleepAtEndOfVideo, "fim do vídeo: parou sem passar ao seguinte da lista")
+            await wait(0.7); say(tv.activity?.timer == false, "temporizador desligado: já pode adormecer")
+            castSeek(to: 5); tvMediaKey(.toggle); await wait(2); say(!tv.state.paused, "tecla ⏯: reproduzir")
+            sleepTimerEnd = Date().addingTimeInterval(1); await wait(3); say(tv.state.paused, "à hora marcada: pausa")
+            tvMediaKey(.pause); await wait(1); say(tv.state.paused, "pausa em pausa: nada")
+            tvMediaKey(.play); await wait(2); say(!tv.state.paused, "tecla de reproduzir")
+            if TestMode.flag("MEDIAKEYS") {
+                let c = MPNowPlayingInfoCenter.default()
+                say(c.playbackState == .playing && c.nowPlayingInfo?[MPMediaItemPropertyTitle] != nil, "anunciado ao macOS")
+            }
+            tvMediaKey(.next); await wait(3); say(tv.video?.id != first, "tecla ⏭")
+            leaveTV(); await wait(1); say(tv.watchTask == nil && tv.activity == nil && MPNowPlayingInfoCenter.default().nowPlayingInfo == nil, "ao largar a TV fica tudo limpo")
+            print("TVWATCH fim"); fflush(stdout)
         }
     }
 

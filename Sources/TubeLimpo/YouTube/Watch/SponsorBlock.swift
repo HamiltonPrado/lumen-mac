@@ -58,6 +58,11 @@ enum SponsorBlock {
         }
     }
 
+    /// A parte ligada nas Definições em que se está neste tempo e que ainda não se saltou
+    static func toSkip(at t: Double, in segments: [Segment], skipped: Set<String>) -> Segment? {
+        segments.first { t >= $0.start && t < $0.end - 0.4 && !skipped.contains($0.id) && $0.category.enabled }
+    }
+
     static func segments(videoId: String) async -> [Segment] {
         let prefix = SHA256.hash(data: Data(videoId.utf8)).map { String(format: "%02x", $0) }.joined().prefix(4)
         var c = URLComponents(string: "https://sponsor.ajay.app/api/skipSegments/\(prefix)")!

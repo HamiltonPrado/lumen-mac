@@ -6,7 +6,12 @@ Para lançar uma versão:
 2. Criar e enviar a tag: `git tag v3.8 && git push origin v3.8`.
 
 O GitHub (`.github/workflows/release.yml`) corre os testes, compila o `Lumen-3.8.dmg` universal com essa versão,
-publica a versão com estas notas e, dentro de uma hora, o tap do Homebrew (`HamiltonPrado/homebrew-lumen`)
+deixa a versão em rascunho com estas notas.
+
+3. Assinar e publicar: `./tools/publish-release.sh v3.8`. A chave está no Porta-chaves do Mac de quem publica
+   (`tools/sign-update.swift`); sem a assinatura, o Lumen não oferece a atualização.
+
+Depois, dentro de uma hora, o tap do Homebrew (`HamiltonPrado/homebrew-lumen`)
 atualiza-se sozinho. Sem ficheiro de notas, o GitHub gera-as a partir dos commits.
 
 ## Formato

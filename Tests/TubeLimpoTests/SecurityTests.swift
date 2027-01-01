@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import Testing
 @testable import TubeLimpo
@@ -102,6 +103,26 @@ struct SecurityTests {
                     "https://evil.com/HamiltonPrado/lumen-mac/releases/download/x.dmg"] {
             #expect(!UpdateChecker.isFromRepo(URL(string: bad)!, under: "/releases/download/"), "\(bad)")
         }
+    }
+
+    @Test("Atualizações só com a assinatura do Lumen")
+    func signedUpdates() throws {
+        let mine = Curve25519.Signing.PrivateKey(), other = Curve25519.Signing.PrivateKey()
+        let pub = mine.publicKey.rawRepresentation.base64EncodedString(), file = Data("dmg".utf8)
+        func sig(_ k: Curve25519.Signing.PrivateKey) throws -> Data { Data((try k.signature(for: file).base64EncodedString() + "\n").utf8) }
+        #expect(UpdateChecker.isSigned(file, signature: try sig(mine), key: pub))
+        #expect(!UpdateChecker.isSigned(Data("dmG".utf8), signature: try sig(mine), key: pub))
+        #expect(!UpdateChecker.isSigned(file, signature: try sig(other), key: pub))
+        for bad in ["", "não é base64", "AAAA"] { #expect(!UpdateChecker.isSigned(file, signature: Data(bad.utf8), key: pub)) }
+        // a chave que vai na app é válida, e não aceita a de outros
+        #expect(Data(base64Encoded: UpdateChecker.publicKey)?.count == 32)
+        #expect(!UpdateChecker.isSigned(file, signature: try sig(mine)))
+        // um DMG sem .sig não serve; o .sig não passa por DMG
+        let url = "https://github.com/HamiltonPrado/lumen-mac/releases/download/v9/Lumen-9.dmg"
+        let assets: [[String: Any]] = [["name": "Lumen-9.dmg.sig", "browser_download_url": url + ".sig"], ["name": "Lumen-9.dmg", "browser_download_url": url]]
+        #expect(UpdateChecker.asset(".dmg", in: assets)?.absoluteString == url)
+        #expect(UpdateChecker.asset(".dmg.sig", in: assets)?.absoluteString == url + ".sig")
+        #expect(UpdateChecker.asset(".dmg.sig", in: [assets[1]]) == nil)
     }
 }
 

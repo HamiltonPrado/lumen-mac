@@ -213,7 +213,7 @@ final class Browser: NSObject, ObservableObject {
     @Published var showTVRemote = false           // painel do botão da TV, na barra
     @Published var showVideoSettings = false      // painel ⚙︎ do leitor
     let tv = TVLink()                             // TVs encontradas e o que a TV diz; observado à parte
-    @Published var castingTo: CastScreen? { didSet { countTVTime(castingTo != nil) } }
+    @Published var castingTo: CastScreen? { didSet { countTVTime(castingTo != nil); watchTV(castingTo != nil) } }
 
     // MARK: - Conta, sessão e biblioteca
 
