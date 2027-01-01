@@ -280,7 +280,7 @@ extension Browser {
         castEndedId = v.id
         if sleepStopsAtEnd() { Task { await castSession?.send("pause") }; return }
         let rest = castQueue.drop { $0.id != v.id }.dropFirst()
-        if rest.isEmpty || !userQueue.isEmpty, continuesAutomatically { castNext() }
+        if rest.isEmpty || !userQueue.isEmpty, continuesAutomatically { castNext(asked: false) }
     }
 
     private func castLost(key: UUID) {
@@ -348,16 +348,27 @@ extension Browser {
 
     func castSeek(by d: Double) { castSeek(to: castTime + d) }
 
-    func castNext() {
+    /// `asked`: alguém carregou em Seguinte. Sem lista nossa, passa-se ao seguinte da própria TV
+    /// (no fim de um vídeo não: ela já avança sozinha e saltava dois).
+    func castNext(asked: Bool = true) {
         if let cur = lightVideo {
             if let n = upNext(excluding: cur.id).first { open(n, keepPlace: true) }
         } else if let n = userQueue.first ?? castQueue.drop(while: { $0.id != castVideo?.id }).dropFirst().first {
             castPlay(n, at: 0)
+        } else if asked, castState.hasNext {
+            Task { await castSession?.send("next") }
         }
     }
 
+    /// Anterior: depois dos 5 s recomeça; antes disso, volta ao anterior (do Mac ou da lista da TV)
+    func castPrevious() {
+        if lightVideo == nil, castTime <= 5, castState.hasPrevious { Task { await castSession?.send("previous") } }
+        else { playPrevious() }
+    }
+
     var castHasNext: Bool {
-        lightVideo != nil ? nextVideo != nil : !userQueue.isEmpty || castQueue.drop { $0.id != castVideo?.id }.count > 1
+        lightVideo != nil ? nextVideo != nil
+            : !userQueue.isEmpty || castQueue.drop { $0.id != castVideo?.id }.count > 1 || castState.hasNext
     }
 
     /// Volume da TV (0…100). Ao arrastar, juntam-se os valores (e a sessão só manda o último que estiver à espera).

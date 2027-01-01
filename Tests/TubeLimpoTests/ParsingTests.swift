@@ -902,6 +902,7 @@ struct CastTests {
         s.apply(m("onStateChange", ["currentTime": "99.5", "duration": "100", "state": "0"]), now: t0)
         #expect(s.status == .stopped && !s.canSkipAd)
         s.apply(m("onVolumeChanged", ["volume": "35", "muted": "false"])); #expect(s.volume == 35)
+        s.apply(m("onHasPreviousNextChanged", ["hasPrevious": "false", "hasNext": "true"])); #expect(s.hasNext && !s.hasPrevious)
         s.apply(m("onVolumeChanged", ["volume": "35", "muted": "true"])); #expect(s.volume == 0)
         s.apply(m("nowPlaying", [:]), now: t0); #expect(s.videoId == nil && s.status == .stopped)
         s.apply(m("onStateChange", ["currentTime": "nan", "duration": "inf", "state": "1"]), now: t0)

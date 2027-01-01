@@ -28,6 +28,7 @@ extension Browser {
             if i == 8 { showCastPanel = false; testScrubHover = nil; castingTo = CastScreen(name: "TV da sala", screenId: "teste", appURL: nil) }
         }
         if env["TL_TEST_CASTSIM"] == "1", TestMode.value("LOUNGE") != nil { castSimSteps(i) }
+        if let mode = env["TL_TEST_COMANDO"], TestMode.value("LOUNGE") != nil { remoteSteps(i, mode) }
         if env["TL_TEST_GCAST"] == "1", i == 1 {
             // Google Cast: só ouve a rede; de aparelhos verdadeiros mostra só quantos são
             Task { @MainActor in
@@ -65,6 +66,37 @@ extension Browser {
                 if self.savedTVs.isEmpty { print("SAVEDTV nenhuma") }
                 fflush(stdout)
             }
+        }
+    }
+
+    /// Botão da TV sem vídeo aberto (fake-tv.py já a tocar uma lista). Não procura na rede: só se vê a TV simulada.
+    private func remoteSteps(_ i: Int, _ mode: String) {
+        func say(_ s: String) {
+            print("COMANDO \(i) \(s): \(castState.status) vídeo=\(castVideo?.id ?? "-") título=\(castVideo?.title.isEmpty == false) t=\(Int(castTime)) vol=\(castState.volume ?? -1) seguinte=\(castHasNext) mac=\(lightVideo?.id ?? "-") painel=\(showTVRemote) ligado=\(castingTo != nil)")
+            fflush(stdout)
+        }
+        switch i {
+        case 2:
+            castTargets = [CastScreen(name: "TV da sala", screenId: "sim", appURL: nil)]; castOnline["sim"] = true
+            lastTVScan = Date(); showTVRemote = true
+        case 4 where mode != "lista": castTo(castTargets[0], remoteOnly: lightVideo == nil)
+        case 7 where mode != "lista": say("ligado")
+        case 6 where mode != "1", 9 where mode != "1":
+            say("aspeto")
+            if let v = NSApp.windows.first(where: { $0.isVisible && String(describing: type(of: $0)).contains("Popover") })?.contentView,
+               let shot = TestMode.value("CAST_SHOT"), let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) {
+                v.cacheDisplay(in: v.bounds, to: rep)   // desenhado para imagem: não precisa da janela à frente
+                try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: shot))
+            }
+            print("COMANDO fim\(i)"); fflush(stdout)
+        case 8 where mode == "1": castNext()
+        case 8: showTVRemote = true   // fecha-se ao perder o foco, como qualquer painel
+        case 10 where mode == "1": say("seguinte"); castTogglePlay()
+        case 11 where mode == "1": say("pausa"); castTogglePlay(); castSeek(to: 2); castSetVolume(25)
+        case 12 where mode == "1": castSeek(to: 0); castPrevious()
+        case 14 where mode == "1": say("anterior"); leaveTV()
+        case 15 where mode == "1": say("desligado")
+        default: break
         }
     }
 

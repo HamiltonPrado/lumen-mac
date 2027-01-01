@@ -61,6 +61,8 @@ struct TVState {
     var duration = 0.0
     var volume: Int?            // 0…100; nil = a TV ainda não disse
     var canSkipAd = false
+    var hasNext = false         // a lista da própria TV tem seguinte / anterior
+    var hasPrevious = false
     var closed = false          // a app do YouTube fechou-se na TV
     private(set) var updated = Date()
 
@@ -105,6 +107,8 @@ struct TVState {
             canSkipAd = flag("isSkipEnabled") || flag("isSkippable")
         case "onVolumeChanged":
             if let v = number("volume") { volume = flag("muted") ? 0 : Int(min(100, max(0, v))) }
+        case "onHasPreviousNextChanged":
+            hasNext = flag("hasNext"); hasPrevious = flag("hasPrevious")
         case "loungeScreenDisconnected":
             closed = true
         default: break

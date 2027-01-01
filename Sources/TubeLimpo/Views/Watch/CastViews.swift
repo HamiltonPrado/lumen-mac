@@ -15,7 +15,7 @@ struct CastPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("Ver na TV").font(.system(size: 17, weight: .semibold))
+            Text(browser.lightVideo == nil ? L("Ligar à TV") : L("Ver na TV")).font(.system(size: 17, weight: .semibold))
 
             if let tv = browser.castingTo {
                 VStack(spacing: 8) {
@@ -31,17 +31,19 @@ struct CastPanel: View {
                 .background(Color.fieldFill, in: .rect(cornerRadius: 10))
             }
 
-            // AirPlay: o Mac manda o vídeo (Apple TV e muitas Smart TVs)
-            Button {
-                browser.showCastPanel = false
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { browser.showAirPlayPicker() }
-            } label: {
-                row(symbol: "airplay.video", title: player.airplayActive ? L("AirPlay (ligado)") : L("AirPlay"))
-            }
-            .buttonStyle(.plain)
-            .disabled(!player.airplayAvailable && !player.airplayActive)
+            // AirPlay: o Mac manda o vídeo (Apple TV e muitas Smart TVs); sem vídeo aberto não há o que mandar
+            if browser.lightVideo != nil {
+                Button {
+                    browser.showCastPanel = false; browser.showTVRemote = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { browser.showAirPlayPicker() }
+                } label: {
+                    row(symbol: "airplay.video", title: player.airplayActive ? L("AirPlay (ligado)") : L("AirPlay"))
+                }
+                .buttonStyle(.plain)
+                .disabled(!player.airplayAvailable && !player.airplayActive)
 
-            Divider()
+                Divider()
+            }
 
             HStack {
                 Text("YouTube na TV").font(.system(size: 13, weight: .semibold))
@@ -72,7 +74,7 @@ struct CastPanel: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             ForEach(browser.castTargets) { tv in
-                Button { browser.castTo(tv) } label: {
+                Button { browser.castTo(tv, remoteOnly: browser.lightVideo == nil) } label: {
                     HStack {
                         row(symbol: browser.castingTo?.id == tv.id ? "tv.fill" : "tv", title: tv.name,
                             detail: detail(tv))

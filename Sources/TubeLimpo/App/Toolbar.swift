@@ -53,6 +53,8 @@ struct Toolbar: ToolbarContent {
             .help("Explorar: Música, Jogos, Notícias, Desporto")
         }
 
+        ToolbarItem(placement: .principal) { TVButton() }
+
         // A conta: a foto de perfil abre um menu curto (contas, televisão, proteção e definições)
         ToolbarItem(placement: .primaryAction) {
           HStack(spacing: 0) {
@@ -87,7 +89,7 @@ struct Toolbar: ToolbarContent {
                 Section {
                     if browser.castingTo != nil {
                         menuButton("Desligar da televisão", "tv.slash") { browser.leaveTV() }
-                    } else if let tv = browser.lastTV {
+                    } else if browser.lightVideo != nil, let tv = browser.lastTV {   // com um vídeo aberto, o botão da TV envia-o; isto só liga o comando
                         menuButton("Comandar a televisão", "appletvremote.gen4") { browser.castTo(tv, remoteOnly: true) }
                     }
                     // a proteção deixou de ter botão na barra: o estado fica aqui e o painel abre a partir da foto

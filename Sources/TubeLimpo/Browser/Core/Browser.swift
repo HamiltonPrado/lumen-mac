@@ -210,6 +210,7 @@ final class Browser: NSObject, ObservableObject {
     // MARK: - Ver na TV (YouTube da TV)
 
     @Published var showCastPanel = false
+    @Published var showTVRemote = false           // painel do botão da TV, na barra
     @Published var showVideoSettings = false      // painel ⚙︎ do leitor
     @Published var castTargets: [CastScreen] = []
     @Published var scanningTV = false

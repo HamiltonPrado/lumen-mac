@@ -4,7 +4,7 @@
   python3 Tests/fake-tv.py 8899
   TL_TEST_LOUNGE=http://127.0.0.1:8899/api/lounge  (na app de testes)
 
-/tv?cmd=pause|play|video&id=…|ad|close|expire  faz o que alguém faria na própria TV; /tv?cmd=state mostra o estado.
+/tv?cmd=pause|play|video&id=a,b|ad|close|expire  faz o que alguém faria na própria TV; /tv?cmd=state mostra o estado.
 """
 import json, sys, threading, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -40,8 +40,13 @@ def set_state(state, pos=None):
     emit("onStateChange", info())
 
 
+def around():
+    return dict(hasPrevious=str(tv["index"] > 0).lower(), hasNext=str(tv["index"] + 1 < len(tv["ids"])).lower())
+
+
 def start(pos=0.0):
     tv.update(pos=pos, at=time.time(), state=3)
+    emit("onHasPreviousNextChanged", around())
     emit("nowPlaying", dict(info(), videoId=video()))
     threading.Timer(0.4, lambda: locked(lambda: set_state(1))).start()
 
@@ -72,6 +77,9 @@ def command(name, a):
     elif name == "play": set_state(1)
     elif name == "seekTo": set_state(tv["state"], float(a["newTime"]))
     elif name == "skipAd": set_state(1)
+    elif name in ("next", "previous"):
+        tv["index"] = max(0, min(len(tv["ids"]) - 1, tv["index"] + (1 if name == "next" else -1)))
+        start()
     elif name == "setVolume":
         tv["volume"] = int(a["volume"])
         emit("onVolumeChanged", dict(volume=str(tv["volume"]), muted="false"))
@@ -100,7 +108,8 @@ class H(BaseHTTPRequestHandler):
             if "SID" not in q:
                 session["rid"] = int(q["RID"]); session["n"] += 1; session["sid"] = f"sid{session['n']}"; log.append("connect")
                 base = [(0, "c", session["sid"]), (1, "S", "g1"), (2, "loungeStatus", dict(devices="[]"))]
-                if tv["ids"]: base.append((3, "nowPlaying", dict(info(), videoId=video())))
+                base.append((3, "nowPlaying", dict(info(), videoId=video()) if tv["ids"] else {}))
+                base.append((5, "onHasPreviousNextChanged", around()))
                 base.append((4, "onVolumeChanged", dict(volume=str(tv["volume"]), muted="false")))
                 del events[:]
                 return self.reply(200, frame(base), "text/plain")
@@ -122,7 +131,7 @@ class H(BaseHTTPRequestHandler):
                 c = q.get("cmd")
                 if c == "pause": set_state(2)
                 elif c == "play": set_state(1)
-                elif c == "video": tv.update(ids=[q["id"]], index=0); start()
+                elif c == "video": tv.update(ids=q["id"].split(","), index=0); start()
                 elif c == "ad": set_state(1081); emit("adPlaying", dict(isSkipEnabled="true", currentTime="1", duration="15"))
                 elif c == "close": emit("loungeScreenDisconnected", dict(reason="disconnectedByUserScreenInitiated"))
                 elif c == "expire": session["sid"] = None; lock.notify_all()
