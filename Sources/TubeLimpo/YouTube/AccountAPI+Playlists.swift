@@ -57,36 +57,35 @@ extension AccountAPI {
         return out
     }
 
+    /// Manda as alterações à playlist; verdadeiro só se o YouTube as confirmar
+    @MainActor
+    private static func editPlaylist(_ id: String, _ actions: [[String: Any]], store: WKWebsiteDataStore) async -> Bool {
+        guard let data = try? await HomeFeed.signedPOST("browse/edit_playlist", body: ["playlistId": id, "actions": actions], store: store),
+              let s = String(data: data, encoding: .utf8) else { return false }
+        return s.contains("STATUS_SUCCEEDED")
+    }
+
     /// Junta ou tira o vídeo de uma playlist (inclui "Ver mais tarde", que é a playlist WL).
     @MainActor
     static func setInPlaylist(_ on: Bool, playlistId: String, videoId: String, store: WKWebsiteDataStore) async -> Bool {
         let action: [String: Any] = on
             ? ["action": "ACTION_ADD_VIDEO", "addedVideoId": videoId]
             : ["action": "ACTION_REMOVE_VIDEO_BY_VIDEO_ID", "removedVideoId": videoId]
-        guard let data = try? await HomeFeed.signedPOST("browse/edit_playlist",
-                                                        body: ["playlistId": playlistId, "actions": [action]], store: store),
-              let s = String(data: data, encoding: .utf8) else { return false }
-        return s.contains("STATUS_SUCCEEDED")
+        return await editPlaylist(playlistId, [action], store: store)
     }
 
     /// Junta vários vídeos de uma vez, pela ordem dada
     @MainActor
     static func addToPlaylist(_ playlistId: String, videoIds: [String], store: WKWebsiteDataStore) async -> Bool {
         let actions = videoIds.map { ["action": "ACTION_ADD_VIDEO", "addedVideoId": $0] }
-        guard let data = try? await HomeFeed.signedPOST("browse/edit_playlist",
-                                                        body: ["playlistId": playlistId, "actions": actions], store: store),
-              let s = String(data: data, encoding: .utf8) else { return false }
-        return s.contains("STATUS_SUCCEEDED")
+        return await editPlaylist(playlistId, actions, store: store)
     }
 
     /// Tira vários vídeos de uma vez
     @MainActor
     static func removeFromPlaylist(_ playlistId: String, videoIds: [String], store: WKWebsiteDataStore) async -> Bool {
         let actions = videoIds.map { ["action": "ACTION_REMOVE_VIDEO_BY_VIDEO_ID", "removedVideoId": $0] }
-        guard let data = try? await HomeFeed.signedPOST("browse/edit_playlist",
-                                                        body: ["playlistId": playlistId, "actions": actions], store: store),
-              let s = String(data: data, encoding: .utf8) else { return false }
-        return s.contains("STATUS_SUCCEEDED")
+        return await editPlaylist(playlistId, actions, store: store)
     }
 
     /// Muda a ordem: põe o vídeo (setVideoId) logo a seguir a `after` (nil = para o topo)
@@ -94,10 +93,7 @@ extension AccountAPI {
     static func moveInPlaylist(_ playlistId: String, setVideoId: String, after: String?, store: WKWebsiteDataStore) async -> Bool {
         var action: [String: Any] = ["action": "ACTION_MOVE_VIDEO_AFTER", "setVideoId": setVideoId]
         if let after { action["movedSetVideoIdPredecessor"] = after }
-        guard let data = try? await HomeFeed.signedPOST("browse/edit_playlist",
-                                                        body: ["playlistId": playlistId, "actions": [action]], store: store),
-              let s = String(data: data, encoding: .utf8) else { return false }
-        return s.contains("STATUS_SUCCEEDED")
+        return await editPlaylist(playlistId, [action], store: store)
     }
 
     /// Cria uma playlist já com os vídeos. Devolve o id novo.

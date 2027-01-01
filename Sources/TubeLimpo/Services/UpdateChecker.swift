@@ -70,11 +70,6 @@ final class UpdateChecker: ObservableObject {
         available = nil
     }
 
-    func openRelease() {
-        if let u = available?.url { NSWorkspace.shared.open(u) }
-        available = nil
-    }
-
     // MARK: - Atualizar com um clique
 
     /// Descarrega o .dmg, confirma que é o Lumen certo, troca a app e reabre-a.
@@ -113,7 +108,7 @@ final class UpdateChecker: ObservableObject {
         try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
         let mount = work.appendingPathComponent("disco")
         try run("/usr/bin/hdiutil", ["attach", file.path, "-nobrowse", "-noautoopen", "-readonly", "-mountpoint", mount.path])
-        defer { try? run("/usr/bin/hdiutil", ["detach", mount.path, "-force"]) }
+        defer { _ = try? run("/usr/bin/hdiutil", ["detach", mount.path, "-force"]) }
         let app = mount.appendingPathComponent("Lumen.app")
         guard let info = NSDictionary(contentsOf: app.appendingPathComponent("Contents/Info.plist")),
               info["CFBundleIdentifier"] as? String == Bundle.main.bundleIdentifier else {

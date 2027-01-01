@@ -175,9 +175,7 @@ extension Browser {
             tv.state = TVState()
             tv.video = nil; tv.queue = []
             tv.expected = v.map { ($0.id, Date().addingTimeInterval(20)) }
-            let session = LoungeSession(screen: screen, token: token,
-                                        onMessages: { [weak self] m in await self?.castReceived(m, key: key) },
-                                        onLost: { [weak self] in await self?.castLost(key: key) })
+            let session = loungeSession(screen, token: token, key: key)
             guard await session.connect() else {
                 await session.disconnect()
                 guard tv.key == key else { return }
@@ -281,6 +279,13 @@ extension Browser {
         if sleepStopsAtEnd() { Task { await tv.session?.send("pause") }; return }
         let rest = tv.queue.drop { $0.id != v.id }.dropFirst()
         if rest.isEmpty || !userQueue.isEmpty, continuesAutomatically { castNext(asked: false) }
+    }
+
+    /// A ligação a uma TV. `key` diz de que tentativa é: as respostas de uma já abandonada não contam.
+    private func loungeSession(_ screen: CastScreen, token: String, key: UUID) -> LoungeSession {
+        LoungeSession(screen: screen, token: token,
+                      onMessages: { [weak self] m in await self?.castReceived(m, key: key) },
+                      onLost: { [weak self] in await self?.castLost(key: key) })
     }
 
     private func castLost(key: UUID) {

@@ -8,7 +8,6 @@ struct ChannelTab: Hashable, Sendable, Identifiable {
     let params: String
     var id: String { name }
     var isShorts: Bool { name == "shorts" }
-    var isHome: Bool { name == "featured" }
 }
 
 /// Ordenação do separador Vídeos ("Mais recentes", "Populares", "Mais antigos")

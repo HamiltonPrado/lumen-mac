@@ -31,17 +31,7 @@ enum SearchAPI {
 
     /// Primeiros vídeos do YouTube para o texto (música incluída), para tocar logo a partir das sugestões.
     static func videos(_ q: String, limit: Int = 3) async -> [Video] {
-        var req = URLRequest(url: URL(string: "https://www.youtube.com/youtubei/v1/search?prettyPrint=false")!)
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.setValue(HomeFeed.userAgent, forHTTPHeaderField: "User-Agent")
-        req.setValue("SOCS=CAI", forHTTPHeaderField: "Cookie")
-        req.httpShouldHandleCookies = false
-        let body: [String: Any] = [
-            "context": ["client": ["clientName": "WEB", "clientVersion": HomeFeed.clientVersion, "hl": HomeFeed.youtubeLanguage.hl, "gl": HomeFeed.youtubeLanguage.gl]],
-            "query": q,
-        ]
-        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        let req = HomeFeed.anonymousPOST("search", body: ["query": q])
         guard let (data, _) = try? await URLSession.shared.data(for: req) else { return [] }
         return await Task.detached(priority: .userInitiated) { () -> [Video] in
             guard let root = try? JSONSerialization.jsonObject(with: data) else { return [] }
@@ -51,18 +41,7 @@ enum SearchAPI {
 
     /// Canais que correspondem à pesquisa (API interna do YouTube, filtro "só canais").
     static func channels(_ q: String, limit: Int = 3) async -> [ChannelResult] {
-        var req = URLRequest(url: URL(string: "https://www.youtube.com/youtubei/v1/search?prettyPrint=false")!)
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.setValue(HomeFeed.userAgent, forHTTPHeaderField: "User-Agent")
-        req.setValue("SOCS=CAI", forHTTPHeaderField: "Cookie")
-        req.httpShouldHandleCookies = false
-        let body: [String: Any] = [
-            "context": ["client": ["clientName": "WEB", "clientVersion": HomeFeed.clientVersion, "hl": HomeFeed.youtubeLanguage.hl, "gl": HomeFeed.youtubeLanguage.gl]],
-            "query": q,
-            "params": "EgIQAg==",   // filtro: só canais
-        ]
-        req.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        let req = HomeFeed.anonymousPOST("search", body: ["query": q, "params": "EgIQAg=="])   // filtro: só canais
         guard let (data, _) = try? await URLSession.shared.data(for: req) else { return [] }
         let found = await Task.detached(priority: .userInitiated) { () -> [ChannelResult] in
             guard let root = try? JSONSerialization.jsonObject(with: data) else { return [] }

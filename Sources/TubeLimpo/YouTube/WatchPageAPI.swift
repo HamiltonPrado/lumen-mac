@@ -241,17 +241,7 @@ enum CommentsAPI {
 
     /// Uma página de comentários (ou de respostas) a partir de um token de continuação.
     static func page(token: String, clientVersion: String) async throws -> (comments: [Comment], next: String?) {
-        var req = URLRequest(url: URL(string: "https://www.youtube.com/youtubei/v1/next?prettyPrint=false")!)
-        req.httpMethod = "POST"
-        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        req.setValue(HomeFeed.userAgent, forHTTPHeaderField: "User-Agent")
-        req.setValue("SOCS=CAI", forHTTPHeaderField: "Cookie")
-        req.httpShouldHandleCookies = false
-        let body: [String: Any] = [
-            "context": ["client": ["clientName": "WEB", "clientVersion": clientVersion, "hl": HomeFeed.youtubeLanguage.hl, "gl": HomeFeed.youtubeLanguage.gl]],
-            "continuation": token,
-        ]
-        req.httpBody = try JSONSerialization.data(withJSONObject: body)
+        let req = HomeFeed.anonymousPOST("next", body: ["continuation": token], clientVersion: clientVersion)
         let (data, resp) = try await URLSession.shared.data(for: req)
         // um erro do YouTube não quer dizer "comentários desativados"
         guard (resp as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }

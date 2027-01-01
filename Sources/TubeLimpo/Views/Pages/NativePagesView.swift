@@ -18,168 +18,15 @@ struct NativePageView: View {
         ScrollViewReader { proxy in
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 24) {
-                if case .channel = page {
-                    ChannelHeader(info: model.channel, fallbackTitle: page.title, path: channelPath,
-                                  showsTabs: !model.tabs.isEmpty || channelLoading, loading: channelLoading, nameKnown: channelNameKnown)
-                    if !model.tabs.isEmpty { ChannelTabBar(model: model).padding(.top, 8) }
-                    else if channelLoading { ChannelTabBarPlaceholder().padding(.top, 8) }
-                } else if page.playlistId != nil {
-                    PlaylistHeader(page: page, model: model, compact: pageWidth < 860)
-                    if model.videos.count > 1 { PlaylistFilterBar(page: page, model: model) }
-                } else {
-                    HStack(spacing: 16) {
-                        Text(page.title)
-                            .font(.system(size: 34, weight: .bold))
-                            .tracking(-0.7)
-                            .lineLimit(1)
-                            .accessibilityAddTraits(.isHeader)
-                        Spacer(minLength: 0)
-                        if page.hasListLayout, browser.home.loggedIn { SelectButton(); LayoutPicker() }
-                    }
-                    .padding(.horizontal, 40)
-                    if page == .library, browser.home.loggedIn { LibraryShortcuts(model: model) }
-                    if case .search = page { SearchFilterBar(filter: model.filter) }
-                    if case .list(_, "/feed/history") = page { HistoryBar().padding(.horizontal, 40) }
-                    if case .subscriptions = page, browser.home.loggedIn {
-                        SubscriptionBar(model: model, editor: groupEditor)
-                        SubscriptionChannelsRow(model: model, editor: groupEditor)
-                    }
-                }
-
-                switch model.phase {
-                case _ where page == .stats: StatsView(wide: pageWidth >= 900)
-                case .failed(let msg):
-                    StateView(symbol: "wifi.exclamationmark", title: L("Não foi possível carregar %@", page.title),
-                              message: msg, tint: .orange) {
-                        Button("Tentar novamente", systemImage: "arrow.clockwise") { browser.reload() }
-                            .buttonStyle(.borderedProminent)
-                    }
-                    .padding(.top, 40)
-                case .loaded where !model.tabs.isEmpty:
-                    ChannelTabContent(model: model, columns: columns)
-                case .loaded where model.videos.isEmpty && model.shelves.isEmpty && model.channels.isEmpty && model.shorts.isEmpty:
-                    StateView(symbol: emptySymbol, title: emptyTitle, message: emptyText) {
-                        if signedOut {
-                            Button("Iniciar sessão", systemImage: "person.crop.circle") { browser.signIn() }
-                                .buttonStyle(.borderedProminent)
-                        } else if let id = page.playlistId, id != "WL", id != "LL" {
-                            Button("Abrir no YouTube", systemImage: "arrow.up.right.square") { browser.openWebPath("/playlist?list=" + id) }
-                                .buttonStyle(.bordered)
-                        } else if case .search = page {
-                            Button("Voltar ao Início", systemImage: "house") { browser.go(.home) }
-                                .buttonStyle(.bordered)
-                        }
-                    }
-                        .padding(.top, 40)
-                case .loaded:
-                    if !model.shelves.isEmpty {
-                        VStack(alignment: .leading, spacing: 40) {
-                            ForEach(model.shelves) { ShelfRow(shelf: $0) }
-                        }
-                    } else if case .search = page, model.filter.kind == .channels {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 280, maximum: 420), spacing: 12)], alignment: .leading, spacing: 12) {
-                            ForEach(model.channels) { ChannelResultCard(channel: $0) }
-                        }
-                        .padding(.horizontal, 40)
-                    } else if page.playlistId != nil {
-                        let trigger = Set(model.listVideos.suffix(4).map(\.id))
-                        if model.loadingAll, !model.listFilter.isDefault {
-                            PlaylistPlaceholder()   // a ordem só está certa com a lista toda
-                        } else if model.listVideos.isEmpty {
-                            StateView(symbol: "line.3.horizontal.decrease.circle", title: L("Nenhum vídeo com estes filtros"), message: "") {
-                                Button("Limpar filtros") { model.setListFilter(PlaylistFilter(), store: browser.webView.configuration.websiteDataStore) }.buttonStyle(.bordered)
-                            }
-                            .padding(.top, 24)
-                        } else {
-                        if model.next != nil, !model.listFilter.isDefault {
-                            HStack(spacing: 10) {
-                                Label("Só foi possível ler parte da playlist.", systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
-                                Button("Tentar novamente") { model.setListFilter(model.listFilter, store: browser.webView.configuration.websiteDataStore) }.buttonStyle(.bordered)
-                            }
-                            .font(.system(size: 13)).padding(.horizontal, 40)
-                        }
-                        LazyVStack(alignment: .leading, spacing: 0) {
-                            ForEach(Array(model.listVideos.enumerated()), id: \.element.id) { i, v in
-                                PlaylistRow(video: v, number: i + 1) { browser.playFromPlaylist(v) }
-                                    .id(v.id)
-                                    .onAppear { if trigger.contains(v.id) { loadNext() } }
-                            }
-                        }
-                        .padding(.horizontal, 28)   // o realce sai da margem; os números ficam alinhados com a capa
-                        }
-                        nextPageSpinner
-                    } else if case .search(let q) = page {
-                        searchResults(browser.searchLayout(q, columns: columnCount))
-                    } else {
-                        if model.channelFilter != nil, model.channelVideos == nil {
-                            // a buscar os vídeos do canal
-                            if asList { ListPlaceholder() } else { GridPlaceholder(columns: columns) }
-                        } else if page == .subscriptions, model.visibleVideos.isEmpty, !model.loadingNext,
-                                  model.channelFilter == nil || model.hideWatched && model.channelVideos?.isEmpty == false {
-                            // tudo escondido pelas escolhas desta pessoa
-                            StateView(symbol: model.hideWatched ? "checkmark.circle" : "rectangle.stack",
-                                      title: model.hideWatched ? L("Já viste tudo o que está aqui") : L("Sem vídeos recentes neste grupo"),
-                                      message: model.hideWatched ? L("Os vídeos vistos estão escondidos.") : model.next == nil ? "" : L("Carrega mais para procurar vídeos mais antigos.")) {
-                                if model.hideWatched { Button("Mostrar os vistos") { model.hideWatched = false }.buttonStyle(.bordered) }
-                            }
-                            .padding(.top, 24)
-                        } else if let c = model.channelFilter, model.visibleVideos.isEmpty {
-                            // nas Subscrições só vêm os vídeos recentes: o resto está na página do canal
-                            StateView(symbol: "rectangle.stack", title: L("Sem vídeos recentes de %@", c.name),
-                                      message: L("Não foi possível carregar os vídeos deste canal.")) {
-                                Button("Abrir o canal", systemImage: "person.crop.square") { browser.openChannel(c.path, name: c.name) }
-                                    .buttonStyle(.borderedProminent)
-                            }
-                            .padding(.top, 24)
-                        }
-                        LazyVGrid(columns: asList ? [GridItem(.flexible())] : columns, alignment: .leading, spacing: asList ? 0 : 32) {
-                            if let sections = model.sections {
-                                let trigger = Set(sections.flatMap(\.videos).suffix(4).map(\.id))
-                                ForEach(sections) { s in
-                                    Section { videoCards(s.videos, trigger: trigger) } header: { sectionHeader(s.title, first: s.id == sections.first?.id) }
-                                }
-                            } else {
-                                videoCards(model.visibleVideos)
-                            }
-                        }
-                        .padding(.horizontal, asList ? 28 : 40)   // na lista o realce sai da margem; as miniaturas ficam alinhadas com o título
-                        nextPageSpinner
-                        // com poucos vídeos à vista o fim da lista já apareceu e nada pede a página seguinte
-                        if page == .subscriptions, model.channelFilter == nil,
-                           model.next != nil, !model.loadingNext, model.visibleVideos.count < 12 {
-                            Button("Carregar mais") { loadNext() }.buttonStyle(.bordered).buttonBorderShape(.capsule).frame(maxWidth: .infinity)
-                        }
-                    }
-                default:
-                    if case .search = page, model.filter.kind == .shorts { ShortsPlaceholder() }
-                    else if page.playlistId != nil { PlaylistPlaceholder() }
-                    else if asList { ListPlaceholder() }
-                    else { GridPlaceholder(columns: columns) }
-                }
+                header
+                content
             }
             .padding(.top, 16)
             .padding(.bottom, browser.selection == nil ? 40 : 100)   // a última linha não fica por baixo da barra
         }
         .remembersScroll(key: page.scrollKey(filter: model.filter), ready: model.phase == .loaded)
         // a posição também: andar entre duas cópias do mesmo vídeo não muda o vídeo escolhido
-        .onChange(of: [browser.keySelection ?? "", "\(browser.keyPosition?.row ?? -1)"]) {
-            let rows = browser.navigationRows()
-            guard browser.nativePage == page, let id = browser.keySelection, let pos = browser.currentKeyPosition(in: rows) else { return }
-            // pesquisa: as filas horizontais têm âncora própria (o mesmo vídeo pode estar na grelha)
-            if case .search(let q) = page {
-                let l = browser.searchLayout(q, columns: browser.gridColumns)
-                let anchor = !l.mine.isEmpty && !l.gridIsShorts && pos.row == l.mineRow(columns: browser.gridColumns) ? "search-mine"
-                    : !l.shorts.isEmpty && !l.gridIsShorts && pos.row == l.shortsRow(columns: browser.gridColumns) ? "search-shorts" : id
-                withAnimation(.smooth) { proxy.scrollTo(anchor, anchor: .center) }
-                return
-            }
-            // Início do canal: o mesmo vídeo pode estar em várias filas; desce até à fila escolhida
-            if let p = model.tabPages[model.tab], !p.sections.isEmpty, let row = browser.keyPosition?.row {
-                withAnimation(.smooth) { proxy.scrollTo("shelf-\(row)", anchor: .center) }
-                return
-            }
-            withAnimation(.smooth) { proxy.scrollTo(id, anchor: .center) }
-        }
+        .onChange(of: [browser.keySelection ?? "", "\(browser.keyPosition?.row ?? -1)"]) { scrollToSelection(proxy) }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width.value = $0; browser.gridWidth = $0 }
         // Subscrições e canais: os vídeos já vistos ficam apagados, para os novos saltarem à vista
         .environment(\.dimWatched, page.dimsWatched)
@@ -189,6 +36,201 @@ struct NativePageView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.appBackground)
+    }
+
+    /// Título da página (ou cabeçalho do canal e da playlist) e as escolhas de cada uma
+    @ViewBuilder private var header: some View {
+        if case .channel = page {
+            ChannelHeader(info: model.channel, fallbackTitle: page.title, path: channelPath,
+                          showsTabs: !model.tabs.isEmpty || channelLoading, loading: channelLoading, nameKnown: channelNameKnown)
+            if !model.tabs.isEmpty { ChannelTabBar(model: model).padding(.top, 8) }
+            else if channelLoading { ChannelTabBarPlaceholder().padding(.top, 8) }
+        } else if page.playlistId != nil {
+            PlaylistHeader(page: page, model: model, compact: pageWidth < 860)
+            if model.videos.count > 1 { PlaylistFilterBar(page: page, model: model) }
+        } else {
+            HStack(spacing: 16) {
+                Text(page.title)
+                    .font(.system(size: 34, weight: .bold))
+                    .tracking(-0.7)
+                    .lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+                if page.hasListLayout, browser.home.loggedIn { SelectButton(); LayoutPicker() }
+            }
+            .padding(.horizontal, 40)
+            if page == .library, browser.home.loggedIn { LibraryShortcuts(model: model) }
+            if case .search = page { SearchFilterBar(filter: model.filter) }
+            if case .list(_, "/feed/history") = page { HistoryBar().padding(.horizontal, 40) }
+            if case .subscriptions = page, browser.home.loggedIn {
+                SubscriptionBar(model: model, editor: groupEditor)
+                SubscriptionChannelsRow(model: model, editor: groupEditor)
+            }
+        }
+    }
+
+    /// O que está por baixo do cabeçalho, conforme o que já chegou
+    @ViewBuilder private var content: some View {
+        switch model.phase {
+        case _ where page == .stats: StatsView(wide: pageWidth >= 900)
+        case .failed(let msg):
+            StateView(symbol: "wifi.exclamationmark", title: L("Não foi possível carregar %@", page.title),
+                      message: msg, tint: .orange) {
+                Button("Tentar novamente", systemImage: "arrow.clockwise") { browser.reload() }
+                    .buttonStyle(.borderedProminent)
+            }
+            .padding(.top, 40)
+        case .loaded where !model.tabs.isEmpty:
+            ChannelTabContent(model: model, columns: columns)
+        case .loaded where model.videos.isEmpty && model.shelves.isEmpty && model.channels.isEmpty && model.shorts.isEmpty:
+            emptyState
+        case .loaded:
+            loadedContent
+        default:
+            placeholder
+        }
+    }
+
+    /// Sem nada para mostrar: porquê, e o que se pode fazer
+    private var emptyState: some View {
+        StateView(symbol: emptySymbol, title: emptyTitle, message: emptyText) {
+            if signedOut {
+                Button("Iniciar sessão", systemImage: "person.crop.circle") { browser.signIn() }
+                    .buttonStyle(.borderedProminent)
+            } else if let id = page.playlistId, id != "WL", id != "LL" {
+                Button("Abrir no YouTube", systemImage: "arrow.up.right.square") { browser.openWebPath("/playlist?list=" + id) }
+                    .buttonStyle(.bordered)
+            } else if case .search = page {
+                Button("Voltar ao Início", systemImage: "house") { browser.go(.home) }
+                    .buttonStyle(.bordered)
+            }
+        }
+        .padding(.top, 40)
+    }
+
+    /// Filas, canais, playlist, pesquisa ou a grelha normal
+    @ViewBuilder private var loadedContent: some View {
+        if !model.shelves.isEmpty {
+            VStack(alignment: .leading, spacing: 40) {
+                ForEach(model.shelves) { ShelfRow(shelf: $0) }
+            }
+        } else if case .search = page, model.filter.kind == .channels {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 280, maximum: 420), spacing: 12)], alignment: .leading, spacing: 12) {
+                ForEach(model.channels) { ChannelResultCard(channel: $0) }
+            }
+            .padding(.horizontal, 40)
+        } else if page.playlistId != nil {
+            playlistRows
+        } else if case .search(let q) = page {
+            searchResults(browser.searchLayout(q, columns: columnCount))
+        } else {
+            videoGrid
+        }
+    }
+
+    /// Linhas numeradas de uma playlist
+    @ViewBuilder private var playlistRows: some View {
+        let trigger = Set(model.listVideos.suffix(4).map(\.id))
+        if model.loadingAll, !model.listFilter.isDefault {
+            PlaylistPlaceholder()   // a ordem só está certa com a lista toda
+        } else if model.listVideos.isEmpty {
+            StateView(symbol: "line.3.horizontal.decrease.circle", title: L("Nenhum vídeo com estes filtros"), message: "") {
+                Button("Limpar filtros") { model.setListFilter(PlaylistFilter(), store: browser.webView.configuration.websiteDataStore) }.buttonStyle(.bordered)
+            }
+            .padding(.top, 24)
+        } else {
+            if model.next != nil, !model.listFilter.isDefault {
+                HStack(spacing: 10) {
+                    Label("Só foi possível ler parte da playlist.", systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
+                    Button("Tentar novamente") { model.setListFilter(model.listFilter, store: browser.webView.configuration.websiteDataStore) }.buttonStyle(.bordered)
+                }
+                .font(.system(size: 13)).padding(.horizontal, 40)
+            }
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(model.listVideos.enumerated()), id: \.element.id) { i, v in
+                    PlaylistRow(video: v, number: i + 1) { browser.playFromPlaylist(v) }
+                        .id(v.id)
+                        .onAppear { if trigger.contains(v.id) { loadNext() } }
+                }
+            }
+            .padding(.horizontal, 28)   // o realce sai da margem; os números ficam alinhados com a capa
+        }
+        nextPageSpinner
+    }
+
+    /// Grelha (ou lista) de vídeos, por dias nas Subscrições e no Histórico
+    @ViewBuilder private var videoGrid: some View {
+        gridNotes
+        LazyVGrid(columns: asList ? [GridItem(.flexible())] : columns, alignment: .leading, spacing: asList ? 0 : 32) {
+            if let sections = model.sections {
+                let trigger = Set(sections.flatMap(\.videos).suffix(4).map(\.id))
+                ForEach(sections) { s in
+                    Section { videoCards(s.videos, trigger: trigger) } header: { sectionHeader(s.title, first: s.id == sections.first?.id) }
+                }
+            } else {
+                videoCards(model.visibleVideos)
+            }
+        }
+        .padding(.horizontal, asList ? 28 : 40)   // na lista o realce sai da margem; as miniaturas ficam alinhadas com o título
+        nextPageSpinner
+        // com poucos vídeos à vista o fim da lista já apareceu e nada pede a página seguinte
+        if page == .subscriptions, model.channelFilter == nil,
+           model.next != nil, !model.loadingNext, model.visibleVideos.count < 12 {
+            Button("Carregar mais") { loadNext() }.buttonStyle(.bordered).buttonBorderShape(.capsule).frame(maxWidth: .infinity)
+        }
+    }
+
+    /// Por cima da grelha: a carregar um canal, ou nada à vista por causa das escolhas
+    @ViewBuilder private var gridNotes: some View {
+        if model.channelFilter != nil, model.channelVideos == nil {
+            // a buscar os vídeos do canal
+            if asList { ListPlaceholder() } else { GridPlaceholder(columns: columns) }
+        } else if page == .subscriptions, model.visibleVideos.isEmpty, !model.loadingNext,
+                  model.channelFilter == nil || model.hideWatched && model.channelVideos?.isEmpty == false {
+            // tudo escondido pelas escolhas desta pessoa
+            StateView(symbol: model.hideWatched ? "checkmark.circle" : "rectangle.stack",
+                      title: model.hideWatched ? L("Já viste tudo o que está aqui") : L("Sem vídeos recentes neste grupo"),
+                      message: model.hideWatched ? L("Os vídeos vistos estão escondidos.") : model.next == nil ? "" : L("Carrega mais para procurar vídeos mais antigos.")) {
+                if model.hideWatched { Button("Mostrar os vistos") { model.hideWatched = false }.buttonStyle(.bordered) }
+            }
+            .padding(.top, 24)
+        } else if let c = model.channelFilter, model.visibleVideos.isEmpty {
+            // nas Subscrições só vêm os vídeos recentes: o resto está na página do canal
+            StateView(symbol: "rectangle.stack", title: L("Sem vídeos recentes de %@", c.name),
+                      message: L("Não foi possível carregar os vídeos deste canal.")) {
+                Button("Abrir o canal", systemImage: "person.crop.square") { browser.openChannel(c.path, name: c.name) }
+                    .buttonStyle(.borderedProminent)
+            }
+            .padding(.top, 24)
+        }
+    }
+
+    /// Enquanto carrega, com a forma do que vem aí
+    @ViewBuilder private var placeholder: some View {
+        if case .search = page, model.filter.kind == .shorts { ShortsPlaceholder() }
+        else if page.playlistId != nil { PlaylistPlaceholder() }
+        else if asList { ListPlaceholder() }
+        else { GridPlaceholder(columns: columns) }
+    }
+
+    /// Traz à vista o cartão escolhido com as setas
+    private func scrollToSelection(_ proxy: ScrollViewProxy) {
+        let rows = browser.navigationRows()
+        guard browser.nativePage == page, let id = browser.keySelection, let pos = browser.currentKeyPosition(in: rows) else { return }
+        // pesquisa: as filas horizontais têm âncora própria (o mesmo vídeo pode estar na grelha)
+        if case .search(let q) = page {
+            let l = browser.searchLayout(q, columns: browser.gridColumns)
+            let anchor = !l.mine.isEmpty && !l.gridIsShorts && pos.row == l.mineRow(columns: browser.gridColumns) ? "search-mine"
+                : !l.shorts.isEmpty && !l.gridIsShorts && pos.row == l.shortsRow(columns: browser.gridColumns) ? "search-shorts" : id
+            withAnimation(.smooth) { proxy.scrollTo(anchor, anchor: .center) }
+            return
+        }
+        // Início do canal: o mesmo vídeo pode estar em várias filas; desce até à fila escolhida
+        if let p = model.tabPages[model.tab], !p.sections.isEmpty, let row = browser.keyPosition?.row {
+            withAnimation(.smooth) { proxy.scrollTo("shelf-\(row)", anchor: .center) }
+            return
+        }
+        withAnimation(.smooth) { proxy.scrollTo(id, anchor: .center) }
     }
 
     private var pageChannel: String? {

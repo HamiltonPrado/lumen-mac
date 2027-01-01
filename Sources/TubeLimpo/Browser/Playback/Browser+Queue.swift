@@ -76,22 +76,14 @@ struct QueueBar: View {
                     .help("Esvaziar a fila")
 
                 Button { withAnimation(.smooth(duration: 0.25)) { browser.queueBarHidden = true } } label: {
-                    Image(systemName: "xmark")
-                        .font(.system(size: 11, weight: .bold))
-                        .frame(width: 24, height: 24)
-                        .background(.primary.opacity(0.08), in: Circle())
+                    BarCloseIcon()
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
                 .help("Esconder (a fila fica guardada)")
                 .accessibilityLabel("Esconder a fila")
             }
-            .padding(8)
-            .padding(.trailing, 6)
-            .background(.thickMaterial, in: .rect(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.primary.opacity(0.08)))
-            .shadow(color: .black.opacity(0.35), radius: 20, y: 8)
-            .accessibilityElement(children: .contain)
+            .floatingBar()
         }
     }
 }

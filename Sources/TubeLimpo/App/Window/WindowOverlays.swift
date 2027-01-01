@@ -71,23 +71,14 @@ struct ContinueBar: View {
             .controlSize(.large)
 
             Button { browser.dismissContinueOffer() } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .bold))
-                    .frame(width: 24, height: 24)
-                    .background(.primary.opacity(0.08), in: Circle())
+                BarCloseIcon()
             }
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
             .help("Esquecer")
             .accessibilityLabel("Esquecer este vídeo")
         }
-        .padding(8)
-        .padding(.trailing, 6)
-        // fundo opaco: por cima das miniaturas, o vidro deixava o texto ilegível
-        .background(.thickMaterial, in: .rect(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.primary.opacity(0.08)))
-        .shadow(color: .black.opacity(0.35), radius: 20, y: 8)
-        .accessibilityElement(children: .contain)
+        .floatingBar()
     }
 
     /// "Paraste em 11:28 · faltam 4 min" — um só tempo de cada tipo, sem repetir no botão
@@ -165,5 +156,27 @@ struct UpdateBanner: View {
             .shadow(color: .black.opacity(0.25), radius: 14, y: 6)
             .transition(.move(edge: .top).combined(with: .opacity))
         }
+    }
+}
+
+/// ✕ das barras de baixo ("Continuar a ver" e fila)
+struct BarCloseIcon: View {
+    var body: some View {
+        Image(systemName: "xmark")
+            .font(.system(size: 11, weight: .bold))
+            .frame(width: 24, height: 24)
+            .background(.primary.opacity(0.08), in: Circle())
+    }
+}
+
+extension View {
+    /// Barra flutuante em baixo. Fundo opaco: por cima das miniaturas, o vidro deixava o texto ilegível.
+    func floatingBar() -> some View {
+        padding(8)
+            .padding(.trailing, 6)
+            .background(.thickMaterial, in: .rect(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(.primary.opacity(0.08)))
+            .shadow(color: .black.opacity(0.35), radius: 20, y: 8)
+            .accessibilityElement(children: .contain)
     }
 }

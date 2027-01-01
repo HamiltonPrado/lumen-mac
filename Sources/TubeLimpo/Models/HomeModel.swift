@@ -177,8 +177,6 @@ final class HomeModel: ObservableObject {
         withAnimation(.easeInOut(duration: 0.8)) { heroIndex = (heroIndex + 1) % hero.count }
     }
 
-    func stopTimer() { timer?.invalidate(); timer = nil }
-
     /// Depois de ler as páginas do YouTube (vários MB de JSON) a memória fica livre mas presa ao processo;
     /// isto devolve-a já ao sistema em vez de esperar que ele a peça.
     static func returnFreedMemory() {

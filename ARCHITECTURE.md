@@ -43,6 +43,7 @@ procura primeiro pelo nome do tema (ex.: "fila" → `Browser+Queue.swift`, "barr
 
 - `HomeFeed.swift` — ler feeds (Início, canais, categorias, páginas seguintes).
 - `HomeFeed+Client.swift` — pedidos: identidade, língua (`youtubeLanguage`), cookies devolvidos (`cookieSink`), `signedPOST` (SAPISIDHASH), `fetchRoot`.
+- `HomeFeed+Anonymous.swift` — `anonymousPOST`: pedidos sem a sessão da pessoa (pesquisa nas sugestões, comentários).
 - `HomeFeed+Parsing.swift` — do `ytInitialData` para `Video`/`ChannelInfo` (um formato por função).
 - `AccountAPI.swift` — gosto, subscrição, Ver mais tarde; `+Playlists`, `+Comments`, `+History` (inclui "feedback").
 - `Shorts.swift` — `ShortsFeed`: Shorts do Início/Subscrições e a sequência `reel/reel_watch_sequence` (sem fim).
@@ -56,7 +57,8 @@ Um único `@MainActor final class Browser: ObservableObject`, dividido por pasta
 
 - `Core/Browser.swift` — todo o estado guardado, agrupado por `MARK` (WebView, janela, sub-modelos, navegação,
   vídeo aberto, A seguir, Ver na TV, conta), `init`, `makeConfiguration`, `switchAccount`, `releaseWebMemory`.
-- `Core/Browser+WebKit.swift` — leitor leve (`loadLightPlayer`), delegados de navegação, mensagens `tubelimpo`.
+- `Core/Browser+WebKit.swift` — leitor leve (`loadLightPlayer`), delegados de navegação.
+- `Core/Browser+PlayerMessages.swift` — o que o leitor e as páginas contam à app (mensagens `tubelimpo`): estado do vídeo, diretos, retomar, fim, qualidades e legendas.
 - `Core/Browser+Session.swift` — mantém a sessão viva (cookies devolvidos; site escondido de 3 em 3 h) e `signIn()`.
 - `Core/Browser+Accounts.swift` — juntar/remover contas e o "Quem está a ver?".
 - `Navigation/Browser+Navigation.swift` — `go`, `show(NativePage)`, `open(Video)`, Início, canais, voltar, pesquisa, mini-leitor, "Continuar".
