@@ -152,6 +152,45 @@ struct SelectionTests {
         #expect(!home.moreLoading)
     }
 
+    @Test("Modo sofá: se a lista mudar, o escolhido é o mesmo vídeo e não a mesma posição")
+    func couchFollows() {
+        let v = (1...6).map { video($0) }
+        let three = CouchGrid.rows(v, columns: 3, title: "")
+        var f = CouchFocus()
+        f.move(dx: 1, dy: 1, in: three)
+        #expect(f.video(in: three)?.title == "V5")
+        let two = CouchGrid.rows(v, columns: 2, title: "")   // janela mais estreita
+        f.follow(two)
+        #expect(f.video(in: two)?.title == "V5")
+        let other = CouchGrid.rows([video(7), video(8), video(5)], columns: 2, title: "")   // o Início recarregou
+        f.follow(other)
+        #expect(f.video(in: other)?.title == "V5")
+        let gone = CouchGrid.rows([video(7), video(8), video(9)], columns: 2, title: "")
+        f.follow(gone)
+        #expect(f.video(in: gone)?.title == "V7")
+    }
+
+    @Test("Modo sofá: uma página pedida antes de o Início recarregar não entra na lista nova")
+    @MainActor func couchStalePage() async throws {
+        let home = HomeModel()
+        var pending: CheckedContinuation<Void, Never>?
+        home.nextPage = { t, _ in
+            if t == "velho" { await withCheckedContinuation { pending = $0 }; return ([self.video(1)], "velho2") }
+            return ([self.video(2)], nil)
+        }
+        home.startMore([], token: "velho", watched: [])
+        home.loadMore(store: .nonPersistent())
+        for _ in 0..<100 where pending == nil { try await Task.sleep(for: .milliseconds(10)) }
+        home.startMore([video(9)], token: "novo", watched: [])
+        #expect(!home.moreLoading)
+        pending?.resume()
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(home.more.map(\.title) == ["V9"])
+        home.loadMore(store: .nonPersistent())
+        for _ in 0..<100 where home.moreLoading { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(home.more.map(\.title) == ["V9", "V2"])
+    }
+
     @Test("Modo sofá: quanto falta de um vídeo deixado a meio")
     @MainActor func minutesLeft() {
         let id = "teste-sofa-falta"

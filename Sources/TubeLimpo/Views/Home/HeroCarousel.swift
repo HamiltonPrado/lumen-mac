@@ -182,18 +182,19 @@ private struct WideHeroImage: View {
     }
 }
 
-/// Miniatura desfocada uma só vez, já pequena: mais leve do que um desfoque ao vivo na faixa toda
+/// Miniatura desfocada uma só vez, já pequena: mais leve do que um desfoque ao vivo na faixa toda (também no modo sofá)
 @MainActor
-private final class SoftImage: ObservableObject {
+final class SoftImage: ObservableObject {
     @Published var image: NSImage?
+    private static let context = CIContext()   // criar um por imagem custava mais do que o desfoque
 
-    func load(_ video: Video) async {
+    func load(_ video: Video, sigma: Double = 5) async {
         for url in video.thumbnailURLs {
             guard let img = await ImageLoader.shared.image(url, maxPixel: 64) else { continue }
             guard let cg = img.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
             let source = CIImage(cgImage: cg)
-            let blurred = source.clampedToExtent().applyingGaussianBlur(sigma: 5).cropped(to: source.extent)
-            guard let out = CIContext().createCGImage(blurred, from: source.extent) else { return }
+            let blurred = source.clampedToExtent().applyingGaussianBlur(sigma: sigma).cropped(to: source.extent)
+            guard let out = Self.context.createCGImage(blurred, from: source.extent) else { return }
             withAnimation(.easeOut(duration: 0.2)) { image = NSImage(cgImage: out, size: img.size) }
             return
         }

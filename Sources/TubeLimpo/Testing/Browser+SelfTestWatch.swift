@@ -208,6 +208,7 @@ extension Browser {
                 fflush(stdout)
             }
             // sem sessão o Início não tem filas: usam-se os resultados da pesquisa (TL_TEST_URL=page:search:…)
+            if i == 1 { home.loadIfNeeded(store: webView.configuration.websiteDataStore) }   // já, para não chegar depois e apagar os simulados
             if i == 5 { userQueue = []; previousSuggestions = pages.videos; enterCouch(); playerFullscreen = true; say("entrar") }
             if i >= 6, rows.isEmpty, !previousSuggestions.isEmpty {
                 let v = previousSuggestions
@@ -215,6 +216,7 @@ extension Browser {
                 home.shelves = [Shelf(kind: .continueWatching, title: L("Continuar a ver"), videos: Array(v.prefix(7))),
                                 Shelf(kind: .forYou, title: L("Para ti"), videos: Array(v.dropFirst(7).prefix(9))),
                                 Shelf(kind: .watchLater, title: L("Ver mais tarde"), videos: Array(v.dropFirst(16).prefix(5)))]
+                if mode == "ver" { ResumeStore.save(id: v[2].id, time: 1200, duration: 3000) }   // um vídeo a meio: barra e "faltam X min"
                 home.allRows = home.shelves   // senão uma mudança nas definições esvaziava as filas
                 // as páginas seguintes saem do resto da pesquisa, com um atraso como o da rede
                 home.nextPage = { t, _ in

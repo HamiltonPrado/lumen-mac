@@ -22,6 +22,7 @@ struct CouchView: View {
                     }
                 }
             }
+            .onChange(of: rows.map { $0.videos.map(\.id) }) { browser.couchFocus.follow(browser.couchRows) }
             .onChange(of: geo.size.width, initial: true) { browser.couchColumns = CouchLayout.columns(geo.size.width) }
             .overlay { corner(k) }
         }
@@ -55,19 +56,34 @@ struct CouchView: View {
     }
 
     private func header(_ v: Video, _ k: CGFloat, _ size: CGSize) -> some View {
-        VStack(alignment: .leading, spacing: 8 * k) {
+        VStack(alignment: .leading, spacing: 14 * k) {
             Spacer(minLength: 0)
             Text(v.title)
-                .font(.system(size: 34 * k, weight: .bold))
+                .font(.system(size: 38 * k, weight: .bold))
                 .lineLimit(2)
-            Text([v.channel, v.meta, left(v)].filter { !$0.isEmpty }.joined(separator: " · "))
-                .font(.system(size: 20 * k))
-                .foregroundStyle(.white.opacity(0.75))
-                .lineLimit(1)
+                .shadow(color: .black.opacity(0.5), radius: 12 * k)
+            HStack(spacing: 12 * k) {
+                if let a = v.avatar {
+                    RemoteImage(urls: [a], maxPixel: 96)
+                        .frame(width: 32 * k, height: 32 * k)
+                        .clipShape(.circle)
+                }
+                Text(v.channel).fontWeight(.semibold)
+                Text(v.meta).foregroundStyle(.white.opacity(0.7))
+                if let f = v.progress ?? ResumeStore.fraction(v.id), f > 0.01, f < 0.98 {   // a mesma conta da barra do cartão
+                    Capsule().fill(.white.opacity(0.25))
+                        .frame(width: 120 * k, height: 5 * k)
+                        .overlay(alignment: .leading) { Capsule().fill(.white).frame(width: 120 * k * min(1, max(0, f))) }
+                    if !left(v).isEmpty { Text(left(v)).foregroundStyle(.white.opacity(0.7)) }
+                }
+            }
+            .font(.system(size: 19 * k))
+            .lineLimit(1)
+            .frame(height: 32 * k)
         }
-        .frame(width: size.width * 0.6, height: size.height * 0.26, alignment: .bottomLeading)
-        .padding(.leading, 56 * k)
-        .padding(.bottom, 28 * k)
+        .frame(width: size.width * 0.56, height: size.height * 0.24, alignment: .bottomLeading)
+        .padding(.leading, CouchLayout.margin * k)
+        .padding(.bottom, 20 * k)
         .accessibilityHidden(true)   // o cartão escolhido já diz o mesmo
     }
 
@@ -98,6 +114,14 @@ struct CouchView: View {
                 .padding(.bottom, size.height * 0.5)   // a última fila também sobe até ao cimo
             }
             .scrollIndicators(.never)
+            .mask {   // as filas desvanecem-se em cima e em baixo, em vez de serem cortadas a direito
+                VStack(spacing: 0) {
+                    LinearGradient(colors: [.clear, .black], startPoint: .top, endPoint: .bottom).frame(height: 10 * k)
+                    Color.black
+                    LinearGradient(colors: [.black, .black.opacity(0.15)], startPoint: .top, endPoint: .bottom).frame(height: 56 * k)
+                }
+                .ignoresSafeArea()
+            }
             .task {   // ao voltar de um vídeo: a lista ainda não mediu as filas de baixo, e à primeira podia ficar no topo
                 for _ in 0..<4 {
                     let now = browser.couchRows, i = browser.couchFocus.row(in: now)
@@ -142,6 +166,7 @@ private struct CouchRowView: View {
                     .font(.system(size: 22 * k, weight: .semibold))
                     .foregroundStyle(.white.opacity(active ? 1 : 0.6))
                     .padding(.leading, CouchLayout.margin * k)
+                    .padding(.top, 12 * k)
             }
             if row.grid {   // cabe toda no ecrã: não desliza para o lado
                 HStack(alignment: .top, spacing: CouchLayout.gap * k) { cards }
@@ -164,7 +189,7 @@ private struct CouchRowView: View {
         .accessibilityLabel(row.title)
     }
 
-    private var height: CGFloat { width * 9 / 16 + 66 * k }
+    private var height: CGFloat { width * 9 / 16 + 82 * k }
 
     private var cards: some View {
         ForEach(Array(row.videos.enumerated()), id: \.element.id) { c, v in
@@ -186,23 +211,33 @@ private struct CouchCard: View {
     let k: CGFloat
     let open: () -> Void
     @StateObject private var hover = HoverState()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        let h = width * 9 / 16
+        let h = width * 9 / 16, round = 14 * k, gap = 4 * k
         Button(action: open) {
             VStack(alignment: .leading, spacing: 14 * k) {
                 RemoteImage(urls: video.thumbnailURLs, maxPixel: Int(width * 2))
                     .frame(width: width, height: h)
-                    .overlay(alignment: .bottomTrailing) { if let b = video.badge { ThumbBadge(text: b) } }
+                    .overlay { Color.black.opacity(on || hover.on ? 0 : 0.22) }   // os outros recuam: ao longe vê-se logo qual é o escolhido
+                    .overlay(alignment: .bottomTrailing) {
+                        if let b = video.badge { ThumbBadge(text: b).scaleEffect(max(1, k), anchor: .bottomTrailing) }
+                    }
                     .overlay(alignment: .bottom) { ThumbProgress(video: video) }
-                    .clipShape(.rect(cornerRadius: 14 * k))
-                    .overlay { RoundedRectangle(cornerRadius: 14 * k).strokeBorder(.white.opacity(on ? 1 : 0.5), lineWidth: on ? 4 * k : hover.on ? 2 * k : 0) }
-                    .shadow(color: .black.opacity(on ? 0.6 : 0), radius: 20 * k, y: 10 * k)
-                    .scaleEffect(on ? 1.06 : 1)
+                    .clipShape(.rect(cornerRadius: round))
+                    .overlay {   // o contorno fica por fora, com folga, para não tapar a imagem
+                        RoundedRectangle(cornerRadius: round + gap)
+                            .strokeBorder(.white, lineWidth: 3 * k)
+                            .padding(-gap - 3 * k)
+                            .opacity(on ? 1 : 0)
+                    }
+                    .shadow(color: .black.opacity(on ? 0.7 : 0), radius: 24 * k, y: 12 * k)
+                    .scaleEffect(on && !reduceMotion ? 1.05 : 1)
                 Text(video.title)
-                    .font(.system(size: 16 * k, weight: .medium))
-                    .foregroundStyle(.white.opacity(on ? 1 : 0.65))
-                    .lineLimit(1)
+                    .font(.system(size: 16 * k, weight: on ? .semibold : .medium))
+                    .foregroundStyle(.white.opacity(on ? 1 : 0.7))
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
                     .frame(width: width, alignment: .leading)
             }
             .padding(.top, 20 * k)   // espaço para o cartão escolhido crescer
@@ -217,29 +252,66 @@ private struct CouchCard: View {
     }
 }
 
-/// A miniatura do vídeo escolhido em grande, a desaparecer para a esquerda e para baixo
+/// As cores do vídeo, desfocadas, no ecrã todo
+private struct CouchGlow: View {
+    let video: Video
+    let size: CGSize
+    @StateObject private var soft = SoftImage()
+
+    var body: some View {
+        ZStack {
+            if let img = soft.image {
+                Image(nsImage: img).resizable().interpolation(.high).aspectRatio(contentMode: .fill)
+                    .frame(width: size.width, height: size.height)
+                    .clipped()
+                    .opacity(0.38)
+                    .transition(.opacity)
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .task { await soft.load(video, sigma: 8) }
+    }
+}
+
+/// O vídeo escolhido pinta o ecrã todo (desfocado) e aparece nítido à direita.
+/// Espera que as setas parem: a saltar depressa de cartão em cartão, o fundo a piscar cansava.
 private struct CouchBackdrop: View {
     let video: Video?
+    @StateObject private var settled = Settled()
+
+    @MainActor private final class Settled: ObservableObject { @Published var video: Video? }
 
     var body: some View {
         GeometryReader { g in
+            let w = g.size.width * 0.72
             ZStack(alignment: .topTrailing) {
                 Color.black
-                if let video {
-                    RemoteImage(urls: video.thumbnailURLs, maxPixel: 1280)
-                        .frame(width: g.size.width * 0.7, height: g.size.width * 0.7 * 9 / 16)
-                        .clipped()
-                        .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.6)],
-                                             startPoint: .leading, endPoint: .trailing))
-                        .mask(LinearGradient(stops: [.init(color: .black, location: 0.35), .init(color: .clear, location: 0.95)],
-                                             startPoint: .top, endPoint: .bottom))
-                        .opacity(0.6)
-                        .id(video.id)
-                        .transition(.opacity)
+                if let v = settled.video {
+                    ZStack(alignment: .topTrailing) {
+                        CouchGlow(video: v, size: g.size)
+                        RemoteImage(urls: [v.heroImage] + v.thumbnailURLs, maxPixel: 1600)
+                            .frame(width: w, height: w * 9 / 16)
+                            .clipped()
+                            .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.14), location: 0.3),
+                                                                 .init(color: .black.opacity(0.4), location: 0.5), .init(color: .black, location: 0.78)],
+                                                 startPoint: .leading, endPoint: .trailing))
+                            .mask(LinearGradient(stops: [.init(color: .black.opacity(0.1), location: 0), .init(color: .black, location: 0.2),
+                                                         .init(color: .black, location: 0.35), .init(color: .clear, location: 0.9)],
+                                                 startPoint: .top, endPoint: .bottom))
+                            .opacity(0.7)
+                    }
+                    .id(v.id)
+                    .transition(.opacity)
                 }
+                // em baixo mais escuro, para os títulos se lerem sobre qualquer cor
+                LinearGradient(colors: [.clear, .black.opacity(0.55)], startPoint: .center, endPoint: .bottom)
             }
         }
-        .animation(.smooth(duration: 0.4), value: video?.id)
+        .animation(.smooth(duration: 0.5), value: settled.video?.id)
+        .task(id: video?.id) {
+            if settled.video != nil { try? await Task.sleep(for: .milliseconds(220)) }
+            if !Task.isCancelled { settled.video = video }
+        }
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)

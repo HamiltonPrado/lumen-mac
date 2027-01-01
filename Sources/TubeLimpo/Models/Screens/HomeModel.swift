@@ -58,6 +58,7 @@ final class HomeModel: ObservableObject {
     @Published private(set) var moreLoading = false
     private var moreToken: String?
     private var moreFailed = Date.distantPast
+    private var moreRun = 0   // cada lista nova: as páginas pedidas para a anterior já não contam
     private var watchedIds = Set<String>()
     /// Vai buscar uma página (trocada nos testes)
     var nextPage: @MainActor (String, WKWebsiteDataStore) async -> (videos: [Video], next: String?) = { await HomeFeed.homePage(token: $0, store: $1) }
@@ -167,6 +168,7 @@ final class HomeModel: ObservableObject {
 
     func startMore(_ videos: [Video], token: String?, watched: Set<String>) {
         watchedIds = watched; moreToken = token; moreFailed = .distantPast
+        moreRun += 1; moreLoading = false
         more = []
         more = fresh(videos)
     }
@@ -175,18 +177,19 @@ final class HomeModel: ObservableObject {
     func loadMore(store: WKWebsiteDataStore) {
         guard !moreLoading, moreToken != nil, Date().timeIntervalSince(moreFailed) > 10 else { return }
         moreLoading = true
-        let run = accountRun
+        let run = moreRun
+        let shown = Set((hero + allRows.flatMap(\.videos)).map(\.id))
         Task {
             var found: [Video] = []
             for _ in 0..<3 where found.count < 15 {
                 guard let t = moreToken else { break }
                 let page = await nextPage(t, store)
-                guard run == accountRun else { return }   // mudou de conta entretanto
+                guard run == moreRun else { return }   // o Início recarregou ou mudou de conta entretanto
                 if page.videos.isEmpty && page.next == nil { moreFailed = Date(); break }   // sem rede: o código fica para outra tentativa
                 moreToken = page.next
-                found += page.videos
+                found = fresh(found + page.videos).filter { !shown.contains($0.id) }   // só contam os que são mesmo novos
             }
-            more += fresh(found)
+            more += found
             moreLoading = false
         }
     }
@@ -271,7 +274,7 @@ final class HomeModel: ObservableObject {
     /// Mudou de conta: o Início volta a carregar do zero
     func reset() {
         accountRun += 1; chipLoading = false
-        more = []; moreToken = nil; moreLoading = false; watchedIds = []
+        more = []; moreToken = nil; moreLoading = false; moreRun += 1; watchedIds = []
         hero = []; shelves = []; allRows = []; chips = []; chipIndex = 0; chipVideos = []; chipCache = [:]
         heroIndex = 0; phase = .idle; lastLoad = nil; loggedIn = true
     }

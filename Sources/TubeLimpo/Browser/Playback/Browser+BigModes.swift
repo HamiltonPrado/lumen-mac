@@ -50,6 +50,7 @@ extension Browser {
         if shortsMode { exitShorts() }
         if miniPlayer, lightVideo != nil { expandMini() }   // o que está a tocar passa para o ecrã todo
         else if lightVideo == nil { showHome() }
+        couchFocus = CouchFocus()   // do princípio: a lista pode já ser outra
         withAnimation(.smooth(duration: 0.35)) { couchMode = true }
         home.heroVisible = false   // o destaque do Início não precisa de rodar por trás
         guard !TestMode.isOn, let w = webView.window, !w.styleMask.contains(.fullScreen) else { return }
@@ -88,7 +89,9 @@ extension Browser {
             case 124: couchFocus.move(dx: 1, dy: 0, in: rows)
             case 125: couchFocus.move(dx: 0, dy: 1, in: rows); couchLoadMore(from: couchFocus.row(in: rows), of: rows.count)
             case 126: couchFocus.move(dx: 0, dy: -1, in: rows)
-            case 36, 76, 49: if let v = couchFocus.video(in: rows) { couchOpen(v) }
+            case 36, 76, 49:
+                if let v = couchFocus.video(in: rows) { couchOpen(v) }
+                else if home.failed { showHome(forceRefresh: true); home.heroVisible = false }   // "Tentar novamente", sem rato
             case 53: leaveCouch()
             default: return false
             }

@@ -40,6 +40,8 @@ enum CouchGrid {
 /// O cartão escolhido no modo sofá. Cada fila lembra-se de onde se ficou, como numa televisão.
 struct CouchFocus: Equatable {
     private(set) var row = 0
+    /// O vídeo escolhido pela pessoa: se a lista mudar por baixo, é ele que conta e não a posição
+    private var chosen: String?
     private var columns: [String: Int] = [:]
 
     func row(in rows: [CouchRow]) -> Int { min(max(0, row), max(0, rows.count - 1)) }
@@ -55,14 +57,24 @@ struct CouchFocus: Equatable {
     mutating func move(dx: Int, dy: Int, in rows: [CouchRow]) {
         guard !rows.isEmpty else { return }
         row = min(max(0, row(in: rows) + dy), rows.count - 1)
-        guard dx != 0 else { return }
         let r = rows[row]
-        columns[r.memory] = min(max(0, column(of: r) + dx), max(0, r.videos.count - 1))
+        if dx != 0 { columns[r.memory] = min(max(0, column(of: r) + dx), max(0, r.videos.count - 1)) }
+        chosen = video(in: rows)?.id
     }
 
     mutating func select(row i: Int, column c: Int, in rows: [CouchRow]) {
         guard rows.indices.contains(i) else { return }
         row = i
         columns[rows[i].memory] = c
+        chosen = video(in: rows)?.id
+    }
+
+    /// As filas mudaram (o Início recarregou, a janela mudou de largura): volta ao mesmo vídeo, se ainda lá estiver
+    mutating func follow(_ rows: [CouchRow]) {
+        guard let chosen, video(in: rows)?.id != chosen else { return }
+        for (i, r) in rows.enumerated() {
+            if let c = r.videos.firstIndex(where: { $0.id == chosen }) { select(row: i, column: c, in: rows); return }
+        }
+        self = CouchFocus()   // já não existe: do princípio, em vez de ficar perdido no meio de outra lista
     }
 }
