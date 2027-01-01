@@ -41,49 +41,33 @@ extension Browser {
     }
 }
 
-/// "A tua fila" no fundo do Início: vídeos à espera e nada a tocar.
-struct QueueBar: View {
-    @EnvironmentObject var browser: Browser
+// MARK: - Mix e playlists
 
-    var body: some View {
-        if let next = browser.userQueue.first {
-            let n = browser.userQueue.count
-            HStack(spacing: 14) {
-                RemoteImage(urls: next.thumbnailURLs, maxPixel: 220)
-                    .frame(width: 104, height: 58)
-                    .clipShape(.rect(cornerRadius: 10))
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(n == 1 ? L("A tua fila · 1 vídeo") : L("A tua fila · %lld vídeos", n))
-                        .font(.system(size: 13, weight: .semibold))
-                        .lineLimit(1)
-                    Text(next.title)
-                        .font(.system(size: 12)).foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                .frame(maxWidth: 320, alignment: .leading)
-                .fixedSize(horizontal: true, vertical: false)
+extension Browser {
+    /// Um Mix do YouTube não acaba: a página de cada música traz as 25 seguintes a partir dela.
+    /// As que ainda não estão na lista entram no fim (antes, depois da 25.ª passava aos relacionados).
+    func extendMix(with window: [Video]) {
+        var known = Set(queue.map(\.id))
+        let fresh = ChannelBlocklist.shared.filter(window).filter { $0.playlistId == nil && known.insert($0.id).inserted }
+        guard !fresh.isEmpty else { return }
+        withAnimation(.smooth(duration: 0.25)) { queue += fresh }
+        TestMode.log("MIX +\(fresh.count) músicas (total \(queue.count))")
+    }
 
-                Button { browser.playQueue() } label: {
-                    Label("Tocar", systemImage: "play.fill").padding(.horizontal, 4)
-                }
-                .buttonStyle(.borderedProminent)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
+    /// Baralha as músicas que faltam no Mix / playlist (a que toca e as já ouvidas ficam no sítio)
+    func shuffleQueueRest() {
+        guard let i = queue.firstIndex(where: { $0.id == lightVideo?.id }), i + 2 < queue.count else { return }
+        withAnimation(.smooth(duration: 0.3)) { queue = Array(queue[...i]) + queue[(i + 1)...].shuffled() }
+        showToast(L("A seguir baralhado"))
+    }
 
-                Button("Limpar") { browser.clearQueue() }
-                    .buttonStyle(.borderless)
-                    .font(.system(size: 12))
-                    .help("Esvaziar a fila")
-
-                Button { withAnimation(.smooth(duration: 0.25)) { browser.queueBarHidden = true } } label: {
-                    BarCloseIcon()
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .help("Esconder (a fila fica guardada)")
-                .accessibilityLabel("Esconder a fila")
-            }
-            .floatingBar()
+    /// "Música 3 de 25" e, num Mix, que continua sem fim
+    var mixSubtitle: String {
+        let n = queue.count
+        guard let i = queue.firstIndex(where: { $0.id == lightVideo?.id }) else {
+            return L("%lld músicas · tocam por ordem", n)
         }
+        return queueIsMix ? L("Música %lld de %lld · o Mix continua sem fim", i + 1, n)
+                          : L("Música %lld de %lld", i + 1, n)
     }
 }

@@ -100,4 +100,45 @@ extension Browser {
         visit(next)
         return true
     }
+
+    // MARK: - Botões Voltar e Avançar
+
+    var backEnabled: Bool { !backPlaces.isEmpty || !showingHome }
+    var forwardEnabled: Bool { currentPlace == nil ? (canGoForward || !forwardPlaces.isEmpty) : !forwardPlaces.isEmpty }
+
+    /// Voltar: nos ecrãs nativos segue o histórico da app; no site do YouTube segue o do site
+    /// e, no início dele, regressa ao ecrã nativo de onde se veio.
+    func goBack() {
+        if couchMode { couchBack(); return }
+        if shortsMode { exitShorts(); return }
+        if currentPlace != nil { _ = goBackPlace(); return }
+        if let b = webView.backForwardList.backItem, b.url.absoluteString != "about:blank" {
+            let backIsLight = b.url.host() == "player.tubelimpo.local"
+            if !backIsLight { withAnimation(.easeInOut(duration: 0.2)) { lightVideo = nil } }
+            webView.goBack()
+        } else {
+            // no início do histórico do site: volta ao ecrã nativo e deixa o site no Avançar
+            if let u = webView.url, u.absoluteString != "about:blank" { forwardPlaces.append(.web(u)) }
+            let prev = backPlaces.popLast() ?? .home
+            visit(prev)
+        }
+    }
+
+    func goForward() {
+        if couchMode { return }
+        if currentPlace == nil, webView.canGoForward {
+            leaveNative()
+            if webView.backForwardList.forwardItem?.url.host() != "player.tubelimpo.local" { lightVideo = nil }
+            webView.goForward()
+            return
+        }
+        _ = goForwardPlace()
+    }
+
+    /// Ao sair para o site completo: guarda o ecrã nativo para o Voltar
+    func rememberBeforeWeb() {
+        guard !navigatingHistory, let cur = leavingPlace() else { return }
+        backPlaces.append(cur)
+        forwardPlaces.removeAll()
+    }
 }

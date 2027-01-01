@@ -29,7 +29,6 @@
 "Como no YouTube" = "Como en YouTube";
 "Desligadas por omissão" = "Desactivados por defecto";
 "A qualidade escolhida é o máximo: se o vídeo não a tiver, usa a melhor abaixo. Em Baixo consumo os vídeos ficam no máximo em 720p (H.264), as imagens carregam mais leves e o destaque do Início não roda sozinho, para gastar menos bateria." = "La calidad elegida es la máxima: si el vídeo no la tiene, se usa la mejor por debajo. En Modo de bajo consumo los vídeos se quedan en 720p como máximo (H.264), las imágenes cargan más ligeras y el destacado de Inicio no gira solo, para gastar menos batería.";
-"Os anúncios são sempre bloqueados, em todo o lado." = "Los anuncios se bloquean siempre, en todas partes.";
 "Shorts" = "Shorts";
 "Comentários" = "Comentarios";
 "Sugestões ao lado do vídeo" = "Sugerencias junto al vídeo";
@@ -223,10 +222,8 @@
 "Copiar link neste momento" = "Copiar enlace en este momento";
 "A seguir" = "A continuación";
 "Limpar" = "Borrar";
-"Copiar link (⇧⌘C)" = "Copiar enlace (⇧⌘C)";
 "Ver os canais dos artistas" = "Ver los canales de los artistas";
 "Esvaziar a fila" = "Vaciar la cola";
-"Copiar link no momento atual" = "Copiar enlace en el momento actual";
 "Página completa do YouTube" = "Página completa de YouTube";
 "Subscrito" = "Suscrito";
 "Subscrever" = "Suscribirse";
@@ -243,7 +240,6 @@
 "Verificado" = "Verificado";
 "Responder" = "Responder";
 "Ordenar comentários" = "Ordenar comentarios";
-"Clica para voltar ao vídeo · arrasta para mudar de canto" = "Haz clic para volver al vídeo · arrastra para cambiar de esquina";
 "Ver na TV" = "Ver en la tele";
 "Parar" = "Detener";
 "YouTube na TV" = "YouTube en la tele";
@@ -260,7 +256,6 @@
 "Limpar filtros" = "Borrar filtros";
 "Pesquisar no histórico" = "Buscar en el historial";
 "Limpar a pesquisa" = "Borrar la búsqueda";
-"Abre o canal no YouTube, com separadores, comunidade e o botão Subscrever. Usa mais memória." = "Abre el canal en YouTube, con pestañas, comunidad y el botón Suscribirse. Usa más memoria.";
 "Sem resultados para “%@”" = "No hay resultados para “%@”";
 "Sem vídeos novos" = "No hay vídeos nuevos";
 "A tua biblioteca está vazia" = "Tu biblioteca está vacía";
@@ -275,8 +270,6 @@
 "Os vídeos que vires aparecem aqui." = "Los vídeos que veas aparecen aquí.";
 "Abre a página completa para veres o resto do canal." = "Abre la página completa para ver el resto del canal.";
 "Versão %@" = "Versión %@";
-"Tema: %@" = "Tema: %@";
-"Continuar · %@" = "Seguir · %@";
 "Lumen %@ disponível" = "Lumen %@ disponible";
 "Tens a %@" = "Tienes la %@";
 "Destaque %lld de %lld" = "Destacado %lld de %lld";
@@ -295,7 +288,6 @@
 "Não foi possível carregar %@" = "No se ha podido cargar %@";
 "Abrir o canal %@" = "Abrir el canal de %@";
 "Tudo" = "Todo";
-"Só vídeos" = "Solo vídeos";
 "Qualquer data" = "Cualquier fecha";
 "Última hora" = "Última hora";
 "Esta semana" = "Esta semana";
@@ -375,8 +367,6 @@
 "Aspeto" = "Aspecto";
 "Notificações" = "Notificaciones";
 "Anúncios" = "Anuncios";
-"SponsorBlock" = "SponsorBlock";
-"Canais bloqueados" = "Canales bloqueados";
 "Contas" = "Cuentas";
 "Tirar da fila" = "Quitar de la cola";
 "Arrasta para mudar a ordem · desliza para a esquerda para tirar" = "Arrastra para cambiar el orden · desliza a la izquierda para quitar";
@@ -411,9 +401,7 @@
 "Vídeos novos" = "Vídeos nuevos";
 "Todos" = "Todos";
 "Todos os canais" = "Todos los canales";
-"%@, vídeos novos" = "%@, vídeos nuevos";
 "Sem vídeos recentes de %@" = "No hay vídeos recientes de %@";
-"As Subscrições só mostram os vídeos mais recentes." = "Suscripciones solo muestra los vídeos más recientes.";
 "Abrir o canal" = "Abrir el canal";
 "Não foi possível carregar os vídeos deste canal." = "No se pudieron cargar los vídeos de este canal.";
 "Pesquisar no canal" = "Buscar en el canal";
@@ -553,7 +541,6 @@
 "Nome do grupo" = "Nombre del grupo";
 "Procurar canais" = "Buscar canales";
 "Nenhum canal encontrado" = "No se encontraron canales";
-"Espaço" = "Espacio";
 "Tecnologia" = "Tecnología";
 "Humor" = "Humor";
 "Carrega nas fotos para escolher os canais." = "Haz clic en las fotos para elegir los canales.";

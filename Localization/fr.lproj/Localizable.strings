@@ -29,7 +29,6 @@
 "Como no YouTube" = "Comme sur YouTube";
 "Desligadas por omissão" = "Désactivés par défaut";
 "A qualidade escolhida é o máximo: se o vídeo não a tiver, usa a melhor abaixo. Em Baixo consumo os vídeos ficam no máximo em 720p (H.264), as imagens carregam mais leves e o destaque do Início não roda sozinho, para gastar menos bateria." = "La qualité choisie est un maximum : si la vidéo ne l’a pas, la meilleure en dessous est utilisée. En mode Économie d’énergie, les vidéos sont limitées à 720p (H.264), les images sont plus légères et la bannière d’Accueil ne défile pas toute seule, pour économiser la batterie.";
-"Os anúncios são sempre bloqueados, em todo o lado." = "Les publicités sont toujours bloquées, partout.";
 "Shorts" = "Shorts";
 "Comentários" = "Commentaires";
 "Sugestões ao lado do vídeo" = "Suggestions à côté de la vidéo";
@@ -223,10 +222,8 @@
 "Copiar link neste momento" = "Copier le lien à ce moment";
 "A seguir" = "À suivre";
 "Limpar" = "Effacer";
-"Copiar link (⇧⌘C)" = "Copier le lien (⇧⌘C)";
 "Ver os canais dos artistas" = "Voir les chaînes des artistes";
 "Esvaziar a fila" = "Vider la file d’attente";
-"Copiar link no momento atual" = "Copier le lien au moment actuel";
 "Página completa do YouTube" = "Page YouTube complète";
 "Subscrito" = "Abonné";
 "Subscrever" = "S’abonner";
@@ -243,7 +240,6 @@
 "Verificado" = "Validée";
 "Responder" = "Répondre";
 "Ordenar comentários" = "Trier les commentaires";
-"Clica para voltar ao vídeo · arrasta para mudar de canto" = "Cliquez pour revenir à la vidéo · faites glisser pour changer de coin";
 "Ver na TV" = "Regarder sur la TV";
 "Parar" = "Arrêter";
 "YouTube na TV" = "YouTube sur la TV";
@@ -260,7 +256,6 @@
 "Limpar filtros" = "Effacer les filtres";
 "Pesquisar no histórico" = "Rechercher dans l’historique";
 "Limpar a pesquisa" = "Effacer la recherche";
-"Abre o canal no YouTube, com separadores, comunidade e o botão Subscrever. Usa mais memória." = "Ouvre la chaîne sur YouTube, avec les onglets, la communauté et le bouton S’abonner. Utilise plus de mémoire.";
 "Sem resultados para “%@”" = "Aucun résultat pour « %@ »";
 "Sem vídeos novos" = "Aucune nouvelle vidéo";
 "A tua biblioteca está vazia" = "Votre bibliothèque est vide";
@@ -275,8 +270,6 @@
 "Os vídeos que vires aparecem aqui." = "Les vidéos que vous regardez apparaissent ici.";
 "Abre a página completa para veres o resto do canal." = "Ouvrez la page complète pour voir le reste de la chaîne.";
 "Versão %@" = "Version %@";
-"Tema: %@" = "Thème : %@";
-"Continuar · %@" = "Reprendre · %@";
 "Lumen %@ disponível" = "Lumen %@ disponible";
 "Tens a %@" = "Vous avez la %@";
 "Destaque %lld de %lld" = "Mise en avant %lld sur %lld";
@@ -295,7 +288,6 @@
 "Não foi possível carregar %@" = "Impossible de charger %@";
 "Abrir o canal %@" = "Ouvrir la chaîne %@";
 "Tudo" = "Tout";
-"Só vídeos" = "Vidéos uniquement";
 "Qualquer data" = "Toutes les dates";
 "Última hora" = "Dernière heure";
 "Esta semana" = "Cette semaine";
@@ -375,8 +367,6 @@
 "Aspeto" = "Apparence";
 "Notificações" = "Notifications";
 "Anúncios" = "Publicités";
-"SponsorBlock" = "SponsorBlock";
-"Canais bloqueados" = "Chaînes bloquées";
 "Contas" = "Comptes";
 "Tirar da fila" = "Retirer de la file d’attente";
 "Arrasta para mudar a ordem · desliza para a esquerda para tirar" = "Faites glisser pour réordonner · balayez vers la gauche pour retirer";
@@ -411,9 +401,7 @@
 "Vídeos novos" = "Nouvelles vidéos";
 "Todos" = "Tout";
 "Todos os canais" = "Toutes les chaînes";
-"%@, vídeos novos" = "%@, nouvelles vidéos";
 "Sem vídeos recentes de %@" = "Aucune vidéo récente de %@";
-"As Subscrições só mostram os vídeos mais recentes." = "Les abonnements ne montrent que les vidéos les plus récentes.";
 "Abrir o canal" = "Ouvrir la chaîne";
 "Não foi possível carregar os vídeos deste canal." = "Impossible de charger les vidéos de cette chaîne.";
 "Pesquisar no canal" = "Rechercher dans la chaîne";
@@ -553,7 +541,6 @@
 "Nome do grupo" = "Nom du groupe";
 "Procurar canais" = "Chercher des chaînes";
 "Nenhum canal encontrado" = "Aucune chaîne trouvée";
-"Espaço" = "Espace";
 "Tecnologia" = "Tech";
 "Humor" = "Humour";
 "Carrega nas fotos para escolher os canais." = "Clique sur les photos pour choisir les chaînes.";

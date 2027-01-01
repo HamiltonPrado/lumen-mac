@@ -25,31 +25,40 @@ procura primeiro pelo nome do tema (ex.: "fila" → `Browser+Queue.swift`, "barr
 | Pasta | O que tem |
 |---|---|
 | `App/` | `App.swift` (entrada, menus, `Destination`, `MenuBarExtra`), `ContentView.swift` (janela: barra, pesquisa, folhas), `ContentView+Stage.swift` (`StageLayout` com as medidas; leitor, coluna do lado e páginas), `ContentView+Overlays.swift` (avisos em cima, barras em baixo, sugestões), `Toolbar.swift` (barra e escudo), `WebView.swift`, `MenuBarPlayer`, `Theme`, `Preferences` (chaves `Pref.*`; ler e gravar sempre por `TestMode.defaults`, há um teste que o confirma), `Localization` (`L(...)`) |
-| `App/Window/` | `WindowBehavior` (duplo clique e arrastar na barra, lembrar tamanho e posição), `WindowOverlays` (barra de carregamento, "Continuar", aviso de versão nova) |
+| `App/Window/` | `WindowBehavior` (duplo clique e arrastar na barra, lembrar tamanho e posição) |
 | `Browser/` | `Browser`, o modelo central, dividido por temas (ver abaixo) |
-| `Models/` | Dados e estado por ecrã: `Video` (+ `ChannelInfo`, `Shelf`), `HomeModel`, `HomeRecommender`, `PageModel` + `NativePage`, `PlayerState`, `TVLink` (TVs e o que a TV diz; fora do `Browser` para não redesenhar a janela a cada aviso), `CommentsModel`, `VideoActionsModel`, `PersonalLibrary`, `ResumeStore`, `LastSession`, `QueueStore` (a fila guardada, por conta), `WatchStats` (tempo visto e limite diário, só neste Mac), `ChannelBlocklist` (canais e palavras escondidos), `Accounts`, `ShortsModel` (lista do ecrã de Shorts) |
-| `Services/` | Trabalho em segundo plano que não é de um ecrã: `UpdateChecker` (versões novas no GitHub), `NewVideoNotifier` (avisos de vídeos novos), `SpotlightIndex`, `CrashReporter` (oferece enviar o relatório de crash ao reabrir) |
+| `Models/Data` | Dados sem ecrã: `Video` (+ `ChannelInfo`, `Shelf`), `Playlist`, `PlaylistFilter` (ordem e filtros), `FeedDays` (Subscrições por dia), `HomeRecommender`, `Lyrics` |
+| `Models/Screens` | Estado de cada ecrã: `HomeModel`, `NativePage` (que página é) e `PageModel` (o que lá está), `PlayerState`, `CommentsModel`, `ShortsModel`, `VideoActionsModel`, `SearchLayout` (ordem dos resultados, igual no ecrã e nas setas), `VideoSelection` (escolher vários), `CouchFocus`, `VideoTint`, `TVLink` (TVs e o que a TV diz; fora do `Browser` para não redesenhar a janela a cada aviso) |
+| `Models/Stores` | O que fica guardado neste Mac: `Accounts`, `PersonalLibrary`, `ResumeStore`, `LastSession`, `QueueStore` (a fila, por conta), `SubGroups`, `WatchStats` (tempo visto e limite diário), `ChannelBlocklist` (canais e palavras escondidos) |
+| `Models/Options` | Escolhas de aspeto: `AccentChoice` (cor), `CardSize`, `HeroStyle`, `CaptionStyle`, `ChatTextSize` |
+| `Services/` | Trabalho em segundo plano que não é de um ecrã: `UpdateChecker` (versões novas no GitHub), `WhatsNew` (novidades da versão), `NewVideoNotifier` (avisos de vídeos novos), `Reminders` (estreias), `SpotlightIndex`, `CrashReporter` (oferece enviar o relatório de crash ao reabrir), `BackgroundLaunch` (abrir ao iniciar sessão), `Connectivity` (rede), `AudioOutput` (auscultadores), `DockMenu` |
 | `YouTube/` | Falar com o YouTube (ver abaixo) |
 | `Views/Home` | Início: `HomeView`, `HeroCarousel` (destaque), `Categories` (chips), `ShelfRow` (filas) |
-| `Views/Pages` | Páginas nativas (`NativePagesView`), `ChannelHeader`, `SearchBars` (filtros e canais da pesquisa), `HistoryBar` |
-| `Views/Watch` | Ecrã do vídeo: `LightWatchView` (`LightLayout`, `LightInfo`, botão do canal), `UpNextColumn` (coluna "A seguir"), `WatchCards` (cartões da descrição e dos comentários, que abrem por baixo), `ActionCapsule` (gosto, Ver mais tarde, partilhar); `MiniPlayer`, `CommentsView`, `LiveChatView`, `AccountButtons`, `CastViews`, `CastBar` (barra da TV e `CastButton`, o botão de comando que as três vistas da TV usam), `TVRemote` (botão da TV na barra e comando), `ShortsViews` (leitor vertical e painel) |
+| `Views/Pages` | Páginas nativas: `NativePageView` (e `PagePlaceholders`, enquanto carregam), `ChannelHeader`, `ChannelTabsView`, `PlaylistPage`, `SearchBars` (filtros e canais da pesquisa), `HistoryBar`, `LibraryShortcuts`, `SubscriptionChannelsRow`, `SubscriptionGroups`, `StatsView` |
+| `Views/Watch` | Ecrã do vídeo: `LightLayout` (as medidas), `LightInfo` (título e botão do canal), `WatchBelowPlayer` (o que fica por baixo do leitor), `UpNextColumn` (coluna "A seguir"), `WatchCards` (cartões da descrição e dos comentários), `ActionCapsule` (gosto, Ver mais tarde, partilhar), `AccountButtons`, `LiveChatView`, `MiniPlayer`, `MusicModeView` e `LyricsView`, `VideoTintBackground` |
+| `Views/Watch/Comments` | `CommentsSection` (lista e ordem), `CommentRow` (um comentário e as respostas), `CommentComposer` (escrever) |
 | `Views/Couch` | Modo sofá: as filas do Início em grande, com as setas (`CouchView`; estado em `Models/CouchFocus.swift`, ações em `Browser+BigModes.swift`) |
-| `Views/Watch/Player` | Controlos do leitor: `PlayerOverlay`, `ControlBar`, `Scrubber` (barra de tempo + miniaturas), `SettingsMenu`, `EndCard` |
+| `Views/Watch/Player` | Controlos do leitor: `PlayerOverlay`, `PlayerCards` (capa, só áudio, estreia, vídeo indisponível), `ControlBar`, `Scrubber` (barra de tempo + miniaturas), `SettingsMenu`, `EndCard`, `UpNextTray` ("A seguir" em ecrã inteiro) |
+| `Views/Shorts` | `ShortsLayout` (medidas e deslizar), `ShortsOverlay` (controlos), `ShortsSidePanel` (comentários e descrição), `ShortTile` (cartões e grelha) |
+| `Views/TV` | `TVRemote` (botão da TV na barra e comando), `CastPanel` (escolher a TV), `CastCover` (capa no lugar do vídeo), `CastBar` (barra em baixo), `CastControls` (botões, tempo e volume que as três vistas usam) |
+| `Views/Notices` | `Notices` (avisos em cima: sem rede, versão nova, chave de segurança, limite diário), `BottomBars` ("Continuar" e a fila), `WhatsNewSheet` |
 | `Views/Settings` | Definições (⌘,): `SettingsView` (barra lateral, pesquisa e a lista de páginas em `SettingsPage`: uma opção nova entra também em `options`) e as páginas: `AccountsSettings`, `AppearanceSettings` (com o seletor de tema), `HomeShelvesSettings`, `PlaybackSettings`, `CaptionSettings`, `FilterSettings` (saltar partes e esconder), `MacSettings` (notificações, este Mac e `SettingsReset`) |
-| `Views/Shared` | `VideoCard`, `VideoMenu` (⋮), `SuggestVideoRow`, `VideoListRow` (vista em lista), `ChannelPeek` (cartão do canal com o rato parado), `ArrowScrollRow` (cartões) e `ArrowStrip` (botões), `ImageLoader`/`RemoteImage`, `ProfilePickerView`, `SaveToPlaylistView`, `ShortcutsView`, `ClosureItem` |
-| `Testing/` | `TestMode` e os cenários `Browser+SelfTest*.swift` (só com `LUMEN_TESTS`) |
+| `Views/Shared` | Cartões: `VideoCard` com `ThumbBadges` (etiquetas), `HoverFrames` e `HoverPlayer` (pré-visualização), `CardInteraction`, `CardEnvironment` (o que a página diz aos cartões), `CardFlight` (animação ao abrir); `VideoListRow` (vista em lista), `SuggestVideoRow`, `VideoMenu` (⋮), `SelectionBar`. Canais: `ChannelAvatar`, `ChannelPeek` (cartão com o rato parado). Filas: `ArrowScrollRow` (cartões), `ArrowStrip` (botões), `FilterChip`. Resto: `LibrarySidebar`, `ImageLoader`/`RemoteImage`, `RememberScroll`, `Shimmer`, `StateView` (vazio ou erro), `ProfilePickerView`, `SaveToPlaylistView`, `ShortcutsView`, `ClosureItem` |
+| `Testing/` | `TestMode` e os cenários `Browser+SelfTest*.swift`, um ficheiro por tema (só com `LUMEN_TESTS`) |
 
 ### `YouTube/`
 
-- `HomeFeed.swift` — ler feeds (Início, canais, categorias, páginas seguintes).
-- `HomeFeed+Client.swift` — pedidos: identidade, língua (`youtubeLanguage`), cookies devolvidos (`cookieSink`), `signedPOST` (SAPISIDHASH), `fetchRoot`.
-- `HomeFeed+Anonymous.swift` — `anonymousPOST`: pedidos sem a sessão da pessoa (pesquisa nas sugestões, comentários).
-- `HomeFeed+Parsing.swift` — do `ytInitialData` para `Video`/`ChannelInfo` (um formato por função).
-- `AccountAPI.swift` — gosto, subscrição, Ver mais tarde; `+Playlists`, `+Comments`, `+History` (inclui "feedback").
-- `Shorts.swift` — `ShortsFeed`: Shorts do Início/Subscrições e a sequência `reel/reel_watch_sequence` (sem fim).
-- `WatchPageAPI` (página do vídeo, comentários, helpers `J`), `SearchSuggest`, `SearchFilter`, `Storyboard`,
-  `SponsorBlock`, `YouTubeTV` (DIAL/SSDP + "lounge", API não oficial), `GoogleCast` (Android TV, Google TV e Chromecast: procura e abrir o YouTube), `LoungeEvents` (o que a TV diz: `LoungeStream`, `TVState`).
-- `AdBlock.swift` — regras de rede; os scripts injetados estão em `AdBlock+PageScript.swift` (mundo da página) e `AdBlock+CleanupScript.swift` (mundo isolado).
+- `Feed/` — ler listas. `HomeFeed.swift` (Início, canais, categorias, páginas seguintes) e as extensões:
+  `+Client` (pedidos: identidade, língua, cookies devolvidos em `cookieSink`, `signedPOST` com SAPISIDHASH, `fetchRoot`),
+  `+Anonymous` (`anonymousPOST`: pedidos sem a sessão da pessoa), `+Parsing` (do `ytInitialData` para `Video`/`ChannelInfo`,
+  um formato por função), `+Channel` (separadores do canal), `+Lists` (playlists e Histórico).
+  Também `ShortsFeed` (Shorts do Início/Subscrições e a sequência sem fim), `SearchFilter`, `SearchSuggest`, `AvatarResolver` e `AvatarMemory` (fotos dos canais).
+- `Watch/` — a página de um vídeo: `WatchPageAPI` (página e comentários), `WatchInfo` (o que se lê de lá), `Storyboard` (miniaturas da barra), `SponsorBlock`.
+- `Account/` — mexer na conta: `AccountAPI` (gosto, subscrição, Ver mais tarde), `+Playlists`, `+Comments`, `+History` (inclui "feedback"), `+Bell` (sininho), `+Guide` (canais subscritos); `WatchHistory` (regista o que se viu).
+- `TV/` — API não oficial: `DIALDiscovery` (procura na rede), `GoogleCast` (Android TV, Google TV e Chromecast), `CastScreen` (uma TV),
+  `LoungeAPI` (códigos e associação), `LoungeSession` (a ligação: ouvir e mandar), `LoungeEvents` (o que a TV diz), `LocalDevice` (só deixa falar com a rede de casa), `TVLog`.
+- `AdBlock/` — `AdBlock` (regras de rede), `+PageScript` (mundo da página), `+CleanupScript` (mundo isolado).
+- `TrustedSites` — que endereços abrem na app e para onde pode ir a sessão. `J` — procurar chaves no JSON do YouTube.
 
 ## O `Browser`
 
@@ -61,16 +70,21 @@ Um único `@MainActor final class Browser: ObservableObject`, dividido por pasta
 - `Core/Browser+PlayerMessages.swift` — o que o leitor e as páginas contam à app (mensagens `tubelimpo`): estado do vídeo, diretos, retomar, fim, qualidades e legendas.
 - `Core/Browser+Session.swift` — mantém a sessão viva (cookies devolvidos; site escondido de 3 em 3 h) e `signIn()`.
 - `Core/Browser+Accounts.swift` — juntar/remover contas e o "Quem está a ver?".
-- `Navigation/Browser+Navigation.swift` — `go`, `show(NativePage)`, `open(Video)`, Início, canais, voltar, pesquisa, mini-leitor, "Continuar".
+- `Navigation/Browser+Navigation.swift` — `go`, `show(NativePage)`, `open(Video)`, Início, canais, site completo, pesquisa.
+- `Navigation/Browser+BackForward.swift` — o histórico de Voltar / Avançar (`Place`) e os dois botões.
+- `Navigation/Browser+Links.swift` — links `lumen://`; `Browser+DroppedLinks.swift` — links do YouTube largados ou colados. Os dois validam tudo.
 - `Navigation/Browser+Keyboard.swift` — atalhos, gestos, eventos da janela; `Browser+KeyNav.swift` — setas entre cartões.
 - `Playback/Browser+Player.swift` — comandos do leitor, seguinte/anterior, Mix, `upNext`, cartão final, PiP.
-- `Playback/Browser+Queue.swift` — a fila desta pessoa (Tocar a seguir / Adicionar à fila).
+- `Playback/Browser+Queue.swift` — a fila desta pessoa (Tocar a seguir / Adicionar à fila) e o resto do Mix.
+- `Playback/Browser+MiniPlayer.swift` — entrar, voltar e fechar o mini-leitor; `Browser+Continue.swift` — continuar onde ficou ao abrir a app.
+- `Playback/Browser+PlayerTools.swift` — saltar com os números, velocidade, imagem a imagem, repetir um troço, guardar a imagem.
+- `Playback/Browser+BigModes.swift` — modo música e modo sofá; `+Offline` (sem rede), `+Stats` (tempo visto e limite).
 - `Playback/Browser+PlayerModes.swift` — só áudio (tecla A), qualidade baixa com a imagem tapada e chat dos diretos (na janela e em ecrã inteiro) e a fila "A seguir" em ecrã inteiro (`UpNextTray`).
 - `Playback/Browser+Shorts.swift` — ecrã dos Shorts (`shortsMode`): ↑ ↓ mudam de Short, Esc sai, no fim passa ao seguinte.
 - `Playback/Browser+Away.swift`: pausa ao bloquear o Mac ou ao desligar os auscultadores (`Services/AudioOutput`) e imagem em imagem ao minimizar.
 - `Playback/Browser+Timer.swift`, `+SponsorBlock.swift`, `+Cast.swift` (AirPlay e YouTube na TV).
 - `Library/Browser+Engagement.swift` — gosto, subscrição, Ver mais tarde, "Guardar em playlist".
-- `Library/Browser+Playlists.swift`, `+History.swift`, `+Recommendations.swift` (esconder canal, "Sem interesse").
+- `Library/Browser+Playlists.swift`, `+History.swift`, `+Recommendations.swift` (esconder canal, "Sem interesse"), `+Selection.swift` (escolher vários).
 
 As extensões não podem ter propriedades guardadas: estado novo vai para `Core/Browser.swift`, no grupo certo.
 Membros usados por mais de um ficheiro ficam `internal` (o `private` do Swift é por ficheiro).
@@ -139,6 +153,6 @@ TL_TEST_URL=watch:dQw4w9WgXcQ TL_TEST_PLAYER=1 TL_TEST_PERSIST=1 build.noindex/L
 - Estatísticas e fila: `TL_TEST_STATS=page` (dados inventados; `TL_TEST_EMPTY=1`, `TL_TEST_DAYS=30`), `=limit` (com `TL_TEST_URL=watch:ID` e 14 passos), `=queue` e, noutro arranque, `=restored`.
 - Cartão do canal: `TL_TEST_PEEK=1` (+ `TL_TEST_PEEKSHOT=ficheiro.png`) com uma pesquisa; setas das filas: `TL_TEST_STRIP=1` numa janela estreita; vista em lista: argumento `-listLayout YES`.
 - Revisão: `TL_TEST_URL=watch:jNQXAC9IVRw TL_TEST_REVIEW=1` repete as falhas já corrigidas (cookies entre contas, conta apagada, teclas noutra janela, rever depois do fim, reabrir a janela); acaba em `REVISAO fim`.
-- Para acrescentar um cenário: um bloco `if env["TL_TEST_…"]` no ficheiro do tema (`Browser+SelfTestAccount/Playback/Cast/UI.swift`);
+- Para acrescentar um cenário: um bloco `if env["TL_TEST_…"]` no ficheiro do tema (`Browser+SelfTestAccount/Cast/Navigation/Pages/Playback/Profiles/Watch.swift`);
   `Browser+SelfTest.swift` tem o arranque, as capturas e o ciclo que chama esses ficheiros a cada passo.
   Fora de `Testing/`, usar só `TestMode.isOn / flag / value / log`.

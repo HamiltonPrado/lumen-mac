@@ -57,25 +57,6 @@ extension Browser {
     }
 }
 
-/// Aviso no topo da janela enquanto não há rede
-struct OfflineBanner: View {
-    let watching: Bool
-
-    var body: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "wifi.slash").foregroundStyle(.orange)
-            Text(watching ? "Sem Internet · o vídeo continua quando ela voltar" : "Sem ligação à Internet")
-        }
-        .font(.system(size: 13, weight: .semibold))
-        .lineLimit(1)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .glassEffect(.regular, in: .capsule)
-        .allowsHitTesting(false)
-        .accessibilityElement(children: .combine)
-    }
-}
-
 extension HomeModel {
     var failed: Bool { if case .failed = phase { true } else { false } }
 }

@@ -29,7 +29,6 @@
 "Como no YouTube" = "Like on YouTube";
 "Desligadas por omissão" = "Off by default";
 "A qualidade escolhida é o máximo: se o vídeo não a tiver, usa a melhor abaixo. Em Baixo consumo os vídeos ficam no máximo em 720p (H.264), as imagens carregam mais leves e o destaque do Início não roda sozinho, para gastar menos bateria." = "The chosen quality is the maximum: if the video doesn’t have it, the best one below is used. In Low Power Mode videos stay at 720p at most (H.264), images load lighter and the Home banner doesn’t rotate, to save battery.";
-"Os anúncios são sempre bloqueados, em todo o lado." = "Ads are always blocked, everywhere.";
 "Shorts" = "Shorts";
 "Comentários" = "Comments";
 "Sugestões ao lado do vídeo" = "Suggestions next to the video";
@@ -223,10 +222,8 @@
 "Copiar link neste momento" = "Copy link at current time";
 "A seguir" = "Up next";
 "Limpar" = "Clear";
-"Copiar link (⇧⌘C)" = "Copy link (⇧⌘C)";
 "Ver os canais dos artistas" = "See the artists’ channels";
 "Esvaziar a fila" = "Clear the queue";
-"Copiar link no momento atual" = "Copy link at current time";
 "Página completa do YouTube" = "Full YouTube page";
 "Subscrito" = "Subscribed";
 "Subscrever" = "Subscribe";
@@ -243,7 +240,6 @@
 "Verificado" = "Verified";
 "Responder" = "Reply";
 "Ordenar comentários" = "Sort comments";
-"Clica para voltar ao vídeo · arrasta para mudar de canto" = "Click to return to the video · drag to change corner";
 "Ver na TV" = "Watch on TV";
 "Parar" = "Stop";
 "YouTube na TV" = "YouTube on TV";
@@ -260,7 +256,6 @@
 "Limpar filtros" = "Clear filters";
 "Pesquisar no histórico" = "Search history";
 "Limpar a pesquisa" = "Clear search";
-"Abre o canal no YouTube, com separadores, comunidade e o botão Subscrever. Usa mais memória." = "Opens the channel on YouTube, with tabs, community and the Subscribe button. Uses more memory.";
 "Sem resultados para “%@”" = "No results for “%@”";
 "Sem vídeos novos" = "No new videos";
 "A tua biblioteca está vazia" = "Your library is empty";
@@ -275,8 +270,6 @@
 "Os vídeos que vires aparecem aqui." = "Videos you watch appear here.";
 "Abre a página completa para veres o resto do canal." = "Open the full page to see the rest of the channel.";
 "Versão %@" = "Version %@";
-"Tema: %@" = "Theme: %@";
-"Continuar · %@" = "Continue · %@";
 "Lumen %@ disponível" = "Lumen %@ available";
 "Tens a %@" = "You have %@";
 "Destaque %lld de %lld" = "Highlight %lld of %lld";
@@ -295,7 +288,6 @@
 "Não foi possível carregar %@" = "Couldn’t load %@";
 "Abrir o canal %@" = "Open %@’s channel";
 "Tudo" = "All";
-"Só vídeos" = "Videos only";
 "Qualquer data" = "Any date";
 "Última hora" = "Last hour";
 "Esta semana" = "This week";
@@ -375,8 +367,6 @@
 "Aspeto" = "Appearance";
 "Notificações" = "Notifications";
 "Anúncios" = "Ads";
-"SponsorBlock" = "SponsorBlock";
-"Canais bloqueados" = "Blocked Channels";
 "Contas" = "Accounts";
 "Tirar da fila" = "Remove from Queue";
 "Arrasta para mudar a ordem · desliza para a esquerda para tirar" = "Drag to reorder · swipe left to remove";
@@ -411,9 +401,7 @@
 "Vídeos novos" = "New videos";
 "Todos" = "All";
 "Todos os canais" = "All channels";
-"%@, vídeos novos" = "%@, new videos";
 "Sem vídeos recentes de %@" = "No recent videos from %@";
-"As Subscrições só mostram os vídeos mais recentes." = "Subscriptions only show the most recent videos.";
 "Abrir o canal" = "Open channel";
 "Não foi possível carregar os vídeos deste canal." = "Couldn't load this channel's videos.";
 "Pesquisar no canal" = "Search channel";
@@ -553,7 +541,6 @@
 "Nome do grupo" = "Group name";
 "Procurar canais" = "Find channels";
 "Nenhum canal encontrado" = "No channels found";
-"Espaço" = "Space";
 "Tecnologia" = "Tech";
 "Humor" = "Comedy";
 "Carrega nas fotos para escolher os canais." = "Click the pictures to choose channels.";
