@@ -3,24 +3,25 @@ import SwiftUI
 /// ⚙︎ do leitor: abre o painel de definições do vídeo.
 struct SettingsMenu: View {
     @EnvironmentObject var browser: Browser
+    @Environment(\.playerScale) private var k
     @ObservedObject var player: PlayerState
 
     var body: some View {
         Button { browser.showVideoSettings = true } label: {
             HStack(spacing: 4) {
-                Image(systemName: "gearshape.fill").font(.system(size: 15, weight: .semibold))
+                Image(systemName: "gearshape.fill").font(.system(size: 15 * k, weight: .semibold))
                 if !player.live, player.rate != 1 {
-                    Text("\(player.rate.formatted())×").font(.system(size: 11, weight: .bold).monospacedDigit())
+                    Text("\(player.rate.formatted())×").font(.system(size: 11 * k, weight: .bold).monospacedDigit())
                 }
                 if !player.qualities.isEmpty {
                     Text(PlayerState.short(player.quality))
-                        .font(.system(size: 9, weight: .heavy))
+                        .font(.system(size: 9 * k, weight: .heavy))
                         .fixedSize()
-                        .padding(.horizontal, 3)
+                        .padding(.horizontal, 3 * k)
                         .overlay(RoundedRectangle(cornerRadius: 3).stroke(.white.opacity(0.8), lineWidth: 1))
                 }
             }
-            .frame(minWidth: 36, minHeight: 32)
+            .frame(minWidth: 36 * k, minHeight: 32 * k)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressScale())

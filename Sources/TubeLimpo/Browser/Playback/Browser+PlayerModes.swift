@@ -45,7 +45,7 @@ extension Browser {
     var trayVideos: [Video] { lightVideo.map { Array(upNext(excluding: $0.id).prefix(20)) } ?? [] }
 
     var trayAvailable: Bool {
-        playerFullscreen && !shortsMode && !couchMode && !musicShown && !miniPlayer && !isCastingYouTube && nextVideo != nil
+        (playerFullscreen || couchMode) && !shortsMode && !musicShown && !miniPlayer && !isCastingYouTube && nextVideo != nil
     }
 
     func toggleTray() {

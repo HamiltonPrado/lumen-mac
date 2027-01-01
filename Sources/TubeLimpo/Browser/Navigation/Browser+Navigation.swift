@@ -244,7 +244,9 @@ extension Browser {
         origin = nil
         title = L("Início")
         let store = webView.configuration.websiteDataStore
-        forceRefresh ? home.load(store: store) : home.loadIfNeeded(store: store)
+        if forceRefresh { home.load(store: store) }
+        // ao voltar de um vídeo no modo sofá a grelha fica como estava: recarregá-la fazia perder o sítio
+        else if !(couchMode && home.phase == .loaded) { home.loadIfNeeded(store: store) }
         library.refresh(store: store)
         if !keepVideo {
             if webView.url?.absoluteString != "about:blank" {

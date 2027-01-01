@@ -211,16 +211,54 @@ extension Browser {
             if i == 5 { userQueue = []; previousSuggestions = pages.videos; enterCouch(); playerFullscreen = true; say("entrar") }
             if i >= 6, rows.isEmpty, !previousSuggestions.isEmpty {
                 let v = previousSuggestions
-                home.shelves = [Shelf(kind: .forYou, title: L("Para ti"), videos: v), Shelf(kind: .watchLater, title: L("Ver mais tarde"), videos: v.reversed())]
+                let pages = stride(from: 21, to: v.count, by: 8).map { Array(v[$0..<min($0 + 8, v.count)]) }
+                home.shelves = [Shelf(kind: .continueWatching, title: L("Continuar a ver"), videos: Array(v.prefix(7))),
+                                Shelf(kind: .forYou, title: L("Para ti"), videos: Array(v.dropFirst(7).prefix(9))),
+                                Shelf(kind: .watchLater, title: L("Ver mais tarde"), videos: Array(v.dropFirst(16).prefix(5)))]
+                home.allRows = home.shelves   // senão uma mudança nas definições esvaziava as filas
+                // as páginas seguintes saem do resto da pesquisa, com um atraso como o da rede
+                home.nextPage = { t, _ in
+                    try? await Task.sleep(for: .milliseconds(300))
+                    let n = Int(t) ?? 0
+                    return pages.indices.contains(n) ? (pages[n], "\(n + 1)") : ([], nil)
+                }
+                home.startMore([], token: "0", watched: [])
                 home.phase = .loaded
             }
             if i == 6 { for c in (env["TL_TEST_COUCHKEYS"] ?? "124,124,123,124").split(separator: ",").compactMap({ UInt16($0) }) { _ = handleCouchKey(c) }; say("setas") }
+            if mode == "grelha" {   // descer até ao fundo, abrir, voltar: a grelha cresce e o sítio mantém-se
+                if i == 7 { _ = handleCouchKey(125); _ = handleCouchKey(124); _ = handleCouchKey(124) }
+                if (8...12).contains(i) { _ = handleCouchKey(125); say("↓ total=\(couchRows.flatMap(\.videos).count) escolhido=\(couchFocus.video(in: couchRows)?.id ?? "-")") }
+                if i == 13 { _ = handleCouchKey(36) }
+                if i == 15 { _ = handleCouchKey(53); say("voltou total=\(couchRows.flatMap(\.videos).count) escolhido=\(couchFocus.video(in: couchRows)?.id ?? "-")") }
+            }
+            if mode == "fim" {   // o cartão do fim do vídeo
+                if i == 7 { _ = handleCouchKey(36) }
+                if i == 13 { showUpcoming(countdown: true) }
+                if i == 15 { _ = handleCouchKey(125); print("COUCH fim ↓: fila=\(trayChoice != nil) a contar=\(countdown != nil)"); fflush(stdout) }
+            }
+            if mode == "fila" {   // pára com "A seguir" aberta, para a captura
+                if i == 7 { _ = handleCouchKey(36) }
+                if i == 13 { _ = handleCouchKey(125); _ = handleCouchKey(124) }
+            }
             if mode == "1" {
                 if i == 7 { _ = handleCouchKey(36); say("Enter abre") }
                 if i == 10 { say("a tocar=\(!player.paused)"); _ = handleCouchKey(36); say("Enter pausa=\(player.paused)") }
-                if i == 11 { _ = handleCouchKey(53); say("Esc volta às filas") }
-                if i == 12 { _ = handleCouchKey(53); playerFullscreen = false; say("Esc sai") }
-                if i == 13 { enterCouch(); go(.music); say("ir para outra página sai") }
+                if i == 11 {
+                    let tray = { (t: String) in print("COUCH A SEGUIR \(t): escolhido=\(self.trayChoice ?? -1) de \(self.trayVideos.count) a contar=\(self.countdown != nil)"); fflush(stdout) }
+                    let t = player.time, v = player.volume
+                    _ = handleCouchKey(124); print("COUCH → avança=\(Int(player.time - t)) volume igual=\(player.volume == v)")
+                    _ = handleCouchKey(125); tray("↓")
+                    _ = handleCouchKey(124); _ = handleCouchKey(124); tray("→ →")
+                    _ = handleCouchKey(126); tray("↑")
+                    _ = handleCouchKey(125); _ = handleCouchKey(53); tray("↓ Esc"); print("COUCH continua no vídeo=\(!couchBrowsing)")
+                    _ = handleCouchKey(125); _ = handleCouchKey(124)
+                    let want = trayVideos.indices.contains(1) ? trayVideos[1].id : ""
+                    _ = handleCouchKey(36); print("COUCH Enter abre o escolhido=\(lightVideo?.id == want && !want.isEmpty)"); fflush(stdout)
+                }
+                if i == 14 { _ = handleCouchKey(53); say("Esc volta às filas") }
+                if i == 15 { _ = handleCouchKey(53); playerFullscreen = false; say("Esc sai") }
+                if i == 16 { enterCouch(); go(.music); say("ir para outra página sai") }
             }
         }
     }

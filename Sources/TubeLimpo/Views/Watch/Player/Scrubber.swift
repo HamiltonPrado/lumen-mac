@@ -8,6 +8,7 @@ struct Scrubber: View {
     @ObservedObject var ui: OverlayUI
     let onSeek: (Double) -> Void
     @StateObject private var drag = DragState()
+    @Environment(\.playerScale) private var k
 
     var body: some View {
         GeometryReader { geo in
@@ -17,7 +18,7 @@ struct Scrubber: View {
             let buffered = min(1, player.buffered / d)
             let active = drag.value != nil || ui.scrubHover != nil
 
-            let barH: CGFloat = active ? 6 : 4
+            let barH: CGFloat = (active ? 6 : 4) * k
             // Só a barra define o tamanho; a bolinha e a pré-visualização ficam em overlays.
             // (Antes estavam no mesmo ZStack: a pré-visualização alta fazia as cápsulas crescer
             // e a barra branca tapava os controlos.)
@@ -76,7 +77,7 @@ struct Scrubber: View {
                         let seg = player.segments.first { t >= $0.start && t < $0.end && $0.category.enabled }
                         let title = seg.map { $0.category.short } ?? player.chapter(at: t)?.title ?? ""
                         let label = Text(title.isEmpty ? PlayerState.clock(t) : "\(PlayerState.clock(t)) · \(title)")
-                            .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                            .font(.system(size: 11 * k, weight: .semibold).monospacedDigit())
                             .padding(.horizontal, 6).padding(.vertical, 2)
                             .background(.black.opacity(0.55), in: Capsule())
                             .background(.ultraThinMaterial, in: Capsule())
@@ -86,11 +87,11 @@ struct Scrubber: View {
                         if let sb = player.storyboard, !player.live {
                             // pré-visualização do sítio para onde se vai saltar (como no YouTube)
                             // mostrada a 240 pt de largura, seja qual for o tamanho das imagens do YouTube
-                            let fw: CGFloat = 240, fh = 240 * CGFloat(sb.height) / CGFloat(max(sb.width, 1))
-                            let k = fw / CGFloat(max(sb.width, 1))
+                            let fw: CGFloat = 240 * k, fh = fw * CGFloat(sb.height) / CGFloat(max(sb.width, 1))
+                            let zoom = fw / CGFloat(max(sb.width, 1))
                             VStack(spacing: 6) {
                                 StoryboardFrame(storyboard: sb, time: t)
-                                    .scaleEffect(k, anchor: .topLeading)
+                                    .scaleEffect(zoom, anchor: .topLeading)
                                     .frame(width: fw, height: fh, alignment: .topLeading)
                                     .clipShape(.rect(cornerRadius: 10))
                                     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(0.7), lineWidth: 1))
@@ -98,10 +99,10 @@ struct Scrubber: View {
                                 label
                             }
                             .frame(width: max(fw, 220))
-                            .offset(x: min(max(0, w * h - max(fw, 220) / 2), max(0, w - max(fw, 220))), y: -(fh + 34))
+                            .offset(x: min(max(0, w * h - max(fw, 220) / 2), max(0, w - max(fw, 220))), y: -(fh + 34 * k))
                             .allowsHitTesting(false)
                         } else {
-                            label.offset(x: min(max(0, w * h - 20), max(0, w - 220)), y: -20)
+                            label.offset(x: min(max(0, w * h - 20), max(0, w - 220)), y: -20 * k)
                         }
                     }
             }
@@ -123,7 +124,7 @@ struct Scrubber: View {
                 })
             .animation(.smooth(duration: 0.15), value: active)
         }
-        .frame(height: 16)
+        .frame(height: 16 * k)
         .help("Arrasta para mudar de posição (←/→ 5 s)")
         // VoiceOver: controlo ajustável com o tempo atual
         .accessibilityElement()
@@ -156,6 +157,7 @@ struct LiveScrubber: View {
     /// Segundos atrás da emissão
     let onSeek: (Double) -> Void
     @StateObject private var drag = DragState()
+    @Environment(\.playerScale) private var k
 
     var body: some View {
         GeometryReader { geo in
@@ -163,7 +165,7 @@ struct LiveScrubber: View {
             let window = max(player.liveWindow, 1)
             let progress = drag.value ?? (player.atLive ? 1 : 1 - min(1, player.liveBehind / window))
             let active = drag.value != nil || ui.scrubHover != nil
-            let barH: CGFloat = active ? 6 : 4
+            let barH: CGFloat = (active ? 6 : 4) * k
             ZStack(alignment: .leading) {
                 Capsule().fill(.white.opacity(0.25)).frame(height: barH)
                 Capsule().fill(player.atLive && drag.value == nil ? Color.red : .white).frame(width: w * progress, height: barH)
@@ -179,13 +181,13 @@ struct LiveScrubber: View {
                 if let h = drag.value ?? ui.scrubHover {
                     let behind = (1 - h) * window
                     Text(behind < 15 ? L("Direto") : "−" + PlayerState.clock(behind))
-                        .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                        .font(.system(size: 11 * k, weight: .semibold).monospacedDigit())
                         .padding(.horizontal, 6).padding(.vertical, 2)
                         .background(.black.opacity(0.55), in: Capsule())
                         .background(.ultraThinMaterial, in: Capsule())
                         .foregroundStyle(.white)
                         .fixedSize()
-                        .offset(x: min(max(0, w * h - 24), max(0, w - 64)), y: -20)
+                        .offset(x: min(max(0, w * h - 24), max(0, w - 64)), y: -20 * k)
                 }
             }
             .frame(maxHeight: .infinity)
@@ -202,7 +204,7 @@ struct LiveScrubber: View {
                 })
             .animation(.smooth(duration: 0.15), value: active)
         }
-        .frame(height: 16)
+        .frame(height: 16 * k)
         .help("Arrasta para recuar no direto")
         .accessibilityElement()
         .accessibilityLabel("Posição no direto")

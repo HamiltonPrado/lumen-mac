@@ -14,10 +14,13 @@ struct PlayerOverlay: View {
     @GestureState private var holding = false
 
     private var showControls: Bool {
-        ui.visible || browser.trayChoice != nil || player.paused || player.ended || NSWorkspace.shared.isVoiceOverEnabled
+        // no sofá o cartão do fim fica sozinho: os controlos são grandes e tapavam-no
+        if browser.couchMode, browser.upcoming != nil, browser.trayChoice == nil { return false }
+        return ui.visible || browser.trayChoice != nil || player.paused || player.ended || NSWorkspace.shared.isVoiceOverEnabled
     }
 
     var body: some View {
+        let k = browser.couchMode ? CouchLayout.player(ui.width) : 1
         ZStack {
             VideoPoster(player: player, video: browser.lightVideo)
             if browser.audioOnly, let v = browser.lightVideo {
@@ -52,7 +55,7 @@ struct PlayerOverlay: View {
             } else if let reason = browser.unplayable, player.duration == 0 {
                 UnplayableCard(reason: reason)
                     .transition(.opacity)
-            } else if let next = browser.upcoming {
+            } else if let next = browser.upcoming, !browser.couchMode || browser.trayChoice == nil {
                 EndCard(next: next, countdown: browser.countdown)
                     .transition(.scale(scale: 0.95).combined(with: .opacity))
             } else if player.waiting || player.starting {
@@ -61,8 +64,8 @@ struct PlayerOverlay: View {
             } else if player.paused || player.ended {
                 Button { browser.togglePlay() } label: {
                     Image(systemName: player.ended ? "arrow.counterclockwise" : "play.fill")
-                        .font(.system(size: 28, weight: .semibold))
-                        .frame(width: 72, height: 72)
+                        .font(.system(size: 28 * k, weight: .semibold))
+                        .frame(width: 72 * k, height: 72 * k)
                 }
                 .buttonStyle(.glass)
                 .buttonBorderShape(.circle)
@@ -73,7 +76,7 @@ struct PlayerOverlay: View {
 
             if player.boosting {
                 Label("2×", systemImage: "forward.fill")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.system(size: 13 * k, weight: .semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16).padding(.vertical, 8)
                     .glassEffect(.regular, in: .capsule)
@@ -87,17 +90,17 @@ struct PlayerOverlay: View {
                     HStack(spacing: 12) {
                         Image(systemName: "clock.arrow.circlepath")
                         Text("A continuar de \(PlayerState.clock(r))")
-                            .font(.system(size: 13, weight: .semibold).monospacedDigit())
+                            .font(.system(size: 13 * k, weight: .semibold).monospacedDigit())
                         Button("Recomeçar") { browser.restartFromBeginning() }
                             .buttonStyle(.plain)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.system(size: 13 * k, weight: .semibold))
                             .foregroundStyle(Color.accentColor)
                     }
                     .foregroundStyle(.white)
                     .padding(.horizontal, 16).padding(.vertical, 8)
                     .glassEffect(.regular, in: .capsule)
                     .environment(\.colorScheme, .dark)
-                    .padding(.top, 16)
+                    .padding(.top, 16 * k)
                     Spacer()
                 }
                 .transition(.move(edge: .top).combined(with: .opacity))
@@ -108,9 +111,9 @@ struct PlayerOverlay: View {
                 CastCover(link: browser.tv, video: v, tvName: browser.castingTo?.name ?? "", airplay: !browser.isCastingYouTube)
                     .transition(.opacity)
             }
-            if browser.trayChoice != nil {   // escurece só em baixo, para os títulos se lerem
+            if browser.trayChoice != nil || browser.couchMode && showControls && !browser.isCastingYouTube {   // escurece só em baixo, para os títulos se lerem
                 LinearGradient(colors: [.clear, .black.opacity(0.6), .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 440)
+                    .frame(height: 440 * k)
                     .frame(maxHeight: .infinity, alignment: .bottom)
                     .allowsHitTesting(false)
                     .transition(.opacity)
@@ -120,16 +123,22 @@ struct PlayerOverlay: View {
                 if browser.trayChoice != nil {
                     UpNextTray()
                         .transition(.move(edge: .bottom).combined(with: .opacity))
+                } else if browser.couchMode, let v = browser.lightVideo {
+                    CouchNowPlaying(video: v).transition(.opacity)
                 }
                 ControlBar(player: player, ui: ui)
-                    .padding(16)
+                    .padding(browser.couchMode ? 0 : 16)
             }
+            .padding(.horizontal, browser.couchMode ? 32 * k : 0)
+            .padding(.bottom, browser.couchMode ? 16 * k : 0)
             .padding(.trailing, chatInset)
             .opacity(showControls && !browser.isCastingYouTube ? 1 : 0)
             .allowsHitTesting(!browser.isCastingYouTube)
             .offset(y: showControls ? 0 : 8)
             .allowsHitTesting(showControls)
         }
+        .environment(\.playerScale, k)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { ui.width = $0 }
         .animation(.smooth(duration: 0.25), value: showControls)
         .animation(.smooth(duration: 0.2), value: player.paused)
         .animation(.smooth(duration: 0.15), value: player.boosting)
@@ -152,6 +161,7 @@ struct PlayerOverlay: View {
 @MainActor
 final class OverlayUI: ObservableObject {
     @Published var visible = true
+    @Published var width: CGFloat = 0    // para o tamanho dos controlos no modo sofá
     @Published var scrubHover: Double?   // posição (0…1) sob o rato na barra de tempo
     @Published var keepOpen = false      // rato sobre a barra
     var boostEnded = Date.distantPast

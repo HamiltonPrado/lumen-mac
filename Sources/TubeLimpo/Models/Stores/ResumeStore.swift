@@ -41,6 +41,12 @@ enum ResumeStore {
         return f > 0.02 ? min(f, 1) : nil
     }
 
+    /// Minutos que faltam ver de um vídeo deixado a meio
+    static func minutesLeft(_ id: String) -> Int? {
+        guard let f = fraction(id), f < 1, let e = cache[id] else { return nil }
+        return max(1, Int(((e[1] - e[0]) / 60).rounded()))
+    }
+
     static func save(id: String, time: Double, duration: Double) {
         guard duration > 60 else { return }                 // vídeos curtos não precisam
         if time > duration - 20 {                           // acabou: marca como visto

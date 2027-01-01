@@ -16,6 +16,10 @@ extension Browser {
 
             if let home = try? await HomeFeed.fetchHome(cookie: cookie) {
                 r.videos("Início", home.videos, personal: true, needsChannel: true)
+                if loggedIn, let t = home.next {   // o modo sofá continua o Início
+                    let p = await HomeFeed.homePage(token: t, store: store)
+                    r.check("Início: mais páginas", p.videos.count >= 8 && p.next != nil, "\(p.videos.count) vídeos · mais páginas \(p.next != nil)")
+                }
             } else { r.fail("Início", "não carregou") }
 
             if let s = await HealthReport.gather(atLeast: 10, fetch: { try await HomeFeed.fetch(path: SearchFilter().resultsPath($0), cookie: cookie) }) {

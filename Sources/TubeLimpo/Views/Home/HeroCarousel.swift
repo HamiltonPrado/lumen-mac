@@ -203,12 +203,13 @@ private final class SoftImage: ObservableObject {
 /// Botão principal do destaque: cápsula branca com texto preto (como na app TV),
 /// igual com a janela ativa ou inativa.
 struct PlayButtonStyle: ButtonStyle {
+    var scale: CGFloat = 1   // maior no modo sofá
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 15, weight: .semibold))
+            .font(.system(size: 15 * scale, weight: .semibold))
             .foregroundStyle(.black)
-            .padding(.horizontal, 24)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 24 * scale)
+            .padding(.vertical, 12 * scale)
             .background(.white.opacity(configuration.isPressed ? 0.8 : 1), in: Capsule())
             .scaleEffect(configuration.isPressed ? 0.96 : 1)
             .animation(.smooth(duration: 0.15), value: configuration.isPressed)

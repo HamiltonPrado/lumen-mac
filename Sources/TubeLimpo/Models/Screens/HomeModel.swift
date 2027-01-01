@@ -53,6 +53,15 @@ final class HomeModel: ObservableObject {
             || ProcessInfo.processInfo.isLowPowerModeEnabled   // Baixo consumo: o destaque não roda sozinho
     }
 
+    // Modo sofá: o Início não acaba nas filas, continua enquanto houver páginas
+    @Published private(set) var more: [Video] = []
+    @Published private(set) var moreLoading = false
+    private var moreToken: String?
+    private var moreFailed = Date.distantPast
+    private var watchedIds = Set<String>()
+    /// Vai buscar uma página (trocada nos testes)
+    var nextPage: @MainActor (String, WKWebsiteDataStore) async -> (videos: [Video], next: String?) = { await HomeFeed.homePage(token: $0, store: $1) }
+
     private var lastLoad: Date?
     private var accountRun = 0
     private var timer: Timer?
@@ -119,6 +128,9 @@ final class HomeModel: ObservableObject {
             let recommended = picked.forYou
             HomeRecommender.recordShown(heroPick + recommended.prefix(8))
             HomeRecommender.recordHero(heroPick)
+            // o que não coube no destaque nem em "Para ti" (limites de quantidade e por canal) abre a continuação
+            let used = Set((heroPick + recommended).map(\.id))
+            startMore((f ?? []).filter { !used.contains($0.id) }, token: loggedIn ? next : nil, watched: watched)
             TestMode.log("HOME candidatos=\(f?.count ?? 0) destaque=\(heroPick.count) para-ti=\(recommended.count) vistos=\(watched.count)")
 
             var rows: [Shelf] = []
@@ -148,6 +160,43 @@ final class HomeModel: ObservableObject {
                 pendingChip = nil
                 if let i = chips.firstIndex(where: { $0.title == name }) { selectChip(i, store: store) }
             }
+        }
+    }
+
+    // MARK: - Mais vídeos (modo sofá)
+
+    func startMore(_ videos: [Video], token: String?, watched: Set<String>) {
+        watchedIds = watched; moreToken = token; moreFailed = .distantPast
+        more = []
+        more = fresh(videos)
+    }
+
+    /// Mais páginas do Início, até haver vídeos novos que cheguem para umas filas
+    func loadMore(store: WKWebsiteDataStore) {
+        guard !moreLoading, moreToken != nil, Date().timeIntervalSince(moreFailed) > 10 else { return }
+        moreLoading = true
+        let run = accountRun
+        Task {
+            var found: [Video] = []
+            for _ in 0..<3 where found.count < 15 {
+                guard let t = moreToken else { break }
+                let page = await nextPage(t, store)
+                guard run == accountRun else { return }   // mudou de conta entretanto
+                if page.videos.isEmpty && page.next == nil { moreFailed = Date(); break }   // sem rede: o código fica para outra tentativa
+                moreToken = page.next
+                found += page.videos
+            }
+            more += fresh(found)
+            moreLoading = false
+        }
+    }
+
+    /// Sem vistos, bloqueados, recusados nem repetidos
+    private func fresh(_ videos: [Video]) -> [Video] {
+        var seen = Set(more.map(\.id))
+        return ChannelBlocklist.shared.filter(videos).filter {
+            !HomeRecommender.isDismissed($0.id) && !watchedIds.contains($0.id) && ($0.progress ?? ResumeStore.fraction($0.id) ?? 0) < 0.85
+                && seen.insert($0.id).inserted
         }
     }
 
@@ -185,7 +234,7 @@ final class HomeModel: ObservableObject {
     // MARK: - Filas do Início (escolhidas nas Definições)
 
     /// Todas as filas carregadas, antes de aplicar a escolha da pessoa
-    private var allRows: [Shelf] = []
+    var allRows: [Shelf] = []
 
     /// As filas que se podem escolher, com o nome que aparece nas Definições
     static let shelfChoices: [(kind: Shelf.Kind, title: String)] = [
@@ -222,6 +271,7 @@ final class HomeModel: ObservableObject {
     /// Mudou de conta: o Início volta a carregar do zero
     func reset() {
         accountRun += 1; chipLoading = false
+        more = []; moreToken = nil; moreLoading = false; watchedIds = []
         hero = []; shelves = []; allRows = []; chips = []; chipIndex = 0; chipVideos = []; chipCache = [:]
         heroIndex = 0; phase = .idle; lastLoad = nil; loggedIn = true
     }
@@ -230,6 +280,7 @@ final class HomeModel: ObservableObject {
     func remove(_ id: String) {
         withAnimation(.smooth(duration: 0.25)) {
             hero.removeAll { $0.id == id }
+            more.removeAll { $0.id == id }
             if heroIndex >= hero.count { heroIndex = 0 }
             allRows = allRows.map { Shelf(kind: $0.kind, title: $0.title, videos: $0.videos.filter { $0.id != id }) }
             shelves = Self.arrange(allRows)
@@ -242,6 +293,7 @@ final class HomeModel: ObservableObject {
         let b = ChannelBlocklist.shared
         withAnimation(.smooth(duration: 0.25)) {
             hero = b.filter(hero)
+            more = b.filter(more)
             if heroIndex >= hero.count { heroIndex = 0 }
             allRows = allRows.map { s in
                 s.kind == .forYou ? Shelf(kind: s.kind, title: s.title, videos: b.filter(s.videos)) : s

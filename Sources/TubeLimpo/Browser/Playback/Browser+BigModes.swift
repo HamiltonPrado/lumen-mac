@@ -25,21 +25,22 @@ extension Browser {
     /// As filas à vista: fora disso está um vídeo aberto a partir delas
     var couchBrowsing: Bool { couchMode && (lightVideo == nil || miniPlayer) }
 
-    /// As filas do Início, com os vídeos do destaque à cabeça de "Para ti". Sem Shorts: são para ver ao alto.
+    /// "Continuar a ver" numa fila e, por baixo, todos os outros vídeos do Início numa só grelha.
+    /// Sem Shorts: são para ver ao alto.
     var couchRows: [CouchRow] {
-        var rows = home.shownShelves.map { CouchRow(id: $0.kind.rawValue, title: $0.title, videos: $0.videos) }
-        if !home.shownHero.isEmpty {
-            let id = Shelf.Kind.forYou.rawValue
-            if let i = rows.firstIndex(where: { $0.id == id }) {
-                rows[i] = CouchRow(id: id, title: rows[i].title, videos: home.shownHero + rows[i].videos)
-            } else {
-                rows.insert(CouchRow(id: id, title: L("Para ti"), videos: home.shownHero), at: 0)
-            }
-        }
-        return rows.map { r in
-            var seen = Set<String>()
-            return CouchRow(id: r.id, title: r.title, videos: r.videos.filter { !$0.isShort && seen.insert($0.id).inserted })
-        }.filter { !$0.videos.isEmpty }
+        let shelves = home.shownShelves
+        let resume = shelves.first { $0.kind == .continueWatching }.map { s in s.videos.filter { !$0.isShort } } ?? []
+        // sem destaque nas Definições, os vídeos dele já vêm em "Para ti"
+        let main = home.shownHero + (shelves.first { $0.kind == .forYou }?.videos ?? [])
+        let others = shelves.filter { $0.kind != .continueWatching && $0.kind != .forYou }.map(\.videos)
+        let all = CouchGrid.mix(main, with: others, then: home.more, without: Set(resume.map(\.id)))
+        let first = resume.isEmpty ? [] : [CouchRow(id: "resume", title: L("Continuar a ver"), videos: resume)]
+        return first + CouchGrid.rows(all, columns: couchColumns, title: resume.isEmpty ? "" : L("Para ti"))
+    }
+
+    /// Perto do fim da grelha: vai buscar mais
+    func couchLoadMore(from row: Int, of count: Int) {
+        if couchMode, row >= count - 4 { home.loadMore(store: webView.configuration.websiteDataStore) }
     }
 
     func enterCouch() {
@@ -58,7 +59,7 @@ extension Browser {
 
     func leaveCouch() {
         guard couchMode else { return }
-        withAnimation(.smooth(duration: 0.35)) { couchMode = false }
+        withAnimation(.smooth(duration: 0.35)) { couchMode = false; trayChoice = nil }
         home.heroVisible = showingHome
         // só sai do ecrã inteiro se foi o modo sofá que o pôs
         if couchOwnsFullscreen, let w = webView.window, w.styleMask.contains(.fullScreen) { w.toggleFullScreen(nil) }
@@ -68,7 +69,7 @@ extension Browser {
     /// Um passo para trás: do vídeo para as filas, das filas para fora. O vídeo pára, como numa televisão.
     func couchBack() {
         guard !couchBrowsing else { leaveCouch(); return }
-        countdownTask?.cancel(); upcoming = nil; countdown = nil
+        countdownTask?.cancel(); upcoming = nil; countdown = nil; trayChoice = nil
         shortsMode = false
         withAnimation(.smooth(duration: 0.3)) { lightVideo = nil; miniPlayer = false }
         showHome()
@@ -77,7 +78,7 @@ extension Browser {
 
     func couchOpen(_ v: Video) { open(v) }
 
-    /// Teclas do modo sofá; o que não é daqui (volume, avançar, legendas) segue para o leitor
+    /// Teclas do modo sofá; o que não é daqui (pausa, legendas, silenciar) segue para o leitor
     func handleCouchKey(_ code: UInt16) -> Bool {
         guard couchMode else { return false }
         if couchBrowsing {
@@ -85,7 +86,7 @@ extension Browser {
             switch code {
             case 123: couchFocus.move(dx: -1, dy: 0, in: rows)
             case 124: couchFocus.move(dx: 1, dy: 0, in: rows)
-            case 125: couchFocus.move(dx: 0, dy: 1, in: rows)
+            case 125: couchFocus.move(dx: 0, dy: 1, in: rows); couchLoadMore(from: couchFocus.row(in: rows), of: rows.count)
             case 126: couchFocus.move(dx: 0, dy: -1, in: rows)
             case 36, 76, 49: if let v = couchFocus.video(in: rows) { couchOpen(v) }
             case 53: leaveCouch()
@@ -93,6 +94,19 @@ extension Browser {
             }
             return true
         }
+        guard !musicShown, !isCastingYouTube else { return couchPlayerKey(code) }
+        if handleTrayKey(code) { return true }
+        switch code {
+        case 123: controlsPing += 1; seek(by: -10)
+        case 124: controlsPing += 1; seek(by: 10)
+        case 125: controlsPing += 1; if trayChoice == nil, trayAvailable { toggleTray() }   // ↓ "A seguir", como numa televisão
+        case 126: controlsPing += 1; if trayChoice != nil { toggleTray() }   // ↑ fecha-a; sem ela só mostra os controlos
+        default: return couchPlayerKey(code)
+        }
+        return true
+    }
+
+    private func couchPlayerKey(_ code: UInt16) -> Bool {
         switch code {
         case 36, 76: controlsPing += 1; if upcoming != nil { playNext() } else { togglePlay() }
         case 53 where !musicShown: couchBack()

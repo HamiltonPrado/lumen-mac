@@ -118,6 +118,51 @@ struct SelectionTests {
         #expect(f.video(in: [CouchRow(id: "a", title: "A", videos: [video(1)])])?.title == "V1")
     }
 
+    @Test("Modo sofá: a grelha mistura as listas, não repete e mantém a coluna")
+    func couchGrid() {
+        let all = CouchGrid.mix([video(1), video(2), video(3)], with: [[video(4), video(1)], [video(5)]], then: [video(6), video(2)], without: ["video-00003"])
+        #expect(all.map(\.title) == ["V1", "V2", "V4", "V5", "V6"])
+        let rows = CouchGrid.rows(all, columns: 2, title: "T")
+        #expect(rows.map { $0.videos.map(\.title) } == [["V1", "V2"], ["V4", "V5"], ["V6"]])
+        #expect(rows.map(\.title) == ["T", "", ""])
+        var f = CouchFocus()
+        f.move(dx: 1, dy: 0, in: rows); f.move(dx: 0, dy: 1, in: rows)
+        #expect(f.video(in: rows)?.title == "V5")
+        f.move(dx: 0, dy: 1, in: rows)
+        #expect(f.video(in: rows)?.title == "V6")   // a última fila é mais curta
+        f.move(dx: 0, dy: -1, in: rows)
+        #expect(f.video(in: rows)?.title == "V5")
+    }
+
+    @Test("Modo sofá: as páginas seguintes juntam-se no fim; sem rede tenta-se mais tarde")
+    @MainActor func couchPages() async throws {
+        let home = HomeModel()
+        var asked: [String] = []
+        home.nextPage = { t, _ in
+            asked.append(t)
+            return t == "a" ? ([self.video(1), self.video(2)], "b") : t == "b" ? ([self.video(2), self.video(3)], "c") : ([], nil)
+        }
+        home.startMore([video(1), video(9)], token: "a", watched: ["video-00003"])
+        home.loadMore(store: .nonPersistent())
+        home.loadMore(store: .nonPersistent())   // já está a carregar: não pede outra vez
+        for _ in 0..<100 where home.moreLoading { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(asked == ["a", "b", "c"])
+        #expect(home.more.map(\.title) == ["V1", "V9", "V2"])
+        home.loadMore(store: .nonPersistent())   // falhou agora mesmo: espera
+        #expect(!home.moreLoading)
+    }
+
+    @Test("Modo sofá: quanto falta de um vídeo deixado a meio")
+    @MainActor func minutesLeft() {
+        let id = "teste-sofa-falta"
+        defer { ResumeStore.forget(id) }
+        #expect(ResumeStore.minutesLeft(id) == nil)
+        ResumeStore.save(id: id, time: 600, duration: 1500)
+        #expect(ResumeStore.minutesLeft(id) == 15)
+        ResumeStore.save(id: id, time: 1495, duration: 1500)   // acabou: não falta nada
+        #expect(ResumeStore.minutesLeft(id) == nil)
+    }
+
     @Test("⇧-clique: o mesmo vídeo em duas filas não arrasta as filas pelo meio")
     func rangeAcrossShelves() {
         let list = [video(1), video(2), video(3), video(4), video(1), video(5), video(6)]

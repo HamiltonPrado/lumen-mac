@@ -8,6 +8,7 @@ struct ControlBar: View {
     @EnvironmentObject var browser: Browser
     @ObservedObject var player: PlayerState
     @ObservedObject var ui: OverlayUI
+    @Environment(\.playerScale) private var k
 
     var body: some View {
         GlassEffectContainer(spacing: 12) {
@@ -18,7 +19,7 @@ struct ControlBar: View {
                     Scrubber(player: player, ui: ui) { browser.seek(to: $0) }
                 }
 
-                HStack(spacing: 4) {
+                HStack(spacing: 4 * k) {
                     if !player.live || browser.hasPrevious {   // um direto não recomeça
                         IconButton(symbol: "backward.end.fill", label: !player.live && (player.time > 5 || !browser.hasPrevious) ? L("Recomeçar") : L("Vídeo anterior"),
                                    shortcut: "⇧P") { browser.playPrevious() }
@@ -37,13 +38,12 @@ struct ControlBar: View {
                         IconButton(symbol: "forward.end.fill", label: "Seguinte: \(next.title)", shortcut: "⇧N") { browser.playNext() }
                     }
                     if !player.live {
-
                         ViewThatFits(in: .horizontal) {   // sem espaço: só o tempo atual
                             Text("\(PlayerState.clock(player.time)) / \(PlayerState.clock(player.duration))").fixedSize()
                             Text(PlayerState.clock(player.time)).fixedSize()
                         }
                             .layoutPriority(1)
-                            .font(.system(size: 13, weight: .medium).monospacedDigit())
+                            .font(.system(size: 13 * k, weight: .medium).monospacedDigit())
                             .foregroundStyle(.white.opacity(0.85))
                             .padding(.leading, 8)
                             .accessibilityLabel("\(PlayerState.spoken(player.time)) de \(PlayerState.spoken(player.duration))")
@@ -53,7 +53,7 @@ struct ControlBar: View {
                                     Label(player.loopRange ?? player.loopStart.map { PlayerState.clock($0) + " –" } ?? "", systemImage: "repeat.1").fixedSize()
                                     Image(systemName: "repeat.1").fixedSize()
                                 }
-                                .font(.system(size: 12, weight: .semibold).monospacedDigit())
+                                .font(.system(size: 12 * k, weight: .semibold).monospacedDigit())
                                 .padding(.horizontal, 8).padding(.vertical, 4)
                                 .background(Color.accentColor.opacity(0.55), in: Capsule())
                             }
@@ -63,7 +63,7 @@ struct ControlBar: View {
                             .accessibilityLabel(L("A repetir %@", player.loopRange ?? ""))
                         } else if let ch = player.chapter(at: player.time), !ch.title.isEmpty {
                             Text("· \(ch.title)")
-                                .font(.system(size: 13, weight: .medium))
+                                .font(.system(size: 13 * k, weight: .medium))
                                 .foregroundStyle(.white.opacity(0.85))
                                 .lineLimit(1)
                                 .help("Capítulo atual")
@@ -115,7 +115,9 @@ struct ControlBar: View {
                             browser.setFill(!browser.fillScreen)
                         }
                     }
-                    IconButton(symbol: "pip.enter", label: "Imagem em imagem", shortcut: nil) { browser.pictureInPicture() }
+                    if !browser.couchMode {
+                        IconButton(symbol: "pip.enter", label: "Imagem em imagem", shortcut: nil) { browser.pictureInPicture() }
+                    }
                     IconButton(symbol: browser.playerFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
                                label: browser.playerFullscreen ? L("Sair do ecrã inteiro") : L("Ecrã inteiro"), shortcut: "F") {
                         browser.toggleFullscreen()
@@ -123,13 +125,14 @@ struct ControlBar: View {
                 }
                 .foregroundStyle(.white)
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, browser.couchMode ? 0 : 16)
             .padding(.top, 12)
             .padding(.bottom, 8)
-            .glassEffect(.regular, in: .rect(cornerRadius: 20))
+            // no sofá não há caixa por cima do vídeo: o fundo escurece (PlayerOverlay)
+            .glassEffect(browser.couchMode ? .identity : .regular, in: .rect(cornerRadius: 20))
             .environment(\.colorScheme, .dark)
         }
-        .frame(maxWidth: 960)
+        .frame(maxWidth: browser.couchMode ? .infinity : 960)
         .onHover { ui.keepOpen = $0; if !$0 { ui.hideSoon() } }
     }
 }
@@ -138,11 +141,12 @@ struct ControlBar: View {
 struct LiveTag: View {
     @EnvironmentObject var browser: Browser
     @ObservedObject var player: PlayerState
+    @Environment(\.playerScale) private var k
 
     var body: some View {
         if player.atLive {
             Text("EM DIRETO")
-                .font(.system(size: 11, weight: .bold))
+                .font(.system(size: 11 * k, weight: .bold))
                 .tracking(0.6)
                 .padding(.horizontal, 8).padding(.vertical, 4)
                 .background(Color.red, in: Capsule())
@@ -158,15 +162,15 @@ struct LiveTag: View {
     private func behind(_ label: String) -> some View {
         HStack(spacing: 8) {
             Text("−" + PlayerState.clock(player.liveBehind))
-                .font(.system(size: 13, weight: .medium).monospacedDigit())
+                .font(.system(size: 13 * k, weight: .medium).monospacedDigit())
                 .foregroundStyle(.white.opacity(0.85))
                 .accessibilityLabel(L("%@ atrás do direto", PlayerState.spoken(player.liveBehind)))
             Button { browser.goLive() } label: {
                 HStack(spacing: 5) {
-                    Circle().fill(.red).frame(width: 7, height: 7)
+                    Circle().fill(.red).frame(width: 7 * k, height: 7 * k)
                     Text(label)
                 }
-                .font(.system(size: 12, weight: .semibold))
+                .font(.system(size: 12 * k, weight: .semibold))
                 .padding(.horizontal, 10).padding(.vertical, 4)
                 .background(.white.opacity(0.16), in: Capsule())
             }
@@ -188,12 +192,13 @@ struct IconButton: View {
     let action: () -> Void
 
     @StateObject private var hover = HoverState()
+    @Environment(\.playerScale) private var k
 
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: size, weight: .semibold))
-                .frame(width: prominent ? 40 : 34, height: prominent ? 40 : 32)
+                .font(.system(size: size * k, weight: .semibold))
+                .frame(width: (prominent ? 40 : 34) * k, height: (prominent ? 40 : 32) * k)
                 .background {
                     if prominent {
                         Circle().fill(.white.opacity(hover.on ? 0.26 : 0.18))
@@ -234,13 +239,15 @@ struct VolumeControl: View {
     var body: some View {
         HStack(spacing: 2) {
             IconButton(symbol: symbol, label: player.muted ? L("Ativar som") : L("Silenciar"), shortcut: "M") { browser.toggleMute() }
-            Slider(value: Binding(get: { level }, set: { browser.setVolume($0) }), in: 0...1)
-                .controlSize(.mini)
-                .tint(.white)
-                .frame(width: 80)
-                .help(L("Volume: %lld %% (↑/↓)", Int(level * 100)))
-                .accessibilityLabel("Volume")
-                .accessibilityValue("\(Int(level * 100)) por cento")
+            if !browser.couchMode {   // no sofá o volume é o do Mac
+                Slider(value: Binding(get: { level }, set: { browser.setVolume($0) }), in: 0...1)
+                    .controlSize(.mini)
+                    .tint(.white)
+                    .frame(width: 80)
+                    .help(L("Volume: %lld %% (↑/↓)", Int(level * 100)))
+                    .accessibilityLabel("Volume")
+                    .accessibilityValue("\(Int(level * 100)) por cento")
+            }
         }
     }
 }

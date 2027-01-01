@@ -37,6 +37,7 @@ struct ShortcutsView: View {
             ("⌘0", "Mostrar ou esconder a barra lateral"),
             ("⌘+  ·  ⌘−", "Cartões maiores / mais pequenos"),
             ("⇧⌘F", "Modo sofá (setas, Enter e Esc)"),
+            ("↓  ·  ↑", "No modo sofá, abrir ou fechar «A seguir»"),
             ("⌘T", "Sempre no topo"),
             ("⌘,", "Definições"),
             ("⌘/", "Este ecrã"),

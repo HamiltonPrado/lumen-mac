@@ -3,6 +3,16 @@ import SwiftUI
 /// Liga nas páginas onde se procuram vídeos novos (Subscrições, canais): os já vistos ficam apagados
 struct DimWatchedKey: EnvironmentKey { static let defaultValue = false }
 
+/// Tamanho dos controlos do leitor: 1 na janela, maior no modo sofá
+struct PlayerScaleKey: EnvironmentKey { static let defaultValue: CGFloat = 1 }
+
+extension EnvironmentValues {
+    var playerScale: CGFloat {
+        get { self[PlayerScaleKey.self] }
+        set { self[PlayerScaleKey.self] = newValue }
+    }
+}
+
 /// false nas filas que não têm o cartão escolhido (o mesmo vídeo pode estar em várias filas do canal)
 struct KeyRowActiveKey: EnvironmentKey { static let defaultValue = true }
 

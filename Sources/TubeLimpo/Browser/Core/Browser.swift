@@ -161,6 +161,7 @@ final class Browser: NSObject, ObservableObject {
     /// Modo sofá: o Início em grande, comandado pelas setas (Playback/Browser+BigModes.swift)
     @Published var couchMode = false
     @Published var couchFocus = CouchFocus()
+    @Published var couchColumns = 5   // conforme a largura do ecrã (CouchLayout)
     var couchOwnsFullscreen = false
     var qualityBeforeAudio: String?
     /// A qualidade foi baixada porque a imagem está tapada

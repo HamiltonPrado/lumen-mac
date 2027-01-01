@@ -8,6 +8,7 @@ struct EndCard: View {
     @EnvironmentObject var browser: Browser
     let next: Video
     let countdown: Int?
+    @Environment(\.playerScale) private var k
 
     var body: some View {
         VStack(spacing: 16) {
@@ -20,20 +21,20 @@ struct EndCard: View {
                             .stroke(.white, style: StrokeStyle(lineWidth: 3, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                             .animation(.linear(duration: 1), value: c)
-                        Text("\(c)").font(.system(size: 15, weight: .bold).monospacedDigit())
+                        Text("\(c)").font(.system(size: 15 * k, weight: .bold).monospacedDigit())
                     }
-                    .frame(width: 36, height: 36)
+                    .frame(width: 36 * k, height: 36 * k)
                 }
                 Text(countdown == nil ? "A seguir" : "A seguir em \(countdown ?? 0) s")
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(.system(size: 15 * k, weight: .semibold))
                     .contentTransition(.numericText(countsDown: true))
                 Spacer(minLength: 0)
             }
 
             HStack(alignment: .top, spacing: 12) {
                 Color.clear
-                    .frame(width: 160, height: 90)
-                    .overlay { RemoteImage(urls: next.thumbnailURLs, maxPixel: 320) }
+                    .frame(width: 160 * k, height: 90 * k)
+                    .overlay { RemoteImage(urls: next.thumbnailURLs, maxPixel: Int(320 * k)) }
                     .overlay(alignment: .bottomTrailing) {
                         if let b = next.badge { ThumbBadge(text: b, small: true) }
                     }
@@ -41,31 +42,33 @@ struct EndCard: View {
                     .clipShape(.rect(cornerRadius: 10))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(next.title)
-                        .font(.system(size: 15, weight: .semibold))
+                        .font(.system(size: 15 * k, weight: .semibold))
                         .lineLimit(3)
                     if !next.channel.isEmpty {
-                        Text(next.channel).font(.system(size: 13)).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
+                        Text(next.channel).font(.system(size: 13 * k)).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
                     }
                 }
                 Spacer(minLength: 0)
             }
 
             HStack(spacing: 8) {
-                Button("Cancelar") { browser.cancelUpcoming() }
+                Button { browser.cancelUpcoming() } label: {
+                    Text("Cancelar").font(k > 1 ? .system(size: 13 * k, weight: .medium) : nil).padding(k > 1 ? 4 * k : 0)
+                }
                     .buttonStyle(.glass)
                     .keyboardShortcut(.cancelAction)
                 Button { browser.playUpcoming() } label: {
                     Label("Ver agora", systemImage: "play.fill")
                 }
-                .buttonStyle(PlayButtonStyle())   // branco sólido, como o "Ver" do Início
+                .buttonStyle(PlayButtonStyle(scale: k))   // branco sólido, como o "Ver" do Início
                 .keyboardShortcut(.defaultAction)
             }
-            .controlSize(.large)
+            .controlSize(k > 1 ? .extraLarge : .large)
             .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .foregroundStyle(.white)
-        .padding(20)
-        .frame(width: 400)
+        .padding(20 * k)
+        .frame(width: 400 * k)
         .glassEffect(.regular, in: .rect(cornerRadius: 22))
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .contain)
